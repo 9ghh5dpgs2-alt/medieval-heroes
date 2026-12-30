@@ -4,6 +4,7 @@
 
 import { renderPortraitSVG } from '../art/portraits.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
+import { BONDS, getActiveBonds } from '../data/bonds.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { FORMATIONS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { FACTIONS } from '../data/worldData.js';
@@ -49,6 +50,9 @@ export function renderCityModal(state, cityId) {
   const isOwned = city.factionId === 'player';
   const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
   const playerGens = state.generals.filter((g) => g.factionId === 'player');
+  const currentGov = isOwned ? playerGens.find((g) => g.cityId === city.id) : null;
+  const availableGovCandidates = isOwned ? playerGens.filter((g) => !g.isProtagonist) : [];
+  const currentTaxRate = state.taxRate || 'normal';
 
   return `
     <div class="modal-backdrop" id="city-modal">
@@ -84,6 +88,49 @@ export function renderCityModal(state, cityId) {
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
                 <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
+              </div>
+            </div>
+            <div class="parchment-card">
+              <h4>🏛️ 城池總督駐守（提升每月稅收與預備兵，並率部協防城池）</h4>
+              ${currentGov ? `
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;padding:6px 8px;background:rgba(184,137,51,0.14);border-radius:4px;">
+                  <div>
+                    <strong>${currentGov.name}</strong>
+                    <span class="tag tag-emerald">駐守總督</span>
+                    <span style="font-size:12px;margin-left:6px;color:var(--ink-secondary);">
+                      智 ${currentGov.intellect}（月稅 +${Math.floor(currentGov.intellect * 0.6)}金）｜統 ${currentGov.leadership}（預備兵 +${Math.floor(currentGov.leadership * 0.25)}/月）
+                    </span>
+                  </div>
+                  <button class="btn btn-sm btn-primary" data-unassign-gov="${currentGov.id}">解除總督</button>
+                </div>
+              ` : availableGovCandidates.length > 0 ? `
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+                  ${availableGovCandidates.map((g) => {
+                    const otherCity = g.cityId ? state.cities.find((c) => c.id === g.cityId) : null;
+                    return `
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:5px 8px;background:rgba(255,255,255,0.45);border-radius:4px;">
+                        <div style="font-size:12px;">
+                          <strong>${g.name}</strong> (Lv.${g.level})
+                          ${otherCity ? `<span class="tag">現任 ${otherCity.name} 總督</span>` : ''}
+                          <span style="margin-left:6px;color:var(--ink-secondary);">
+                            月稅 +${Math.floor(g.intellect * 0.6)}金 · 預備兵 +${Math.floor(g.leadership * 0.25)}
+                          </span>
+                        </div>
+                        <button class="btn btn-sm btn-gold" data-assign-gov="${g.id}:${city.id}">指派為總督</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">尚無可指派的副將（主角無法出任總督，請先至酒館招賢或勸降敵將）。</p>
+              `}
+            </div>
+            <div class="parchment-card">
+              <h4>⚖️ 王國稅率政策（全領地通用）</h4>
+              <div class="control-btn-row" style="margin-top:4px;">
+                <button class="btn btn-sm ${currentTaxRate === 'low' ? 'btn-active' : ''}" data-tax-rate="low">🌾 輕稅 (75%稅 · 人口+30% · 名望+3/月)</button>
+                <button class="btn btn-sm ${currentTaxRate === 'normal' ? 'btn-active' : ''}" data-tax-rate="normal">⚖ 標準 (100%稅 · 均衡發展)</button>
+                <button class="btn btn-sm ${currentTaxRate === 'heavy' ? 'btn-active' : ''}" data-tax-rate="heavy">💰 重稅 (135%稅 · 名望-4/月)</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -130,6 +177,11 @@ export function renderCityModal(state, cityId) {
 export function renderGeneralsModal(state, activeTab = 'roster') {
   const playerGens = state.generals.filter((g) => g.factionId === 'player');
   const activeIds = state.playerArmy.generalIds;
+  const activeArmyGens = activeIds
+    .map((id) => playerGens.find((g) => g.id === id))
+    .filter(Boolean);
+  const activeBonds = getActiveBonds(activeArmyGens);
+  const activeBondIds = new Set(activeBonds.map((b) => b.id));
   const hero = playerGens.find((g) => g.isProtagonist) || playerGens[0];
   const heroRankIdx = hero ? (hero.rankIndex || 0) : 0;
 
@@ -152,6 +204,30 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
             <p style="font-size:12px;color:var(--ink-secondary);">
               每支主力軍團最多可編制 <strong>3 名武將</strong>共同出戰（目前：${activeIds.length}/3）。升級與晉升中世紀爵位將大幅提高帶兵上限（5 → 200 兵）並解鎖高階兵種與武將技！
             </p>
+            <div class="parchment-card" style="margin-bottom:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                <h4 style="margin:0;">🔗 武將羈絆（目前出征軍團已觸發 ${activeBonds.length} / ${BONDS.length}）</h4>
+                <span style="font-size:11px;color:var(--ink-secondary);">出征陣容同時滿足條件時於戰場自動生效</span>
+              </div>
+              <div class="grid-2" style="gap:6px;">
+                ${BONDS.map((b) => {
+                  const isActive = activeBondIds.has(b.id);
+                  const style = isActive
+                    ? 'padding:6px 8px;border-radius:4px;border:1px solid var(--gold-dark);background:rgba(214,165,64,0.16);'
+                    : 'padding:6px 8px;border-radius:4px;background:rgba(255,255,255,0.4);opacity:0.82;';
+                  return `
+                    <div style="${style}">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                        <strong style="font-size:12px;">${b.icon} ${b.name}</strong>
+                        <span class="tag ${isActive ? 'tag-emerald' : ''}">${isActive ? '✓ 已觸發' : '未觸發'}</span>
+                      </div>
+                      <div style="font-size:11px;font-weight:700;color:var(--crimson);margin-top:2px;">${b.bonusText}</div>
+                      <div style="font-size:11px;color:var(--ink-secondary);margin-top:2px;">${b.desc}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
             <div style="display:flex;flex-direction:column;gap:12px;">
               ${playerGens.map((g) => {
                 const rank = RANKS[g.rankIndex || 0];

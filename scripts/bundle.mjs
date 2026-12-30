@@ -17,6 +17,7 @@ const JS_MODULES = [
   'src/data/worldData.js',
   'src/data/storyEvents.js',
   'src/data/achievements.js',
+  'src/data/bonds.js',
   'src/engine/progression.js',
   'src/engine/audioEngine.js',
   'src/engine/saveSystem.js',

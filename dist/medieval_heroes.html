@@ -2719,6 +2719,148 @@ function checkAndUnlockAchievements(state) {
 }
 
 
+/* ===== src/data/bonds.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》
+ * 武將羈絆系統：6 組經典中世紀名將聯動效果與出征加成結算
+ */
+
+function normalizeGenerals(generals) {
+  if (!Array.isArray(generals)) return [];
+  return generals.filter((g) => g && typeof g === 'object');
+}
+
+function isProtagonist(general) {
+  return Boolean(general.isProtagonist || general.id === 'player_hero');
+}
+
+function getTroopCategory(general) {
+  return TROOP_TYPES[general.troopType]?.category || null;
+}
+const BONDS = [
+  {
+    id: 'grassroots_brothers',
+    name: '草根生死交',
+    icon: '🤝',
+    desc: '無名主角與老兵鐵鎚鮑里斯並肩出征，患難情誼激勵全軍死戰不退。',
+    bonusText: '全軍體力 +15%',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      const hasHero = list.some((g) => isProtagonist(g));
+      const hasBoris = list.some((g) => g.id === 'comp_boris');
+      return hasHero && hasBoris;
+    },
+    bonus: { hpMult: 1.15 },
+  },
+  {
+    id: 'twin_champions',
+    name: '雙雄並立',
+    icon: '⚔️',
+    desc: '陣中至少有兩位 8 級以上的百戰名將同場督戰，全軍士氣大振。',
+    bonusText: '全軍攻擊 +10%',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      return list.filter((g) => (g.level || 0) >= 8).length >= 2;
+    },
+    bonus: { atkMult: 1.10 },
+  },
+  {
+    id: 'iron_cavalry',
+    name: '鐵騎奔雷陣',
+    icon: '🐎',
+    desc: '兩支以上騎兵軍團聯袂出擊，鐵蹄如雷撕裂敵軍陣線。',
+    bonusText: '騎兵移速 +15%｜全軍攻擊 +8%',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      return list.filter((g) => getTroopCategory(g) === 'cavalry').length >= 2;
+    },
+    bonus: { cavSpeedMult: 1.15, atkMult: 1.08 },
+  },
+  {
+    id: 'emerald_volley',
+    name: '百步穿楊營',
+    icon: '🏹',
+    desc: '兩支以上弓弩遠程軍團協同齊射，漫天箭雨封鎖戰場。',
+    bonusText: '遠程傷害 +16%',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      return list.filter((g) => getTroopCategory(g) === 'ranged').length >= 2;
+    },
+    bonus: { rangedMult: 1.16 },
+  },
+  {
+    id: 'captured_legends',
+    name: '降將歸心',
+    icon: '👑',
+    desc: '兩位以上昔日諸國名將歸附同陣效力，威懾四方並提振開戰氣勢。',
+    bonusText: '全軍攻擊 +12%｜開戰 MP +15',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      return (
+        list.filter(
+          (g) => !isProtagonist(g) && typeof g.id === 'string' && g.id.startsWith('gen_'),
+        ).length >= 2
+      );
+    },
+    bonus: { atkMult: 1.12, startMpBonus: 15 },
+  },
+  {
+    id: 'imperial_council',
+    name: '帝國三巨頭',
+    icon: '🏛️',
+    desc: '三位邊境男爵以上高階領主同陣統軍，號令如山，帝王氣象盡顯。',
+    bonusText: '全軍攻擊 +12%｜體力 +10%｜開戰 MP +25',
+    check(generals) {
+      const list = normalizeGenerals(generals);
+      return list.filter((g) => (g.rankIndex ?? 0) >= 4).length >= 3;
+    },
+    bonus: { atkMult: 1.12, hpMult: 1.10, startMpBonus: 25 },
+  },
+];
+
+/**
+ * 取得出征軍團目前已觸發的所有武將羈絆
+ * @param {Array<Object>} generals
+ * @returns {Array<Object>}
+ */
+function getActiveBonds(generals) {
+  const list = normalizeGenerals(generals);
+  if (list.length === 0) return [];
+  return BONDS.filter((bond) => {
+    try {
+      return Boolean(bond.check(list));
+    } catch {
+      return false;
+    }
+  });
+}
+
+/**
+ * 合併所有觸發羈絆的戰鬥倍率與開戰 MP 加成
+ * @param {Array<Object>} generals
+ * @returns {{ atkMult: number, hpMult: number, rangedMult: number, cavSpeedMult: number, startMpBonus: number }}
+ */
+function calcBondBonuses(generals) {
+  const result = {
+    atkMult: 1.0,
+    hpMult: 1.0,
+    rangedMult: 1.0,
+    cavSpeedMult: 1.0,
+    startMpBonus: 0,
+  };
+  const active = getActiveBonds(generals);
+  for (const bond of active) {
+    const b = bond.bonus || {};
+    if (typeof b.atkMult === 'number') result.atkMult *= b.atkMult;
+    if (typeof b.hpMult === 'number') result.hpMult *= b.hpMult;
+    if (typeof b.rangedMult === 'number') result.rangedMult *= b.rangedMult;
+    if (typeof b.cavSpeedMult === 'number') result.cavSpeedMult *= b.cavSpeedMult;
+    if (typeof b.startMpBonus === 'number') result.startMpBonus += b.startMpBonus;
+  }
+  return result;
+}
+
+
 /* ===== src/engine/progression.js ===== */
 /**
  * 仿《三國群英傳》升級經驗、帶兵上限（5→200）、爵位晉升與俘虜勸降系統
@@ -3261,6 +3403,7 @@ function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty
     day: 1,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
     difficulty: validDifficulty,
+    taxRate: 'normal',
     gold: Math.max(0, origin.stats.gold + startingGoldDelta),
     renown: origin.stats.renown,
     stage: 1,
@@ -3300,6 +3443,7 @@ function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty
     ],
     pendingEvent: null,
     pendingBattle: null,
+    pendingDefense: null,
   };
 }
 function addLog(state, text, important = false) {
@@ -3353,14 +3497,28 @@ function spawnWorldEncounters(state) {
 }
 function runMonthlySettlement(state) {
   const playerCities = state.cities.filter((c) => c.factionId === 'player');
+  const taxRate = ['low', 'normal', 'heavy'].includes(state.taxRate) ? state.taxRate : 'normal';
+  const taxMult = taxRate === 'low' ? 0.75 : taxRate === 'heavy' ? 1.35 : 1.0;
+  const popMult = taxRate === 'low' ? 1.3 : 1.0;
+
   let taxIncome = 45; // Base mercenary stipend
   for (const city of playerCities) {
-    taxIncome += Math.floor(city.economy * 2.6 + city.population * 0.008);
-    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
-    city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
+    const governor = state.generals.find((g) => g.factionId === 'player' && g.cityId === city.id);
+    const govTaxBonus = governor ? Math.floor(governor.intellect * 0.6) : 0;
+    const govManpowerBonus = governor ? Math.floor(governor.leadership * 0.25) : 0;
+    const baseCityTax = Math.floor(city.economy * 2.6 + city.population * 0.008);
+    taxIncome += Math.floor(baseCityTax * taxMult) + govTaxBonus;
+    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18 + govManpowerBonus);
+    const basePopGain = Math.floor(city.economy * 2.5);
+    city.population = Math.min(30000, city.population + Math.floor(basePopGain * popMult));
   }
   if (state.difficulty === 'easy') {
     taxIncome = Math.floor(taxIncome * 1.25);
+  }
+  if (taxRate === 'low') {
+    state.renown = (state.renown || 0) + 6;
+  } else if (taxRate === 'heavy') {
+    state.renown = Math.max(0, (state.renown || 0) - 5);
   }
 
   // Upkeep for player troops
@@ -3427,6 +3585,55 @@ function runMonthlySettlement(state) {
           targetCity.factionId = attackerCity.factionId;
           addLog(state, `【天下大勢】${newFaction}出兵突襲，從${oldFaction}手中奪取了「${targetCity.name}」！`, false);
         }
+      }
+    }
+  }
+
+  // Dynamic Enemy Border Raid Alert
+  if (playerCities.length >= 2 && !state.pendingEvent && !state.pendingBattle) {
+    const borderTargets = [];
+    for (const pCity of playerCities) {
+      const neighbors = Array.isArray(pCity.neighbors) ? pCity.neighbors : [];
+      for (const nid of neighbors) {
+        const enemyCity = state.cities.find((c) => c.id === nid && c.factionId !== 'player');
+        if (!enemyCity) continue;
+        const dip = getFactionDiplomacy(state, enemyCity.factionId);
+        if (dip.status !== 'ally' && dip.status !== 'truce') {
+          borderTargets.push({ playerCity: pCity, enemyCity });
+        }
+      }
+    }
+    if (borderTargets.length > 0 && Math.random() < 0.18) {
+      const { playerCity, enemyCity } = borderTargets[Math.floor(Math.random() * borderTargets.length)];
+      const raiderFactionName = FACTIONS[enemyCity.factionId]?.name || enemyCity.factionId;
+      const gov = state.generals.find((g) => g.factionId === 'player' && g.cityId === playerCity.id);
+      if (gov) {
+        state.renown = (state.renown || 0) + 15;
+        const lvRes = applyXpAndLevelUp(gov, 80);
+        const lvNote = lvRes?.leveledUp ? `（升級至 Lv.${lvRes.newLevel}！）` : '';
+        state.pendingDefense = null;
+        addLog(
+          state,
+          `【邊境捷報】${raiderFactionName}先鋒自「${enemyCity.name}」偷襲我方「${playerCity.name}」，總督「${gov.name}」率守軍成功擊退！聲望 +15，總督獲得 +80 經驗${lvNote}。`,
+          true,
+        );
+      } else {
+        playerCity.defense = Math.max(0, (playerCity.defense || 0) - 8);
+        playerCity.economy = Math.max(0, (playerCity.economy || 0) - 5);
+        state.pendingDefense = {
+          cityId: playerCity.id,
+          cityName: playerCity.name,
+          enemyFactionId: enemyCity.factionId,
+          enemyFactionName: raiderFactionName,
+          enemyCityId: enemyCity.id,
+          enemyCityName: enemyCity.name,
+          date: `${state.year}年${state.month}月${state.day}日`,
+        };
+        addLog(
+          state,
+          `【邊境急報】${raiderFactionName}先鋒自「${enemyCity.name}」突襲我方「${playerCity.name}」，未派總督駐守，遭敵軍劫掠！（城防 -8、經濟 -5）`,
+          true,
+        );
       }
     }
   }
@@ -3885,7 +4092,75 @@ function getKingdomRankings(state) {
     .sort((a, b) => b.power - a.power);
 }
 
+/* ==========================================================================
+   Kingdom Tax Rate Policy & City Governors
+   ========================================================================== */
 
+const TAX_RATE_LABELS = {
+  low: '輕徭薄賦',
+  normal: '常規稅制',
+  heavy: '重稅徵斂',
+};
+function setTaxRate(state, rate) {
+  if (!['low', 'normal', 'heavy'].includes(rate)) {
+    return { ok: false, msg: '無效的稅率政策（僅支援 low、normal、heavy）。' };
+  }
+  state.taxRate = rate;
+  const label = TAX_RATE_LABELS[rate];
+  addLog(state, `【國策稅率】王國稅率調整為【${label}】。`, false);
+  return { ok: true, taxRate: rate, msg: `王國稅率已調整為【${label}】！` };
+}
+function assignGovernor(state, generalId, cityId) {
+  const general = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!general) {
+    return { ok: false, msg: '找不到我方武將。' };
+  }
+  if (general.isProtagonist) {
+    return { ok: false, msg: '主角身為全軍統帥，無法出任城池總督。' };
+  }
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) {
+    return { ok: false, msg: '僅能指派總督駐守我方城池。' };
+  }
+
+  // Relieve any existing governor stationed at the target city
+  for (const existing of state.generals) {
+    if (existing.factionId === 'player' && existing.cityId === city.id && existing.id !== general.id) {
+      existing.cityId = null;
+    }
+  }
+
+  if (Array.isArray(state.playerArmy?.generalIds)) {
+    state.playerArmy.generalIds = state.playerArmy.generalIds.filter((id) => id !== general.id);
+  }
+  general.cityId = city.id;
+
+  const taxBonus = Math.floor(general.intellect * 0.6);
+  const manpowerBonus = Math.floor(general.leadership * 0.25);
+  addLog(
+    state,
+    `【任免總督】任命「${general.name}」出任「${city.name}」總督（月稅 +${taxBonus}、預備兵 +${manpowerBonus}）。`,
+    true,
+  );
+  return { ok: true, general, city, msg: `已任命「${general.name}」為「${city.name}」總督！` };
+}
+function unassignGovernor(state, generalId) {
+  const general = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!general) {
+    return { ok: false, msg: '找不到我方武將。' };
+  }
+  if (!general.cityId) {
+    return { ok: false, msg: `「${general.name}」目前未擔任城池總督。` };
+  }
+  const prevCity = state.cities.find((c) => c.id === general.cityId);
+  general.cityId = null;
+  addLog(
+    state,
+    `【任免總督】解除「${general.name}」於「${prevCity?.name || '城池'}」的總督職務，已可重新編入野戰軍團。`,
+    false,
+  );
+  return { ok: true, general, msg: `已解除「${general.name}」的總督職務！` };
+}
 
 
 /* ===== src/engine/battleEngine.js ===== */
@@ -3905,10 +4180,71 @@ const BIOME_PALETTES = {
   forest:   { sky1: '#3d5e52', sky2: '#a8bfa8', hill: '#2f4f38', ground1: '#4c6e46', ground2: '#375232' },
   mountain: { sky1: '#4e5563', sky2: '#b3b8c2', hill: '#5e626b', ground1: '#787368', ground2: '#5c574e' },
 };
+const WEATHER_INFO = {
+  clear: {
+    id: 'clear',
+    name: '晴朗',
+    icon: '☀️',
+    desc: '天高氣爽，各兵種發揮常態戰力',
+    rangedMult: 1.0,
+    cavSpeedMult: 1.0,
+  },
+  rain: {
+    id: 'rain',
+    name: '豪雨',
+    icon: '🌧️',
+    desc: '弓弦受潮，遠程傷害 -20%',
+    rangedMult: 0.80,
+    cavSpeedMult: 1.0,
+  },
+  fog: {
+    id: 'fog',
+    name: '濃霧',
+    icon: '🌫️',
+    desc: '能見度低，騎兵衝鋒移速 -12%',
+    rangedMult: 1.0,
+    cavSpeedMult: 0.88,
+  },
+  wind: {
+    id: 'wind',
+    name: '疾風',
+    icon: '💨',
+    desc: '強風助勢，遠程傷害 +15%',
+    rangedMult: 1.15,
+    cavSpeedMult: 1.0,
+  },
+};
+
+function pickRandomWeather() {
+  const r = Math.random();
+  if (r < 0.50) return 'clear';
+  if (r < 0.70) return 'rain';
+  if (r < 0.85) return 'fog';
+  return 'wind';
+}
 class BattleEngine {
-  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', isSiege = false, onSkillCast = null, onSfx = null }) {
+  constructor({
+    playerGenerals,
+    enemyGenerals,
+    biome = 'plains',
+    initialFormation = 'square',
+    isSiege = false,
+    weather = null,
+    bondBonuses = null,
+    onSkillCast = null,
+    onSfx = null,
+  }) {
     this.biome = biome;
     this.isSiege = Boolean(isSiege);
+    this.weather = weather && WEATHER_INFO[weather] ? weather : pickRandomWeather();
+    this.weatherInfo = WEATHER_INFO[this.weather];
+    this.bondBonuses = {
+      atkMult: Number.isFinite(bondBonuses?.atkMult) ? bondBonuses.atkMult : 1.0,
+      hpMult: Number.isFinite(bondBonuses?.hpMult) ? bondBonuses.hpMult : 1.0,
+      rangedMult: Number.isFinite(bondBonuses?.rangedMult) ? bondBonuses.rangedMult : 1.0,
+      cavSpeedMult: Number.isFinite(bondBonuses?.cavSpeedMult) ? bondBonuses.cavSpeedMult : 1.0,
+      startMpBonus: Number.isFinite(bondBonuses?.startMpBonus) ? bondBonuses.startMpBonus : 0,
+    };
     this.onSkillCast = onSkillCast;
     this.onSfx = onSfx;
 
@@ -3930,6 +4266,13 @@ class BattleEngine {
     this.trebuchet = this.isSiege
       ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
       : null;
+
+    this._weatherSeeds = Array.from({ length: 90 }, (_, i) => ({
+      x: ((i * 0.61803398875) % 1) * BATTLE_WIDTH,
+      y: ((i * 0.38196601125 + (i % 7) * 0.13) % 1) * BATTLE_HEIGHT,
+      len: 11 + (i % 5) * 3,
+      speed: 0.85 + (i % 4) * 0.14,
+    }));
 
     this.projectiles = [];
     this.particles = [];
@@ -3957,11 +4300,20 @@ class BattleEngine {
     const baseGenX = isLeft ? 130 : BATTLE_WIDTH - 130;
     const baseTroopX = isLeft ? 235 : BATTLE_WIDTH - 235;
     const countGens = genList.length;
+    const bond = isLeft ? this.bondBonuses : null;
+    const hpMult = bond ? bond.hpMult : 1.0;
+    const atkMult = bond ? bond.atkMult : 1.0;
+    const rangedMult = bond ? bond.rangedMult : 1.0;
+    const cavSpeedMult = bond ? bond.cavSpeedMult : 1.0;
+    const startMpBonus = bond ? bond.startMpBonus : 0;
 
     genList.forEach((g, idx) => {
       const yOffset = countGens === 1 ? 0 : (idx - (countGens - 1) / 2) * 85;
       const gy = 300 + yOffset;
       const troopDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
+      const scaledMaxHp = Math.round(g.maxHp * hpMult);
+      const scaledHp = Math.min(scaledMaxHp, Math.round((g.hp || g.maxHp) * hpMult));
+      const baseStartMp = Math.max(20, g.mp || 25);
 
       const genUnit = {
         id: `${side}_gen_${g.id}`,
@@ -3978,11 +4330,11 @@ class BattleEngine {
         cooldowns: {},
         x: baseGenX,
         y: gy,
-        hp: g.hp || g.maxHp,
-        maxHp: g.maxHp,
-        mp: Math.min(g.maxMp, Math.max(20, g.mp || 25)),
+        hp: scaledHp,
+        maxHp: scaledMaxHp,
+        mp: Math.min(g.maxMp, baseStartMp + startMpBonus),
         maxMp: g.maxMp,
-        atk: 18 + g.might * 0.45 + g.level * 1.4,
+        atk: (18 + g.might * 0.45 + g.level * 1.4) * atkMult,
         def: 8 + g.might * 0.18 + g.level * 0.6,
         speed: 78,
         range: 42,
@@ -4006,11 +4358,14 @@ class BattleEngine {
       if (spriteCount > 0) {
         const soldiersPerSprite = totalTroops / spriteCount;
         const rows = Math.max(3, Math.ceil(Math.sqrt(spriteCount * 1.4)));
+        const soldierAtkMult = atkMult * (troopDef.category === 'ranged' ? rangedMult : 1.0);
+        const soldierSpeedMult = troopDef.category === 'cavalry' ? cavSpeedMult : 1.0;
         for (let i = 0; i < spriteCount; i++) {
           const col = Math.floor(i / rows);
           const row = i % rows;
           const sx = baseTroopX + (isLeft ? col * 18 : -col * 18) + (Math.random() - 0.5) * 8;
           const sy = GROUND_TOP + 22 + ((row + 0.5) / rows) * (GROUND_BOTTOM - GROUND_TOP - 44) + (Math.random() - 0.5) * 14;
+          const soldierMaxHp = troopDef.hp * soldiersPerSprite * hpMult;
           this.units.push({
             id: `${side}_s_${g.id}_${i}`,
             ownerGenId: g.id,
@@ -4021,11 +4376,11 @@ class BattleEngine {
             weapon: troopDef.weapon,
             color: troopDef.color,
             soldiersPerSprite,
-            hp: troopDef.hp * soldiersPerSprite,
-            maxHp: troopDef.hp * soldiersPerSprite,
-            atk: troopDef.atk * Math.pow(soldiersPerSprite, 0.75),
+            hp: soldierMaxHp,
+            maxHp: soldierMaxHp,
+            atk: troopDef.atk * Math.pow(soldiersPerSprite, 0.75) * soldierAtkMult,
             def: troopDef.def,
-            speed: troopDef.speed,
+            speed: troopDef.speed * soldierSpeedMult,
             range: troopDef.range,
             atkCooldown: Math.random() * 0.6,
             atkInterval: troopDef.category === 'ranged' ? 1.45 : 0.95,
@@ -4078,6 +4433,10 @@ class BattleEngine {
       player: Math.round(this.playerMorale),
       enemy: Math.round(this.enemyMorale),
     };
+  }
+
+  getWeatherInfo() {
+    return WEATHER_INFO[this.weather] || WEATHER_INFO.clear;
   }
 
   _adjustMorale(side, delta) {
@@ -4501,10 +4860,12 @@ class BattleEngine {
         if (u.atkCooldown <= 0) {
           u.atkCooldown = u.atkInterval;
           u.swingAnim = 0.22;
+          const weatherInfo = this.getWeatherInfo();
           const counter = getCounterMultiplier(u.category, nearest.category);
           const defForm = FORMATIONS[nearest.side === 'player' ? this.playerFormation : this.enemyFormation];
           const moraleMult = this._getMoraleAttackMult(u.side);
-          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult;
+          const weatherRangedMult = u.category === 'ranged' ? weatherInfo.rangedMult : 1.0;
+          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult * weatherRangedMult;
           const defBonus = (nearest.buffTimer > 0 ? 1.3 : 1.0) * defForm.defMult;
           const raw = Math.max(4, (u.atk * atkMult * counter) - nearest.def * 0.35 * defBonus);
           const dmg = raw * (0.9 + Math.random() * 0.2);
@@ -4532,12 +4893,14 @@ class BattleEngine {
         }
       } else {
         // Move toward target (with flank vertical bias if flanking)
+        const weatherInfo = this.getWeatherInfo();
         const dirX = (nearest.x - u.x) / bestDist;
         let dirY = (nearest.y - u.y) / bestDist;
         if (u.side === 'player' && order === 'flank' && !u.isGeneral && Math.abs(nearest.x - u.x) > 110) {
           dirY += u.flankDir * 0.55;
         }
-        const spd = u.speed * form.speedMult;
+        const weatherCavMult = u.category === 'cavalry' ? weatherInfo.cavSpeedMult : 1.0;
+        const spd = u.speed * form.speedMult * weatherCavMult;
         u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
         u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
 
@@ -4787,6 +5150,9 @@ class BattleEngine {
     }
     ctx.globalAlpha = 1;
 
+    // Dynamic battlefield weather VFX (rain / fog / wind)
+    this._drawWeatherVfx(ctx);
+
     // Floating damage numbers
     ctx.font = 'bold 14px Georgia, serif';
     ctx.textAlign = 'center';
@@ -4801,8 +5167,216 @@ class BattleEngine {
 
     ctx.restore();
 
-    // Unshaken top-center morale tug-of-war HUD indicator
+    // Unshaken HUD overlays: top-left weather badge, top-center morale bar, bottom-right minimap
+    this._drawWeatherBadge(ctx);
     this._drawMoraleBar(ctx);
+    this._drawMinimap(ctx);
+  }
+
+  _drawWeatherVfx(ctx) {
+    const weather = this.weather;
+    if (!weather || weather === 'clear') return;
+
+    const t = this.elapsed;
+    ctx.save();
+
+    if (weather === 'rain') {
+      // Cool storm overcast tint
+      ctx.fillStyle = 'rgba(18, 30, 48, 0.14)';
+      ctx.fillRect(0, 0, BATTLE_WIDTH, BATTLE_HEIGHT);
+
+      // Slanted falling raindrops
+      ctx.strokeStyle = 'rgba(186, 218, 245, 0.44)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let i = 0; i < this._weatherSeeds.length; i++) {
+        const s = this._weatherSeeds[i];
+        const rx = ((s.x - t * 185 * s.speed) % BATTLE_WIDTH + BATTLE_WIDTH) % BATTLE_WIDTH;
+        const ry = (s.y + t * 540 * s.speed) % BATTLE_HEIGHT;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 5.5, ry + s.len);
+      }
+      ctx.stroke();
+
+      // Subtle raindrop ground splashes
+      ctx.strokeStyle = 'rgba(205, 228, 248, 0.28)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 18; i++) {
+        const s = this._weatherSeeds[i * 5];
+        const phase = (t * 2.8 + i * 0.37) % 1;
+        const sx = ((s.x + i * 53) % (BATTLE_WIDTH - 40)) + 20;
+        const sy = GROUND_TOP + 12 + ((s.y + i * 31) % (GROUND_BOTTOM - GROUND_TOP - 20));
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 2 + phase * 5, 1 + phase * 1.8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (weather === 'fog') {
+      // Soft atmospheric mist veil
+      ctx.fillStyle = 'rgba(212, 222, 228, 0.15)';
+      ctx.fillRect(0, 0, BATTLE_WIDTH, BATTLE_HEIGHT);
+
+      // Drifting horizontal mist bands across horizon and battlefield
+      for (let i = 0; i < 7; i++) {
+        const bandY = 105 + i * 54 + Math.sin(t * 0.55 + i * 1.3) * 8;
+        const span = BATTLE_WIDTH + 520;
+        const cx = ((i * 230 + t * (16 + (i % 3) * 7)) % span) - 260;
+        const rx = 220 + (i % 3) * 75;
+        const ry = 26 + (i % 2) * 12;
+        const grad = ctx.createLinearGradient(cx - rx, bandY, cx + rx, bandY);
+        grad.addColorStop(0, 'rgba(226, 234, 238, 0)');
+        grad.addColorStop(0.5, 'rgba(226, 234, 238, 0.22)');
+        grad.addColorStop(1, 'rgba(226, 234, 238, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, bandY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (weather === 'wind') {
+      // Fast horizontal wind streaks sweeping across the battlefield
+      ctx.strokeStyle = 'rgba(242, 246, 236, 0.32)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 28; i++) {
+        const s = this._weatherSeeds[i * 3];
+        const wx = ((s.x + t * (390 + (i % 4) * 55)) % (BATTLE_WIDTH + 140)) - 120;
+        const wy = 40 + ((s.y + i * 29) % (BATTLE_HEIGHT - 70)) + Math.sin(t * 3.5 + i) * 5;
+        const len = 42 + (i % 5) * 14;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + len, wy - 2.5 + Math.sin(t * 4 + i) * 2);
+        ctx.stroke();
+      }
+
+      // Drifting windblown dust motes
+      ctx.fillStyle = 'rgba(232, 224, 200, 0.35)';
+      for (let i = 0; i < 16; i++) {
+        const s = this._weatherSeeds[i * 4 + 1];
+        const mx = ((s.x + t * (280 + (i % 3) * 45)) % BATTLE_WIDTH + BATTLE_WIDTH) % BATTLE_WIDTH;
+        const my = GROUND_TOP - 20 + ((s.y + Math.sin(t * 4.5 + i) * 18) % (GROUND_BOTTOM - GROUND_TOP + 20));
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.5 + (i % 2) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawWeatherBadge(ctx) {
+    const info = this.getWeatherInfo();
+    const effectTag = info.id === 'rain'
+      ? '遠程-20%'
+      : info.id === 'wind'
+        ? '遠程+15%'
+        : info.id === 'fog'
+          ? '騎速-12%'
+          : '常態';
+
+    const badgeX = 12;
+    const badgeY = 10;
+    const badgeW = 152;
+    const badgeH = 28;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 13, 10, 0.78)';
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    ctx.strokeStyle = 'rgba(204, 166, 94, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
+
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f3d99d';
+    ctx.fillText(`${info.icon} ${info.name}`, badgeX + 8, badgeY + badgeH / 2);
+
+    ctx.font = '10px "PingFang TC", Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = info.id === 'wind'
+      ? '#9ce8a8'
+      : info.id === 'rain' || info.id === 'fog'
+        ? '#f2a88d'
+        : '#c9b38c';
+    ctx.fillText(effectTag, badgeX + badgeW - 8, badgeY + badgeH / 2);
+    ctx.restore();
+  }
+
+  _drawMinimap(ctx) {
+    const mapW = 168;
+    const mapH = 54;
+    const mapX = BATTLE_WIDTH - mapW - 12;
+    const mapY = BATTLE_HEIGHT - mapH - 10;
+    const padX = 6;
+    const padY = 6;
+    const innerW = mapW - padX * 2;
+    const innerH = mapH - padY * 2;
+
+    ctx.save();
+
+    // Subtle drop shadow behind minimap
+    ctx.fillStyle = 'rgba(10, 7, 4, 0.55)';
+    ctx.fillRect(mapX + 2, mapY + 2, mapW, mapH);
+
+    // Medieval aged-parchment tactical backing
+    const bgGrad = ctx.createLinearGradient(mapX, mapY, mapX, mapY + mapH);
+    bgGrad.addColorStop(0, 'rgba(54, 43, 29, 0.88)');
+    bgGrad.addColorStop(1, 'rgba(34, 26, 17, 0.92)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(mapX, mapY, mapW, mapH);
+
+    // Outer parchment-gold frame & delicate inner hairline
+    ctx.strokeStyle = '#c8a45c';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(mapX, mapY, mapW, mapH);
+    ctx.strokeStyle = 'rgba(235, 212, 162, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(mapX + 2.5, mapY + 2.5, mapW - 5, mapH - 5);
+
+    // Faint tactical center line & depth guide
+    ctx.strokeStyle = 'rgba(218, 192, 138, 0.22)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(mapX + mapW / 2, mapY + 4);
+    ctx.lineTo(mapX + mapW / 2, mapY + mapH - 4);
+    ctx.moveTo(mapX + 5, mapY + mapH / 2);
+    ctx.lineTo(mapX + mapW - 5, mapY + mapH / 2);
+    ctx.stroke();
+
+    const groundSpan = Math.max(1, GROUND_BOTTOM - GROUND_TOP);
+
+    // Pass 1: soldier unit dots (red = player, blue = enemy)
+    for (const u of this.units) {
+      if (!u.alive || u.isGeneral) continue;
+      const nx = Math.max(0, Math.min(1, u.x / BATTLE_WIDTH));
+      const ny = Math.max(0, Math.min(1, (u.y - GROUND_TOP) / groundSpan));
+      const mx = mapX + padX + nx * innerW;
+      const my = mapY + padY + ny * innerH;
+      ctx.fillStyle = u.side === 'player' ? '#e84848' : '#4a9cf0';
+      ctx.fillRect(mx - 1.2, my - 1.2, 2.4, 2.4);
+    }
+
+    // Pass 2: general gold star/diamond markers on top
+    for (const u of this.units) {
+      if (!u.alive || !u.isGeneral) continue;
+      const nx = Math.max(0, Math.min(1, u.x / BATTLE_WIDTH));
+      const ny = Math.max(0, Math.min(1, (u.y - GROUND_TOP) / groundSpan));
+      const mx = mapX + padX + nx * innerW;
+      const my = mapY + padY + ny * innerH;
+
+      // Gold diamond star with side-colored outline
+      ctx.fillStyle = '#ffd859';
+      ctx.strokeStyle = u.side === 'player' ? '#b82828' : '#255a96';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 4.2);
+      ctx.lineTo(mx + 4.2, my);
+      ctx.lineTo(mx, my + 4.2);
+      ctx.lineTo(mx - 4.2, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 
   _drawTrebuchet(ctx) {
@@ -5666,6 +6240,9 @@ function renderCityModal(state, cityId) {
   const isOwned = city.factionId === 'player';
   const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
   const playerGens = state.generals.filter((g) => g.factionId === 'player');
+  const currentGov = isOwned ? playerGens.find((g) => g.cityId === city.id) : null;
+  const availableGovCandidates = isOwned ? playerGens.filter((g) => !g.isProtagonist) : [];
+  const currentTaxRate = state.taxRate || 'normal';
 
   return `
     <div class="modal-backdrop" id="city-modal">
@@ -5701,6 +6278,49 @@ function renderCityModal(state, cityId) {
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
                 <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
+              </div>
+            </div>
+            <div class="parchment-card">
+              <h4>🏛️ 城池總督駐守（提升每月稅收與預備兵，並率部協防城池）</h4>
+              ${currentGov ? `
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:4px;padding:6px 8px;background:rgba(184,137,51,0.14);border-radius:4px;">
+                  <div>
+                    <strong>${currentGov.name}</strong>
+                    <span class="tag tag-emerald">駐守總督</span>
+                    <span style="font-size:12px;margin-left:6px;color:var(--ink-secondary);">
+                      智 ${currentGov.intellect}（月稅 +${Math.floor(currentGov.intellect * 0.6)}金）｜統 ${currentGov.leadership}（預備兵 +${Math.floor(currentGov.leadership * 0.25)}/月）
+                    </span>
+                  </div>
+                  <button class="btn btn-sm btn-primary" data-unassign-gov="${currentGov.id}">解除總督</button>
+                </div>
+              ` : availableGovCandidates.length > 0 ? `
+                <div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+                  ${availableGovCandidates.map((g) => {
+                    const otherCity = g.cityId ? state.cities.find((c) => c.id === g.cityId) : null;
+                    return `
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:5px 8px;background:rgba(255,255,255,0.45);border-radius:4px;">
+                        <div style="font-size:12px;">
+                          <strong>${g.name}</strong> (Lv.${g.level})
+                          ${otherCity ? `<span class="tag">現任 ${otherCity.name} 總督</span>` : ''}
+                          <span style="margin-left:6px;color:var(--ink-secondary);">
+                            月稅 +${Math.floor(g.intellect * 0.6)}金 · 預備兵 +${Math.floor(g.leadership * 0.25)}
+                          </span>
+                        </div>
+                        <button class="btn btn-sm btn-gold" data-assign-gov="${g.id}:${city.id}">指派為總督</button>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : `
+                <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">尚無可指派的副將（主角無法出任總督，請先至酒館招賢或勸降敵將）。</p>
+              `}
+            </div>
+            <div class="parchment-card">
+              <h4>⚖️ 王國稅率政策（全領地通用）</h4>
+              <div class="control-btn-row" style="margin-top:4px;">
+                <button class="btn btn-sm ${currentTaxRate === 'low' ? 'btn-active' : ''}" data-tax-rate="low">🌾 輕稅 (75%稅 · 人口+30% · 名望+3/月)</button>
+                <button class="btn btn-sm ${currentTaxRate === 'normal' ? 'btn-active' : ''}" data-tax-rate="normal">⚖ 標準 (100%稅 · 均衡發展)</button>
+                <button class="btn btn-sm ${currentTaxRate === 'heavy' ? 'btn-active' : ''}" data-tax-rate="heavy">💰 重稅 (135%稅 · 名望-4/月)</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -5746,6 +6366,11 @@ function renderCityModal(state, cityId) {
 function renderGeneralsModal(state, activeTab = 'roster') {
   const playerGens = state.generals.filter((g) => g.factionId === 'player');
   const activeIds = state.playerArmy.generalIds;
+  const activeArmyGens = activeIds
+    .map((id) => playerGens.find((g) => g.id === id))
+    .filter(Boolean);
+  const activeBonds = getActiveBonds(activeArmyGens);
+  const activeBondIds = new Set(activeBonds.map((b) => b.id));
   const hero = playerGens.find((g) => g.isProtagonist) || playerGens[0];
   const heroRankIdx = hero ? (hero.rankIndex || 0) : 0;
 
@@ -5768,6 +6393,30 @@ function renderGeneralsModal(state, activeTab = 'roster') {
             <p style="font-size:12px;color:var(--ink-secondary);">
               每支主力軍團最多可編制 <strong>3 名武將</strong>共同出戰（目前：${activeIds.length}/3）。升級與晉升中世紀爵位將大幅提高帶兵上限（5 → 200 兵）並解鎖高階兵種與武將技！
             </p>
+            <div class="parchment-card" style="margin-bottom:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                <h4 style="margin:0;">🔗 武將羈絆（目前出征軍團已觸發 ${activeBonds.length} / ${BONDS.length}）</h4>
+                <span style="font-size:11px;color:var(--ink-secondary);">出征陣容同時滿足條件時於戰場自動生效</span>
+              </div>
+              <div class="grid-2" style="gap:6px;">
+                ${BONDS.map((b) => {
+                  const isActive = activeBondIds.has(b.id);
+                  const style = isActive
+                    ? 'padding:6px 8px;border-radius:4px;border:1px solid var(--gold-dark);background:rgba(214,165,64,0.16);'
+                    : 'padding:6px 8px;border-radius:4px;background:rgba(255,255,255,0.4);opacity:0.82;';
+                  return `
+                    <div style="${style}">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                        <strong style="font-size:12px;">${b.icon} ${b.name}</strong>
+                        <span class="tag ${isActive ? 'tag-emerald' : ''}">${isActive ? '✓ 已觸發' : '未觸發'}</span>
+                      </div>
+                      <div style="font-size:11px;font-weight:700;color:var(--crimson);margin-top:2px;">${b.bonusText}</div>
+                      <div style="font-size:11px;color:var(--ink-secondary);margin-top:2px;">${b.desc}</div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
             <div style="display:flex;flex-direction:column;gap:12px;">
               ${playerGens.map((g) => {
                 const rank = RANKS[g.rankIndex || 0];
@@ -6489,12 +7138,14 @@ class MedievalHeroesApp {
     this.battleContext = battleCtx;
     this.postBattleReport = null;
     const playerGens = getPlayerArmyGenerals(this.state);
+    const bondBonuses = calcBondBonuses(playerGens);
     this.battleEngine = new BattleEngine({
       playerGenerals: playerGens,
       enemyGenerals: battleCtx.enemyGenerals,
       biome: battleCtx.biome || 'plains',
       initialFormation: this.state.playerArmy.formation || 'square',
       isSiege,
+      bondBonuses,
       onSfx: (type) => {
         if (type === 'sword') audioEngine.playSword();
         else if (type === 'arrow') audioEngine.playArrow();
@@ -7022,6 +7673,45 @@ class MedievalHeroesApp {
         return;
       }
 
+      // Assign city governor
+      if (target.hasAttribute('data-assign-gov')) {
+        audioEngine.playClick();
+        const [gid, cid] = target.getAttribute('data-assign-gov').split(':');
+        const res = assignGovernor(this.state, gid, cid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Unassign city governor
+      if (target.hasAttribute('data-unassign-gov')) {
+        audioEngine.playClick();
+        const gid = target.getAttribute('data-unassign-gov');
+        const res = unassignGovernor(this.state, gid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Set kingdom tax rate policy
+      if (target.hasAttribute('data-tax-rate')) {
+        audioEngine.playClick();
+        const rate = target.getAttribute('data-tax-rate');
+        const res = setTaxRate(this.state, rate);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
       // March to city from modal
       if (target.hasAttribute('data-march-city')) {
         audioEngine.playHorn();
@@ -7168,6 +7858,53 @@ class MedievalHeroesApp {
         audioEngine.playClick();
         this.screen = 'title';
         this.render();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+      if (this.screen !== 'battle' || this.postBattleReport || !this.battleEngine) return;
+
+      const key = e.key;
+      if (e.code === 'Space' || key === ' ') {
+        e.preventDefault();
+        audioEngine.playClick();
+        this.battleEngine.paused = !this.battleEngine.paused;
+        this.render();
+        return;
+      }
+
+      const formationKeys = { '1': 'square', '2': 'wedge', '3': 'crane', '4': 'circle' };
+      if (formationKeys[key]) {
+        audioEngine.playClick();
+        this.battleEngine.setFormation(formationKeys[key]);
+        this.render();
+        return;
+      }
+
+      if (key === 'q' || key === 'Q') {
+        const pLead = this.battleEngine.getLeadGeneral('player');
+        if (pLead && pLead.alive && Array.isArray(pLead.skills)) {
+          const readySkillId = pLead.skills.find((skId) => {
+            const sk = SKILLS[skId];
+            if (!sk) return false;
+            const cd = pLead.cooldowns[skId] || 0;
+            return pLead.mp >= sk.mpCost && cd <= 0;
+          });
+          if (readySkillId) {
+            this.battleEngine.castSkill('player', readySkillId);
+            this._syncBattleHud();
+          }
+        }
+        return;
+      }
+
+      if (key === 'd' || key === 'D') {
+        if (this.battleEngine.canTriggerDuel()) {
+          this.battleEngine.triggerDuel();
+          this._syncBattleHud();
+        }
       }
     });
   }

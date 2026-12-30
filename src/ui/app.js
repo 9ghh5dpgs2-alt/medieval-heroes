@@ -6,6 +6,7 @@
 import { renderPortraitSVG, renderTitleBackdropSVG } from '../art/portraits.js';
 import { hitTestOverworld, MAP_H, MAP_W, renderOverworldMap } from '../art/overworldMapRenderer.js';
 import { ACHIEVEMENTS, checkAndUnlockAchievements } from '../data/achievements.js';
+import { calcBondBonuses } from '../data/bonds.js';
 import { FORMATIONS, ORIGINS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { CAMPAIGN_STAGES } from '../data/storyEvents.js';
@@ -14,6 +15,7 @@ import { audioEngine } from '../engine/audioEngine.js';
 import { BATTLE_HEIGHT, BATTLE_WIDTH, BattleEngine } from '../engine/battleEngine.js';
 import {
   addLog,
+  assignGovernor,
   buyEquipment,
   checkStoryEvents,
   checkVictory,
@@ -29,8 +31,10 @@ import {
   recruitForGeneral,
   searchCity,
   sendDiplomaticGift,
+  setTaxRate,
   switchGeneralTroopType,
   tickOverworldDay,
+  unassignGovernor,
 } from '../engine/overworldEngine.js';
 import {
   applyXpAndLevelUp,
@@ -216,12 +220,14 @@ export class MedievalHeroesApp {
     this.battleContext = battleCtx;
     this.postBattleReport = null;
     const playerGens = getPlayerArmyGenerals(this.state);
+    const bondBonuses = calcBondBonuses(playerGens);
     this.battleEngine = new BattleEngine({
       playerGenerals: playerGens,
       enemyGenerals: battleCtx.enemyGenerals,
       biome: battleCtx.biome || 'plains',
       initialFormation: this.state.playerArmy.formation || 'square',
       isSiege,
+      bondBonuses,
       onSfx: (type) => {
         if (type === 'sword') audioEngine.playSword();
         else if (type === 'arrow') audioEngine.playArrow();
@@ -749,6 +755,45 @@ export class MedievalHeroesApp {
         return;
       }
 
+      // Assign city governor
+      if (target.hasAttribute('data-assign-gov')) {
+        audioEngine.playClick();
+        const [gid, cid] = target.getAttribute('data-assign-gov').split(':');
+        const res = assignGovernor(this.state, gid, cid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Unassign city governor
+      if (target.hasAttribute('data-unassign-gov')) {
+        audioEngine.playClick();
+        const gid = target.getAttribute('data-unassign-gov');
+        const res = unassignGovernor(this.state, gid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Set kingdom tax rate policy
+      if (target.hasAttribute('data-tax-rate')) {
+        audioEngine.playClick();
+        const rate = target.getAttribute('data-tax-rate');
+        const res = setTaxRate(this.state, rate);
+        this._showToast(res.msg);
+        if (res.ok) {
+          saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
       // March to city from modal
       if (target.hasAttribute('data-march-city')) {
         audioEngine.playHorn();
@@ -895,6 +940,53 @@ export class MedievalHeroesApp {
         audioEngine.playClick();
         this.screen = 'title';
         this.render();
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = e.target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
+      if (this.screen !== 'battle' || this.postBattleReport || !this.battleEngine) return;
+
+      const key = e.key;
+      if (e.code === 'Space' || key === ' ') {
+        e.preventDefault();
+        audioEngine.playClick();
+        this.battleEngine.paused = !this.battleEngine.paused;
+        this.render();
+        return;
+      }
+
+      const formationKeys = { '1': 'square', '2': 'wedge', '3': 'crane', '4': 'circle' };
+      if (formationKeys[key]) {
+        audioEngine.playClick();
+        this.battleEngine.setFormation(formationKeys[key]);
+        this.render();
+        return;
+      }
+
+      if (key === 'q' || key === 'Q') {
+        const pLead = this.battleEngine.getLeadGeneral('player');
+        if (pLead && pLead.alive && Array.isArray(pLead.skills)) {
+          const readySkillId = pLead.skills.find((skId) => {
+            const sk = SKILLS[skId];
+            if (!sk) return false;
+            const cd = pLead.cooldowns[skId] || 0;
+            return pLead.mp >= sk.mpCost && cd <= 0;
+          });
+          if (readySkillId) {
+            this.battleEngine.castSkill('player', readySkillId);
+            this._syncBattleHud();
+          }
+        }
+        return;
+      }
+
+      if (key === 'd' || key === 'D') {
+        if (this.battleEngine.canTriggerDuel()) {
+          this.battleEngine.triggerDuel();
+          this._syncBattleHud();
+        }
       }
     });
   }

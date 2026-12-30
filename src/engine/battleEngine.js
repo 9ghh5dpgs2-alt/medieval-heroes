@@ -18,10 +18,72 @@ const BIOME_PALETTES = {
   mountain: { sky1: '#4e5563', sky2: '#b3b8c2', hill: '#5e626b', ground1: '#787368', ground2: '#5c574e' },
 };
 
+export const WEATHER_INFO = {
+  clear: {
+    id: 'clear',
+    name: '晴朗',
+    icon: '☀️',
+    desc: '天高氣爽，各兵種發揮常態戰力',
+    rangedMult: 1.0,
+    cavSpeedMult: 1.0,
+  },
+  rain: {
+    id: 'rain',
+    name: '豪雨',
+    icon: '🌧️',
+    desc: '弓弦受潮，遠程傷害 -20%',
+    rangedMult: 0.80,
+    cavSpeedMult: 1.0,
+  },
+  fog: {
+    id: 'fog',
+    name: '濃霧',
+    icon: '🌫️',
+    desc: '能見度低，騎兵衝鋒移速 -12%',
+    rangedMult: 1.0,
+    cavSpeedMult: 0.88,
+  },
+  wind: {
+    id: 'wind',
+    name: '疾風',
+    icon: '💨',
+    desc: '強風助勢，遠程傷害 +15%',
+    rangedMult: 1.15,
+    cavSpeedMult: 1.0,
+  },
+};
+
+function pickRandomWeather() {
+  const r = Math.random();
+  if (r < 0.50) return 'clear';
+  if (r < 0.70) return 'rain';
+  if (r < 0.85) return 'fog';
+  return 'wind';
+}
+
 export class BattleEngine {
-  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', isSiege = false, onSkillCast = null, onSfx = null }) {
+  constructor({
+    playerGenerals,
+    enemyGenerals,
+    biome = 'plains',
+    initialFormation = 'square',
+    isSiege = false,
+    weather = null,
+    bondBonuses = null,
+    onSkillCast = null,
+    onSfx = null,
+  }) {
     this.biome = biome;
     this.isSiege = Boolean(isSiege);
+    this.weather = weather && WEATHER_INFO[weather] ? weather : pickRandomWeather();
+    this.weatherInfo = WEATHER_INFO[this.weather];
+    this.bondBonuses = {
+      atkMult: Number.isFinite(bondBonuses?.atkMult) ? bondBonuses.atkMult : 1.0,
+      hpMult: Number.isFinite(bondBonuses?.hpMult) ? bondBonuses.hpMult : 1.0,
+      rangedMult: Number.isFinite(bondBonuses?.rangedMult) ? bondBonuses.rangedMult : 1.0,
+      cavSpeedMult: Number.isFinite(bondBonuses?.cavSpeedMult) ? bondBonuses.cavSpeedMult : 1.0,
+      startMpBonus: Number.isFinite(bondBonuses?.startMpBonus) ? bondBonuses.startMpBonus : 0,
+    };
     this.onSkillCast = onSkillCast;
     this.onSfx = onSfx;
 
@@ -43,6 +105,13 @@ export class BattleEngine {
     this.trebuchet = this.isSiege
       ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
       : null;
+
+    this._weatherSeeds = Array.from({ length: 90 }, (_, i) => ({
+      x: ((i * 0.61803398875) % 1) * BATTLE_WIDTH,
+      y: ((i * 0.38196601125 + (i % 7) * 0.13) % 1) * BATTLE_HEIGHT,
+      len: 11 + (i % 5) * 3,
+      speed: 0.85 + (i % 4) * 0.14,
+    }));
 
     this.projectiles = [];
     this.particles = [];
@@ -70,11 +139,20 @@ export class BattleEngine {
     const baseGenX = isLeft ? 130 : BATTLE_WIDTH - 130;
     const baseTroopX = isLeft ? 235 : BATTLE_WIDTH - 235;
     const countGens = genList.length;
+    const bond = isLeft ? this.bondBonuses : null;
+    const hpMult = bond ? bond.hpMult : 1.0;
+    const atkMult = bond ? bond.atkMult : 1.0;
+    const rangedMult = bond ? bond.rangedMult : 1.0;
+    const cavSpeedMult = bond ? bond.cavSpeedMult : 1.0;
+    const startMpBonus = bond ? bond.startMpBonus : 0;
 
     genList.forEach((g, idx) => {
       const yOffset = countGens === 1 ? 0 : (idx - (countGens - 1) / 2) * 85;
       const gy = 300 + yOffset;
       const troopDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
+      const scaledMaxHp = Math.round(g.maxHp * hpMult);
+      const scaledHp = Math.min(scaledMaxHp, Math.round((g.hp || g.maxHp) * hpMult));
+      const baseStartMp = Math.max(20, g.mp || 25);
 
       const genUnit = {
         id: `${side}_gen_${g.id}`,
@@ -91,11 +169,11 @@ export class BattleEngine {
         cooldowns: {},
         x: baseGenX,
         y: gy,
-        hp: g.hp || g.maxHp,
-        maxHp: g.maxHp,
-        mp: Math.min(g.maxMp, Math.max(20, g.mp || 25)),
+        hp: scaledHp,
+        maxHp: scaledMaxHp,
+        mp: Math.min(g.maxMp, baseStartMp + startMpBonus),
         maxMp: g.maxMp,
-        atk: 18 + g.might * 0.45 + g.level * 1.4,
+        atk: (18 + g.might * 0.45 + g.level * 1.4) * atkMult,
         def: 8 + g.might * 0.18 + g.level * 0.6,
         speed: 78,
         range: 42,
@@ -119,11 +197,14 @@ export class BattleEngine {
       if (spriteCount > 0) {
         const soldiersPerSprite = totalTroops / spriteCount;
         const rows = Math.max(3, Math.ceil(Math.sqrt(spriteCount * 1.4)));
+        const soldierAtkMult = atkMult * (troopDef.category === 'ranged' ? rangedMult : 1.0);
+        const soldierSpeedMult = troopDef.category === 'cavalry' ? cavSpeedMult : 1.0;
         for (let i = 0; i < spriteCount; i++) {
           const col = Math.floor(i / rows);
           const row = i % rows;
           const sx = baseTroopX + (isLeft ? col * 18 : -col * 18) + (Math.random() - 0.5) * 8;
           const sy = GROUND_TOP + 22 + ((row + 0.5) / rows) * (GROUND_BOTTOM - GROUND_TOP - 44) + (Math.random() - 0.5) * 14;
+          const soldierMaxHp = troopDef.hp * soldiersPerSprite * hpMult;
           this.units.push({
             id: `${side}_s_${g.id}_${i}`,
             ownerGenId: g.id,
@@ -134,11 +215,11 @@ export class BattleEngine {
             weapon: troopDef.weapon,
             color: troopDef.color,
             soldiersPerSprite,
-            hp: troopDef.hp * soldiersPerSprite,
-            maxHp: troopDef.hp * soldiersPerSprite,
-            atk: troopDef.atk * Math.pow(soldiersPerSprite, 0.75),
+            hp: soldierMaxHp,
+            maxHp: soldierMaxHp,
+            atk: troopDef.atk * Math.pow(soldiersPerSprite, 0.75) * soldierAtkMult,
             def: troopDef.def,
-            speed: troopDef.speed,
+            speed: troopDef.speed * soldierSpeedMult,
             range: troopDef.range,
             atkCooldown: Math.random() * 0.6,
             atkInterval: troopDef.category === 'ranged' ? 1.45 : 0.95,
@@ -191,6 +272,10 @@ export class BattleEngine {
       player: Math.round(this.playerMorale),
       enemy: Math.round(this.enemyMorale),
     };
+  }
+
+  getWeatherInfo() {
+    return WEATHER_INFO[this.weather] || WEATHER_INFO.clear;
   }
 
   _adjustMorale(side, delta) {
@@ -614,10 +699,12 @@ export class BattleEngine {
         if (u.atkCooldown <= 0) {
           u.atkCooldown = u.atkInterval;
           u.swingAnim = 0.22;
+          const weatherInfo = this.getWeatherInfo();
           const counter = getCounterMultiplier(u.category, nearest.category);
           const defForm = FORMATIONS[nearest.side === 'player' ? this.playerFormation : this.enemyFormation];
           const moraleMult = this._getMoraleAttackMult(u.side);
-          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult;
+          const weatherRangedMult = u.category === 'ranged' ? weatherInfo.rangedMult : 1.0;
+          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult * weatherRangedMult;
           const defBonus = (nearest.buffTimer > 0 ? 1.3 : 1.0) * defForm.defMult;
           const raw = Math.max(4, (u.atk * atkMult * counter) - nearest.def * 0.35 * defBonus);
           const dmg = raw * (0.9 + Math.random() * 0.2);
@@ -645,12 +732,14 @@ export class BattleEngine {
         }
       } else {
         // Move toward target (with flank vertical bias if flanking)
+        const weatherInfo = this.getWeatherInfo();
         const dirX = (nearest.x - u.x) / bestDist;
         let dirY = (nearest.y - u.y) / bestDist;
         if (u.side === 'player' && order === 'flank' && !u.isGeneral && Math.abs(nearest.x - u.x) > 110) {
           dirY += u.flankDir * 0.55;
         }
-        const spd = u.speed * form.speedMult;
+        const weatherCavMult = u.category === 'cavalry' ? weatherInfo.cavSpeedMult : 1.0;
+        const spd = u.speed * form.speedMult * weatherCavMult;
         u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
         u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
 
@@ -900,6 +989,9 @@ export class BattleEngine {
     }
     ctx.globalAlpha = 1;
 
+    // Dynamic battlefield weather VFX (rain / fog / wind)
+    this._drawWeatherVfx(ctx);
+
     // Floating damage numbers
     ctx.font = 'bold 14px Georgia, serif';
     ctx.textAlign = 'center';
@@ -914,8 +1006,216 @@ export class BattleEngine {
 
     ctx.restore();
 
-    // Unshaken top-center morale tug-of-war HUD indicator
+    // Unshaken HUD overlays: top-left weather badge, top-center morale bar, bottom-right minimap
+    this._drawWeatherBadge(ctx);
     this._drawMoraleBar(ctx);
+    this._drawMinimap(ctx);
+  }
+
+  _drawWeatherVfx(ctx) {
+    const weather = this.weather;
+    if (!weather || weather === 'clear') return;
+
+    const t = this.elapsed;
+    ctx.save();
+
+    if (weather === 'rain') {
+      // Cool storm overcast tint
+      ctx.fillStyle = 'rgba(18, 30, 48, 0.14)';
+      ctx.fillRect(0, 0, BATTLE_WIDTH, BATTLE_HEIGHT);
+
+      // Slanted falling raindrops
+      ctx.strokeStyle = 'rgba(186, 218, 245, 0.44)';
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let i = 0; i < this._weatherSeeds.length; i++) {
+        const s = this._weatherSeeds[i];
+        const rx = ((s.x - t * 185 * s.speed) % BATTLE_WIDTH + BATTLE_WIDTH) % BATTLE_WIDTH;
+        const ry = (s.y + t * 540 * s.speed) % BATTLE_HEIGHT;
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 5.5, ry + s.len);
+      }
+      ctx.stroke();
+
+      // Subtle raindrop ground splashes
+      ctx.strokeStyle = 'rgba(205, 228, 248, 0.28)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 18; i++) {
+        const s = this._weatherSeeds[i * 5];
+        const phase = (t * 2.8 + i * 0.37) % 1;
+        const sx = ((s.x + i * 53) % (BATTLE_WIDTH - 40)) + 20;
+        const sy = GROUND_TOP + 12 + ((s.y + i * 31) % (GROUND_BOTTOM - GROUND_TOP - 20));
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 2 + phase * 5, 1 + phase * 1.8, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (weather === 'fog') {
+      // Soft atmospheric mist veil
+      ctx.fillStyle = 'rgba(212, 222, 228, 0.15)';
+      ctx.fillRect(0, 0, BATTLE_WIDTH, BATTLE_HEIGHT);
+
+      // Drifting horizontal mist bands across horizon and battlefield
+      for (let i = 0; i < 7; i++) {
+        const bandY = 105 + i * 54 + Math.sin(t * 0.55 + i * 1.3) * 8;
+        const span = BATTLE_WIDTH + 520;
+        const cx = ((i * 230 + t * (16 + (i % 3) * 7)) % span) - 260;
+        const rx = 220 + (i % 3) * 75;
+        const ry = 26 + (i % 2) * 12;
+        const grad = ctx.createLinearGradient(cx - rx, bandY, cx + rx, bandY);
+        grad.addColorStop(0, 'rgba(226, 234, 238, 0)');
+        grad.addColorStop(0.5, 'rgba(226, 234, 238, 0.22)');
+        grad.addColorStop(1, 'rgba(226, 234, 238, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, bandY, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (weather === 'wind') {
+      // Fast horizontal wind streaks sweeping across the battlefield
+      ctx.strokeStyle = 'rgba(242, 246, 236, 0.32)';
+      ctx.lineWidth = 1.4;
+      for (let i = 0; i < 28; i++) {
+        const s = this._weatherSeeds[i * 3];
+        const wx = ((s.x + t * (390 + (i % 4) * 55)) % (BATTLE_WIDTH + 140)) - 120;
+        const wy = 40 + ((s.y + i * 29) % (BATTLE_HEIGHT - 70)) + Math.sin(t * 3.5 + i) * 5;
+        const len = 42 + (i % 5) * 14;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.lineTo(wx + len, wy - 2.5 + Math.sin(t * 4 + i) * 2);
+        ctx.stroke();
+      }
+
+      // Drifting windblown dust motes
+      ctx.fillStyle = 'rgba(232, 224, 200, 0.35)';
+      for (let i = 0; i < 16; i++) {
+        const s = this._weatherSeeds[i * 4 + 1];
+        const mx = ((s.x + t * (280 + (i % 3) * 45)) % BATTLE_WIDTH + BATTLE_WIDTH) % BATTLE_WIDTH;
+        const my = GROUND_TOP - 20 + ((s.y + Math.sin(t * 4.5 + i) * 18) % (GROUND_BOTTOM - GROUND_TOP + 20));
+        ctx.beginPath();
+        ctx.arc(mx, my, 1.5 + (i % 2) * 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  _drawWeatherBadge(ctx) {
+    const info = this.getWeatherInfo();
+    const effectTag = info.id === 'rain'
+      ? '遠程-20%'
+      : info.id === 'wind'
+        ? '遠程+15%'
+        : info.id === 'fog'
+          ? '騎速-12%'
+          : '常態';
+
+    const badgeX = 12;
+    const badgeY = 10;
+    const badgeW = 152;
+    const badgeH = 28;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(18, 13, 10, 0.78)';
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    ctx.strokeStyle = 'rgba(204, 166, 94, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(badgeX, badgeY, badgeW, badgeH);
+
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f3d99d';
+    ctx.fillText(`${info.icon} ${info.name}`, badgeX + 8, badgeY + badgeH / 2);
+
+    ctx.font = '10px "PingFang TC", Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = info.id === 'wind'
+      ? '#9ce8a8'
+      : info.id === 'rain' || info.id === 'fog'
+        ? '#f2a88d'
+        : '#c9b38c';
+    ctx.fillText(effectTag, badgeX + badgeW - 8, badgeY + badgeH / 2);
+    ctx.restore();
+  }
+
+  _drawMinimap(ctx) {
+    const mapW = 168;
+    const mapH = 54;
+    const mapX = BATTLE_WIDTH - mapW - 12;
+    const mapY = BATTLE_HEIGHT - mapH - 10;
+    const padX = 6;
+    const padY = 6;
+    const innerW = mapW - padX * 2;
+    const innerH = mapH - padY * 2;
+
+    ctx.save();
+
+    // Subtle drop shadow behind minimap
+    ctx.fillStyle = 'rgba(10, 7, 4, 0.55)';
+    ctx.fillRect(mapX + 2, mapY + 2, mapW, mapH);
+
+    // Medieval aged-parchment tactical backing
+    const bgGrad = ctx.createLinearGradient(mapX, mapY, mapX, mapY + mapH);
+    bgGrad.addColorStop(0, 'rgba(54, 43, 29, 0.88)');
+    bgGrad.addColorStop(1, 'rgba(34, 26, 17, 0.92)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(mapX, mapY, mapW, mapH);
+
+    // Outer parchment-gold frame & delicate inner hairline
+    ctx.strokeStyle = '#c8a45c';
+    ctx.lineWidth = 1.6;
+    ctx.strokeRect(mapX, mapY, mapW, mapH);
+    ctx.strokeStyle = 'rgba(235, 212, 162, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(mapX + 2.5, mapY + 2.5, mapW - 5, mapH - 5);
+
+    // Faint tactical center line & depth guide
+    ctx.strokeStyle = 'rgba(218, 192, 138, 0.22)';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(mapX + mapW / 2, mapY + 4);
+    ctx.lineTo(mapX + mapW / 2, mapY + mapH - 4);
+    ctx.moveTo(mapX + 5, mapY + mapH / 2);
+    ctx.lineTo(mapX + mapW - 5, mapY + mapH / 2);
+    ctx.stroke();
+
+    const groundSpan = Math.max(1, GROUND_BOTTOM - GROUND_TOP);
+
+    // Pass 1: soldier unit dots (red = player, blue = enemy)
+    for (const u of this.units) {
+      if (!u.alive || u.isGeneral) continue;
+      const nx = Math.max(0, Math.min(1, u.x / BATTLE_WIDTH));
+      const ny = Math.max(0, Math.min(1, (u.y - GROUND_TOP) / groundSpan));
+      const mx = mapX + padX + nx * innerW;
+      const my = mapY + padY + ny * innerH;
+      ctx.fillStyle = u.side === 'player' ? '#e84848' : '#4a9cf0';
+      ctx.fillRect(mx - 1.2, my - 1.2, 2.4, 2.4);
+    }
+
+    // Pass 2: general gold star/diamond markers on top
+    for (const u of this.units) {
+      if (!u.alive || !u.isGeneral) continue;
+      const nx = Math.max(0, Math.min(1, u.x / BATTLE_WIDTH));
+      const ny = Math.max(0, Math.min(1, (u.y - GROUND_TOP) / groundSpan));
+      const mx = mapX + padX + nx * innerW;
+      const my = mapY + padY + ny * innerH;
+
+      // Gold diamond star with side-colored outline
+      ctx.fillStyle = '#ffd859';
+      ctx.strokeStyle = u.side === 'player' ? '#b82828' : '#255a96';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 4.2);
+      ctx.lineTo(mx + 4.2, my);
+      ctx.lineTo(mx, my + 4.2);
+      ctx.lineTo(mx - 4.2, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 
   _drawTrebuchet(ctx) {

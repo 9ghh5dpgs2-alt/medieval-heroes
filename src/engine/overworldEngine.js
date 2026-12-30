@@ -84,6 +84,7 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf', dif
     day: 1,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
     difficulty: validDifficulty,
+    taxRate: 'normal',
     gold: Math.max(0, origin.stats.gold + startingGoldDelta),
     renown: origin.stats.renown,
     stage: 1,
@@ -123,6 +124,7 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf', dif
     ],
     pendingEvent: null,
     pendingBattle: null,
+    pendingDefense: null,
   };
 }
 
@@ -181,14 +183,28 @@ export function spawnWorldEncounters(state) {
 
 export function runMonthlySettlement(state) {
   const playerCities = state.cities.filter((c) => c.factionId === 'player');
+  const taxRate = ['low', 'normal', 'heavy'].includes(state.taxRate) ? state.taxRate : 'normal';
+  const taxMult = taxRate === 'low' ? 0.75 : taxRate === 'heavy' ? 1.35 : 1.0;
+  const popMult = taxRate === 'low' ? 1.3 : 1.0;
+
   let taxIncome = 45; // Base mercenary stipend
   for (const city of playerCities) {
-    taxIncome += Math.floor(city.economy * 2.6 + city.population * 0.008);
-    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
-    city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
+    const governor = state.generals.find((g) => g.factionId === 'player' && g.cityId === city.id);
+    const govTaxBonus = governor ? Math.floor(governor.intellect * 0.6) : 0;
+    const govManpowerBonus = governor ? Math.floor(governor.leadership * 0.25) : 0;
+    const baseCityTax = Math.floor(city.economy * 2.6 + city.population * 0.008);
+    taxIncome += Math.floor(baseCityTax * taxMult) + govTaxBonus;
+    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18 + govManpowerBonus);
+    const basePopGain = Math.floor(city.economy * 2.5);
+    city.population = Math.min(30000, city.population + Math.floor(basePopGain * popMult));
   }
   if (state.difficulty === 'easy') {
     taxIncome = Math.floor(taxIncome * 1.25);
+  }
+  if (taxRate === 'low') {
+    state.renown = (state.renown || 0) + 6;
+  } else if (taxRate === 'heavy') {
+    state.renown = Math.max(0, (state.renown || 0) - 5);
   }
 
   // Upkeep for player troops
@@ -255,6 +271,55 @@ export function runMonthlySettlement(state) {
           targetCity.factionId = attackerCity.factionId;
           addLog(state, `【天下大勢】${newFaction}出兵突襲，從${oldFaction}手中奪取了「${targetCity.name}」！`, false);
         }
+      }
+    }
+  }
+
+  // Dynamic Enemy Border Raid Alert
+  if (playerCities.length >= 2 && !state.pendingEvent && !state.pendingBattle) {
+    const borderTargets = [];
+    for (const pCity of playerCities) {
+      const neighbors = Array.isArray(pCity.neighbors) ? pCity.neighbors : [];
+      for (const nid of neighbors) {
+        const enemyCity = state.cities.find((c) => c.id === nid && c.factionId !== 'player');
+        if (!enemyCity) continue;
+        const dip = getFactionDiplomacy(state, enemyCity.factionId);
+        if (dip.status !== 'ally' && dip.status !== 'truce') {
+          borderTargets.push({ playerCity: pCity, enemyCity });
+        }
+      }
+    }
+    if (borderTargets.length > 0 && Math.random() < 0.18) {
+      const { playerCity, enemyCity } = borderTargets[Math.floor(Math.random() * borderTargets.length)];
+      const raiderFactionName = FACTIONS[enemyCity.factionId]?.name || enemyCity.factionId;
+      const gov = state.generals.find((g) => g.factionId === 'player' && g.cityId === playerCity.id);
+      if (gov) {
+        state.renown = (state.renown || 0) + 15;
+        const lvRes = applyXpAndLevelUp(gov, 80);
+        const lvNote = lvRes?.leveledUp ? `（升級至 Lv.${lvRes.newLevel}！）` : '';
+        state.pendingDefense = null;
+        addLog(
+          state,
+          `【邊境捷報】${raiderFactionName}先鋒自「${enemyCity.name}」偷襲我方「${playerCity.name}」，總督「${gov.name}」率守軍成功擊退！聲望 +15，總督獲得 +80 經驗${lvNote}。`,
+          true,
+        );
+      } else {
+        playerCity.defense = Math.max(0, (playerCity.defense || 0) - 8);
+        playerCity.economy = Math.max(0, (playerCity.economy || 0) - 5);
+        state.pendingDefense = {
+          cityId: playerCity.id,
+          cityName: playerCity.name,
+          enemyFactionId: enemyCity.factionId,
+          enemyFactionName: raiderFactionName,
+          enemyCityId: enemyCity.id,
+          enemyCityName: enemyCity.name,
+          date: `${state.year}年${state.month}月${state.day}日`,
+        };
+        addLog(
+          state,
+          `【邊境急報】${raiderFactionName}先鋒自「${enemyCity.name}」突襲我方「${playerCity.name}」，未派總督駐守，遭敵軍劫掠！（城防 -8、經濟 -5）`,
+          true,
+        );
       }
     }
   }
@@ -728,4 +793,75 @@ export function getKingdomRankings(state) {
     .sort((a, b) => b.power - a.power);
 }
 
+/* ==========================================================================
+   Kingdom Tax Rate Policy & City Governors
+   ========================================================================== */
 
+const TAX_RATE_LABELS = {
+  low: '輕徭薄賦',
+  normal: '常規稅制',
+  heavy: '重稅徵斂',
+};
+
+export function setTaxRate(state, rate) {
+  if (!['low', 'normal', 'heavy'].includes(rate)) {
+    return { ok: false, msg: '無效的稅率政策（僅支援 low、normal、heavy）。' };
+  }
+  state.taxRate = rate;
+  const label = TAX_RATE_LABELS[rate];
+  addLog(state, `【國策稅率】王國稅率調整為【${label}】。`, false);
+  return { ok: true, taxRate: rate, msg: `王國稅率已調整為【${label}】！` };
+}
+
+export function assignGovernor(state, generalId, cityId) {
+  const general = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!general) {
+    return { ok: false, msg: '找不到我方武將。' };
+  }
+  if (general.isProtagonist) {
+    return { ok: false, msg: '主角身為全軍統帥，無法出任城池總督。' };
+  }
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) {
+    return { ok: false, msg: '僅能指派總督駐守我方城池。' };
+  }
+
+  // Relieve any existing governor stationed at the target city
+  for (const existing of state.generals) {
+    if (existing.factionId === 'player' && existing.cityId === city.id && existing.id !== general.id) {
+      existing.cityId = null;
+    }
+  }
+
+  if (Array.isArray(state.playerArmy?.generalIds)) {
+    state.playerArmy.generalIds = state.playerArmy.generalIds.filter((id) => id !== general.id);
+  }
+  general.cityId = city.id;
+
+  const taxBonus = Math.floor(general.intellect * 0.6);
+  const manpowerBonus = Math.floor(general.leadership * 0.25);
+  addLog(
+    state,
+    `【任免總督】任命「${general.name}」出任「${city.name}」總督（月稅 +${taxBonus}、預備兵 +${manpowerBonus}）。`,
+    true,
+  );
+  return { ok: true, general, city, msg: `已任命「${general.name}」為「${city.name}」總督！` };
+}
+
+export function unassignGovernor(state, generalId) {
+  const general = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!general) {
+    return { ok: false, msg: '找不到我方武將。' };
+  }
+  if (!general.cityId) {
+    return { ok: false, msg: `「${general.name}」目前未擔任城池總督。` };
+  }
+  const prevCity = state.cities.find((c) => c.id === general.cityId);
+  general.cityId = null;
+  addLog(
+    state,
+    `【任免總督】解除「${general.name}」於「${prevCity?.name || '城池'}」的總督職務，已可重新編入野戰軍團。`,
+    false,
+  );
+  return { ok: true, general, msg: `已解除「${general.name}」的總督職務！` };
+}

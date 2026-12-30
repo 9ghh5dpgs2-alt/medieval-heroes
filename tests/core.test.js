@@ -16,8 +16,9 @@ import {
   promoteGeneral,
   rollLootDrop,
 } from '../src/engine/progression.js';
-import { BattleEngine } from '../src/engine/battleEngine.js';
+import { BattleEngine, WEATHER_INFO } from '../src/engine/battleEngine.js';
 import {
+  assignGovernor,
   buyEquipment,
   checkVictory,
   createNewGameState,
@@ -32,7 +33,10 @@ import {
   runMonthlySettlement,
   searchCity,
   sendDiplomaticGift,
+  setTaxRate,
+  unassignGovernor,
 } from '../src/engine/overworldEngine.js';
+import { BONDS, calcBondBonuses, getActiveBonds } from '../src/data/bonds.js';
 import { listSaveSlots, loadGame, saveGame } from '../src/engine/saveSystem.js';
 import { RANDOM_EVENTS } from '../src/data/storyEvents.js';
 import { audioEngine } from '../src/engine/audioEngine.js';
@@ -651,6 +655,443 @@ test('Achievements catalog (ACHIEVEMENTS) and checkAndUnlockAchievements awards 
   assert.equal(state.unlockedAchievements.length, 10);
   assert.deepEqual(checkAndUnlockAchievements(state), []);
 });
+
+test('BattleEngine dynamic weather (WEATHER_INFO, rain/wind/fog effects), bondBonuses, and minimap render smoke check', () => {
+  // WEATHER_INFO catalog validation
+  const expectedWeathers = ['clear', 'rain', 'fog', 'wind'];
+  for (const w of expectedWeathers) {
+    const info = WEATHER_INFO[w];
+    assert.ok(info, `Missing WEATHER_INFO.${w}`);
+    assert.equal(info.id, w);
+    assert.equal(typeof info.name, 'string');
+    assert.equal(typeof info.icon, 'string');
+    assert.equal(typeof info.desc, 'string');
+    assert.equal(typeof info.rangedMult, 'number');
+    assert.equal(typeof info.cavSpeedMult, 'number');
+  }
+  assert.equal(WEATHER_INFO.clear.rangedMult, 1.0);
+  assert.equal(WEATHER_INFO.clear.cavSpeedMult, 1.0);
+  assert.equal(WEATHER_INFO.rain.rangedMult, 0.80);
+  assert.equal(WEATHER_INFO.wind.rangedMult, 1.15);
+  assert.equal(WEATHER_INFO.fog.cavSpeedMult, 0.88);
+
+  const mkGen = (id, side, troopType, troops = 20) => hydrateGeneral({
+    id, name: id, portrait: side === 'player' ? 'protagonist' : 'lion', factionId: side,
+    level: 6, rankIndex: 2, might: 75, intellect: 70, leadership: 75, troopType, troops,
+  });
+
+  // Omitted weather picks a valid random weather
+  const randEngine = new BattleEngine({
+    playerGenerals: [mkGen('rp1', 'player', 'spearman', 15)],
+    enemyGenerals: [mkGen('re1', 'enemy', 'spearman', 15)],
+  });
+  assert.ok(expectedWeathers.includes(randEngine.weather));
+  assert.equal(randEngine.getWeatherInfo(), WEATHER_INFO[randEngine.weather]);
+
+  // Rain vs Clear vs Wind ranged projectile damage multiplier (deterministic Math.random)
+  const origRandom = Math.random;
+  try {
+    Math.random = () => 0.5;
+    const measureRangedDmg = (weather) => {
+      const eng = new BattleEngine({
+        playerGenerals: [mkGen('ap1', 'player', 'longbowman', 20)],
+        enemyGenerals: [mkGen('ae1', 'enemy', 'militia', 20)],
+        weather,
+        initialFormation: 'square',
+      });
+      const archer = eng.units.find((u) => u.side === 'player' && !u.isGeneral);
+      const target = eng.units.find((u) => u.side === 'enemy' && !u.isGeneral);
+      // Position archer within range of enemy target and ready to fire immediately
+      archer.x = 400;
+      archer.y = 300;
+      archer.atkCooldown = 0;
+      target.x = 520;
+      target.y = 300;
+      // Keep other units away from firing first
+      for (const u of eng.units) {
+        if (u !== archer) u.atkCooldown = 10;
+      }
+      eng.step(0.05);
+      const arrow = eng.projectiles.find((p) => p.attacker?.side === 'player' && !p.isBoulder);
+      assert.ok(arrow, `Expected archer to fire projectile in ${weather}`);
+      return arrow.dmg;
+    };
+
+    const clearDmg = measureRangedDmg('clear');
+    const rainDmg = measureRangedDmg('rain');
+    const windDmg = measureRangedDmg('wind');
+    assert.ok(rainDmg < clearDmg, `Rain ranged dmg (${rainDmg}) should be lower than clear (${clearDmg})`);
+    assert.ok(windDmg > clearDmg, `Wind ranged dmg (${windDmg}) should be higher than clear (${clearDmg})`);
+    assert.ok(Math.abs(rainDmg / clearDmg - 0.80) < 0.05, `Rain ratio expected ~0.80, got ${rainDmg / clearDmg}`);
+    assert.ok(Math.abs(windDmg / clearDmg - 1.15) < 0.05, `Wind ratio expected ~1.15, got ${windDmg / clearDmg}`);
+
+    // Fog reduces cavalry movement speed to 0.88x
+    const measureCavMove = (weather) => {
+      const eng = new BattleEngine({
+        playerGenerals: [mkGen('cp1', 'player', 'light_cavalry', 15)],
+        enemyGenerals: [mkGen('ce1', 'enemy', 'militia', 15)],
+        weather,
+        initialFormation: 'square',
+      });
+      const cav = eng.units.find((u) => u.side === 'player' && !u.isGeneral);
+      const enemy = eng.units.find((u) => u.side === 'enemy' && !u.isGeneral);
+      cav.x = 200;
+      cav.y = 300;
+      enemy.x = 700;
+      enemy.y = 300;
+      for (const u of eng.units) {
+        if (u.side === 'enemy' && u !== enemy) { u.x = 750; u.y = 300; }
+      }
+      const startX = cav.x;
+      eng.step(0.2);
+      return cav.x - startX;
+    };
+
+    const clearCavDx = measureCavMove('clear');
+    const fogCavDx = measureCavMove('fog');
+    assert.ok(clearCavDx > 0 && fogCavDx > 0);
+    assert.ok(Math.abs(fogCavDx / clearCavDx - 0.88) < 0.02, `Fog cav speed ratio expected 0.88, got ${fogCavDx / clearCavDx}`);
+  } finally {
+    Math.random = origRandom;
+  }
+
+  // bondBonuses applies hpMult, atkMult, rangedMult, cavSpeedMult, startMpBonus ONLY to player side
+  const basePlayerGen = mkGen('bp1', 'player', 'longbowman', 20);
+  const baseEnemyGen = mkGen('be1', 'enemy', 'longbowman', 20);
+  const noBondEngine = new BattleEngine({
+    playerGenerals: [{ ...basePlayerGen }],
+    enemyGenerals: [{ ...baseEnemyGen }],
+    weather: 'clear',
+  });
+  const withBondEngine = new BattleEngine({
+    playerGenerals: [{ ...basePlayerGen }],
+    enemyGenerals: [{ ...baseEnemyGen }],
+    weather: 'clear',
+    bondBonuses: { atkMult: 1.2, hpMult: 1.15, rangedMult: 1.16, cavSpeedMult: 1.15, startMpBonus: 25 },
+  });
+
+  const basePGenUnit = noBondEngine.getLeadGeneral('player');
+  const bondPGenUnit = withBondEngine.getLeadGeneral('player');
+  assert.equal(bondPGenUnit.maxHp, Math.round(basePGenUnit.maxHp * 1.15));
+  assert.ok(Math.abs(bondPGenUnit.atk - basePGenUnit.atk * 1.2) < 1e-6);
+  assert.equal(bondPGenUnit.mp, Math.min(basePGenUnit.maxMp, basePGenUnit.mp + 25));
+
+  const basePSoldier = noBondEngine.units.find((u) => u.side === 'player' && !u.isGeneral);
+  const bondPSoldier = withBondEngine.units.find((u) => u.side === 'player' && !u.isGeneral);
+  assert.ok(Math.abs(bondPSoldier.maxHp - basePSoldier.maxHp * 1.15) < 1e-6);
+  assert.ok(Math.abs(bondPSoldier.atk - basePSoldier.atk * 1.2 * 1.16) < 1e-6);
+
+  // Enemy general is unaffected by player bondBonuses
+  const baseEGenUnit = noBondEngine.getLeadGeneral('enemy');
+  const bondEGenUnit = withBondEngine.getLeadGeneral('enemy');
+  assert.equal(bondEGenUnit.maxHp, baseEGenUnit.maxHp);
+  assert.equal(bondEGenUnit.atk, baseEGenUnit.atk);
+  assert.equal(bondEGenUnit.mp, baseEGenUnit.mp);
+
+  // Minimap & weather VFX render smoke check across all 4 weathers
+  const createMockCtx = () => {
+    const calls = { fillRect: 0, strokeRect: 0, fillText: [], strokeStyles: [], fillStyles: [] };
+    const grad = { addColorStop() {} };
+    const ctx = {
+      _fillStyle: '',
+      _strokeStyle: '',
+      set fillStyle(v) { this._fillStyle = v; if (typeof v === 'string') calls.fillStyles.push(v); },
+      get fillStyle() { return this._fillStyle; },
+      set strokeStyle(v) { this._strokeStyle = v; if (typeof v === 'string') calls.strokeStyles.push(v); },
+      get strokeStyle() { return this._strokeStyle; },
+      lineWidth: 1,
+      globalAlpha: 1,
+      font: '',
+      textAlign: '',
+      textBaseline: '',
+      save() {},
+      restore() {},
+      translate() {},
+      scale() {},
+      rotate() {},
+      fillRect() { calls.fillRect += 1; },
+      strokeRect() { calls.strokeRect += 1; },
+      clearRect() {},
+      beginPath() {},
+      closePath() {},
+      moveTo() {},
+      lineTo() {},
+      quadraticCurveTo() {},
+      arc() {},
+      ellipse() {},
+      fill() {},
+      stroke() {},
+      setLineDash() {},
+      createLinearGradient() { return grad; },
+      createRadialGradient() { return grad; },
+      fillText(text) { calls.fillText.push(String(text)); },
+      strokeText() {},
+      _calls: calls,
+    };
+    return ctx;
+  };
+
+  for (const w of expectedWeathers) {
+    const eng = new BattleEngine({
+      playerGenerals: [mkGen('mp1', 'player', 'spearman', 15)],
+      enemyGenerals: [mkGen('me1', 'enemy', 'militia', 15)],
+      weather: w,
+    });
+    eng.step(0.1);
+    const ctx = createMockCtx();
+    eng.render(ctx);
+    assert.ok(ctx._calls.fillRect > 10, `render(${w}) should draw rectangles`);
+    assert.ok(ctx._calls.strokeStyles.includes('#c8a45c'), `render(${w}) should draw parchment minimap frame`);
+    assert.ok(ctx._calls.fillStyles.includes('#ffd859'), `render(${w}) should draw general gold markers on minimap`);
+    assert.ok(
+      ctx._calls.fillText.some((t) => t.includes(WEATHER_INFO[w].name)),
+      `render(${w}) should draw weather badge with "${WEATHER_INFO[w].name}"`,
+    );
+  }
+});
+
+test('Overworld tax rates (setTaxRate), city governors (assignGovernor/unassignGovernor), monthly bonuses, and border raid alert', () => {
+  const mkState = () => {
+    const s = createNewGameState({ heroName: '帝國總管', originId: 'merchant' });
+    s.cities[0].factionId = 'player';
+    s.cities[0].economy = 100;
+    s.cities[0].population = 10000;
+    s.cities[0].manpower = 100;
+    s.cities[0].defense = 60;
+    s.gold = 500;
+    s.renown = 20;
+    return s;
+  };
+
+  // Default state & setTaxRate validation
+  const sLow = mkState();
+  const sNorm = mkState();
+  const sHeavy = mkState();
+  assert.equal(sNorm.taxRate, 'normal');
+  assert.equal(sNorm.pendingDefense, null);
+  assert.equal(setTaxRate(sNorm, 'extortion').ok, false);
+  assert.equal(sNorm.taxRate, 'normal');
+
+  assert.equal(setTaxRate(sLow, 'low').ok, true);
+  assert.equal(sLow.taxRate, 'low');
+  assert.equal(setTaxRate(sHeavy, 'heavy').ok, true);
+  assert.equal(sHeavy.taxRate, 'heavy');
+
+  // Compare monthly settlement across low / normal / heavy tax rates
+  const baseCityTax = Math.floor(100 * 2.6 + 10000 * 0.008); // 340
+  const basePopGain = Math.floor(100 * 2.5); // 250
+  runMonthlySettlement(sLow);
+  runMonthlySettlement(sNorm);
+  runMonthlySettlement(sHeavy);
+
+  // Upkeep for 5 hero troops is floor(5 * 0.8) = 4, base stipend = 45
+  assert.equal(sNorm.gold, 500 + (45 + baseCityTax - 4));
+  assert.equal(sLow.gold, 500 + (45 + Math.floor(baseCityTax * 0.75) - 4));
+  assert.equal(sHeavy.gold, 500 + (45 + Math.floor(baseCityTax * 1.35) - 4));
+
+  assert.equal(sLow.renown, 26); // +6
+  assert.equal(sNorm.renown, 20);
+  assert.equal(sHeavy.renown, 15); // -5
+
+  assert.equal(sNorm.cities[0].population, 10000 + basePopGain);
+  assert.equal(sLow.cities[0].population, 10000 + Math.floor(basePopGain * 1.3));
+
+  // Heavy tax clamps renown >= 0
+  sHeavy.renown = 2;
+  runMonthlySettlement(sHeavy);
+  assert.equal(sHeavy.renown, 0);
+
+  // City Governor assignment & unassignment
+  const sGov = mkState();
+  const sNoGov = mkState();
+  const hero = sGov.generals.find((g) => g.isProtagonist);
+  const enemyCity = sGov.cities.find((c) => c.factionId !== 'player');
+  const playerCity = sGov.cities[0];
+
+  // Hire two companions in sGov
+  sGov.gold = 800;
+  const h1 = hireCompanion(sGov, sGov.tavernPool[0].id);
+  const h2 = hireCompanion(sGov, sGov.tavernPool[0].id);
+  assert.equal(h1.ok, true);
+  assert.equal(h2.ok, true);
+  const comp1 = h1.general;
+  const comp2 = h2.general;
+
+  // Protagonist cannot be governor; enemy city cannot receive governor; unknown general fails
+  assert.equal(assignGovernor(sGov, hero.id, playerCity.id).ok, false);
+  assert.equal(assignGovernor(sGov, comp1.id, enemyCity.id).ok, false);
+  assert.equal(assignGovernor(sGov, 'nonexistent_gen', playerCity.id).ok, false);
+
+  // Assign comp1 as governor: sets cityId and removes from playerArmy.generalIds
+  assert.ok(sGov.playerArmy.generalIds.includes(comp1.id));
+  const assign1 = assignGovernor(sGov, comp1.id, playerCity.id);
+  assert.equal(assign1.ok, true);
+  assert.equal(comp1.cityId, playerCity.id);
+  assert.equal(sGov.playerArmy.generalIds.includes(comp1.id), false);
+
+  // Assigning comp2 to same city relieves comp1
+  const assign2 = assignGovernor(sGov, comp2.id, playerCity.id);
+  assert.equal(assign2.ok, true);
+  assert.equal(comp2.cityId, playerCity.id);
+  assert.equal(comp1.cityId, null);
+
+  // Unassign comp2 clears cityId; second unassign fails
+  const unassignRes = unassignGovernor(sGov, comp2.id);
+  assert.equal(unassignRes.ok, true);
+  assert.equal(comp2.cityId, null);
+  assert.equal(unassignGovernor(sGov, comp2.id).ok, false);
+
+  // Governor monthly tax & manpower bonus verification
+  assert.equal(assignGovernor(sGov, comp1.id, playerCity.id).ok, true);
+  sGov.gold = 500;
+  sNoGov.gold = 500;
+  // Equalize upkeep by setting comp1 & comp2 troops to 0 for exact tax delta comparison
+  comp1.troops = 0;
+  comp2.troops = 0;
+  const expectedTaxBonus = Math.floor(comp1.intellect * 0.6);
+  const expectedManpowerBonus = Math.floor(comp1.leadership * 0.25);
+  const manpowerBefore = playerCity.manpower;
+  const noGovManpowerBefore = sNoGov.cities[0].manpower;
+
+  runMonthlySettlement(sGov);
+  runMonthlySettlement(sNoGov);
+
+  assert.equal(sGov.gold - sNoGov.gold, expectedTaxBonus);
+  assert.equal(
+    (playerCity.manpower - manpowerBefore) - (sNoGov.cities[0].manpower - noGovManpowerBefore),
+    expectedManpowerBonus,
+  );
+
+  // Dynamic Enemy Border Raid Alert (deterministic Math.random < 0.18)
+  const origRandom = Math.random;
+  try {
+    Math.random = () => 0.05;
+    const sRaid = mkState();
+    const neighborId = sRaid.cities[0].neighbors[0];
+    const secondCity = sRaid.cities.find((c) => c.id === neighborId);
+    secondCity.factionId = 'player';
+    secondCity.defense = 50;
+    secondCity.economy = 60;
+    sRaid.pendingEvent = null;
+    sRaid.pendingBattle = null;
+
+    // Ungoverned border raid reduces defense by 8, economy by 5, sets pendingDefense and logs 【邊境急報】
+    runMonthlySettlement(sRaid);
+    assert.ok(sRaid.pendingDefense, 'Expected pendingDefense to be set on ungoverned border raid');
+    const raidedCity = sRaid.cities.find((c) => c.id === sRaid.pendingDefense.cityId);
+    assert.ok(raidedCity.defense <= 52);
+    assert.ok(sRaid.logs.some((l) => l.text.includes('【邊境急報】') && l.text.includes('未派總督駐守，遭敵軍劫掠！')));
+
+    // Governed border raid is repelled: +15 renown, +80 XP to governor, pendingDefense cleared
+    sRaid.gold = 500;
+    const hGov = hireCompanion(sRaid, sRaid.tavernPool[0].id);
+    assert.equal(hGov.ok, true);
+    const gov = hGov.general;
+    assert.equal(assignGovernor(sRaid, gov.id, raidedCity.id).ok, true);
+    const renownBefore = sRaid.renown;
+    const xpBefore = gov.xp;
+    const levelBefore = gov.level;
+    runMonthlySettlement(sRaid);
+    assert.equal(sRaid.pendingDefense, null);
+    assert.equal(sRaid.renown, renownBefore + 15);
+    assert.ok(gov.xp > xpBefore || gov.level > levelBefore, 'Governor should gain +80 XP when repelling raid');
+    assert.ok(sRaid.logs.some((l) => l.text.includes('【邊境捷報】')));
+  } finally {
+    Math.random = origRandom;
+  }
+});
+
+test('General bonds catalog (BONDS), getActiveBonds, and calcBondBonuses stacking', () => {
+  assert.equal(BONDS.length, 6);
+  const expectedIds = [
+    'grassroots_brothers',
+    'twin_champions',
+    'iron_cavalry',
+    'emerald_volley',
+    'captured_legends',
+    'imperial_council',
+  ];
+  assert.deepEqual(BONDS.map((b) => b.id), expectedIds);
+  for (const b of BONDS) {
+    assert.equal(typeof b.name, 'string');
+    assert.equal(typeof b.icon, 'string');
+    assert.equal(typeof b.desc, 'string');
+    assert.equal(typeof b.bonusText, 'string');
+    assert.equal(typeof b.check, 'function');
+    assert.equal(typeof b.bonus, 'object');
+  }
+
+  // Null / empty safety
+  assert.deepEqual(getActiveBonds(null), []);
+  assert.deepEqual(getActiveBonds([]), []);
+  assert.deepEqual(calcBondBonuses(null), {
+    atkMult: 1.0,
+    hpMult: 1.0,
+    rangedMult: 1.0,
+    cavSpeedMult: 1.0,
+    startMpBonus: 0,
+  });
+
+  // 1. grassroots_brothers: player_hero + comp_boris
+  const g1 = [
+    { id: 'player_hero', isProtagonist: true, level: 2, rankIndex: 0, troopType: 'militia' },
+    { id: 'comp_boris', level: 2, rankIndex: 0, troopType: 'spearman' },
+  ];
+  assert.deepEqual(getActiveBonds(g1).map((b) => b.id), ['grassroots_brothers']);
+  assert.deepEqual(calcBondBonuses(g1), {
+    atkMult: 1.0, hpMult: 1.15, rangedMult: 1.0, cavSpeedMult: 1.0, startMpBonus: 0,
+  });
+
+  // 2. twin_champions: >= 2 generals with level >= 8
+  const g2 = [
+    { id: 'player_hero', level: 8, rankIndex: 2, troopType: 'spearman' },
+    { id: 'comp_elena', level: 9, rankIndex: 2, troopType: 'shield_infantry' },
+  ];
+  assert.deepEqual(getActiveBonds(g2).map((b) => b.id), ['twin_champions']);
+  assert.equal(calcBondBonuses(g2).atkMult, 1.10);
+
+  // 3. iron_cavalry: >= 2 cavalry generals
+  const g3 = [
+    { id: 'player_hero', level: 4, rankIndex: 1, troopType: 'light_cavalry' },
+    { id: 'comp_roland', level: 4, rankIndex: 1, troopType: 'templar_knight' },
+  ];
+  assert.deepEqual(getActiveBonds(g3).map((b) => b.id), ['iron_cavalry']);
+  assert.equal(calcBondBonuses(g3).cavSpeedMult, 1.15);
+  assert.equal(calcBondBonuses(g3).atkMult, 1.08);
+
+  // 4. emerald_volley: >= 2 ranged generals
+  const g4 = [
+    { id: 'player_hero', level: 4, rankIndex: 1, troopType: 'longbowman' },
+    { id: 'comp_lyra', level: 4, rankIndex: 1, troopType: 'crossbowman' },
+  ];
+  assert.deepEqual(getActiveBonds(g4).map((b) => b.id), ['emerald_volley']);
+  assert.equal(calcBondBonuses(g4).rangedMult, 1.16);
+
+  // 5. captured_legends: >= 2 non-protagonist generals with id starting with 'gen_'
+  const g5 = [
+    { id: 'gen_lion_king', level: 5, rankIndex: 3, troopType: 'spearman' },
+    { id: 'gen_wolf_jarl', level: 5, rankIndex: 3, troopType: 'shield_infantry' },
+  ];
+  assert.deepEqual(getActiveBonds(g5).map((b) => b.id), ['captured_legends']);
+  assert.equal(calcBondBonuses(g5).atkMult, 1.12);
+  assert.equal(calcBondBonuses(g5).startMpBonus, 15);
+
+  // 6. imperial_council + multi-bond stacking (twin_champions + captured_legends + imperial_council)
+  const gStack = [
+    { id: 'player_hero', isProtagonist: true, level: 12, rankIndex: 5, troopType: 'spearman' },
+    { id: 'gen_lion_king', level: 10, rankIndex: 4, troopType: 'templar_knight' },
+    { id: 'gen_wolf_jarl', level: 9, rankIndex: 4, troopType: 'light_cavalry' },
+  ];
+  const stackedIds = getActiveBonds(gStack).map((b) => b.id);
+  assert.deepEqual(stackedIds, ['twin_champions', 'iron_cavalry', 'captured_legends', 'imperial_council']);
+  const stacked = calcBondBonuses(gStack);
+  assert.ok(Math.abs(stacked.atkMult - (1.10 * 1.08 * 1.12 * 1.12)) < 1e-9);
+  assert.ok(Math.abs(stacked.hpMult - 1.10) < 1e-9);
+  assert.ok(Math.abs(stacked.cavSpeedMult - 1.15) < 1e-9);
+  assert.equal(stacked.rangedMult, 1.0);
+  assert.equal(stacked.startMpBonus, 40); // 15 + 25
+});
+
 
 
 
