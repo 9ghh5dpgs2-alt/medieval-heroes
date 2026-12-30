@@ -663,6 +663,13 @@ h1, h2, h3, h4, .serif {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.parchment-card:hover {
+  background: rgba(255, 251, 240, 0.78);
+  border-color: rgba(184, 137, 51, 0.72);
+  box-shadow: 0 3px 10px rgba(60, 40, 15, 0.14);
 }
 
 .parchment-card h4 {
@@ -885,6 +892,220 @@ h1, h2, h3, h4, .serif {
   overflow-y: auto;
 }
 
+/* ==========================================================================
+   Rank & Troop Counter Guide (Medieval Table & Wax-Seal Styling)
+   ========================================================================== */
+.guide-section {
+  margin-top: 6px;
+  padding: 14px 16px;
+  background:
+    radial-gradient(ellipse at top right, rgba(255, 251, 238, 0.72), transparent 60%),
+    rgba(244, 234, 210, 0.75);
+  border: 1px solid rgba(122, 86, 26, 0.55);
+  border-radius: 6px;
+  box-shadow: inset 0 0 18px rgba(122, 86, 26, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.guide-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(122, 86, 26, 0.35);
+}
+
+.guide-section-header h4 {
+  font-size: 16px;
+  color: var(--ink-primary);
+  margin-bottom: 2px;
+}
+
+.guide-section-header p {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.wax-seal {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: #fbe6b5;
+  background: radial-gradient(circle at 35% 30%, #c93d3d 0%, #8f2424 58%, #5e1313 100%);
+  border: 2px solid #b8443d;
+  box-shadow:
+    0 2px 6px rgba(68, 12, 12, 0.45),
+    inset 0 1px 2px rgba(255, 224, 180, 0.35),
+    inset 0 -2px 4px rgba(45, 5, 5, 0.5);
+  text-shadow: 0 1px 2px rgba(40, 6, 6, 0.7);
+}
+
+.wax-seal-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  margin-left: 5px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #fff3d6;
+  background: linear-gradient(180deg, #b83232 0%, #7d1b1b 100%);
+  border: 1px solid rgba(240, 196, 118, 0.6);
+  box-shadow: 0 1px 3px rgba(80, 14, 14, 0.35);
+  vertical-align: middle;
+}
+
+.counter-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.counter-rule-card {
+  position: relative;
+  padding: 10px 10px 9px;
+  background: rgba(255, 251, 240, 0.72);
+  border: 1px solid rgba(122, 86, 26, 0.42);
+  border-top: 3px solid var(--gold-mid);
+  border-radius: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+
+.counter-rule-card:hover {
+  transform: translateY(-2px);
+  background: rgba(255, 252, 244, 0.94);
+  box-shadow: 0 4px 12px rgba(56, 36, 14, 0.18);
+}
+
+.counter-rule-card.counter-spear { border-top-color: var(--emerald); }
+.counter-rule-card.counter-cavalry { border-top-color: var(--crimson); }
+.counter-rule-card.counter-ranged { border-top-color: var(--gold-mid); }
+.counter-rule-card.counter-shield { border-top-color: var(--frost); }
+
+.counter-rule-card strong {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: var(--ink-primary);
+}
+
+.counter-rule-card span:last-child {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--ink-secondary);
+}
+
+.counter-badge {
+  align-self: flex-start;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(143, 36, 36, 0.14);
+  color: var(--crimson);
+  border: 1px solid rgba(143, 36, 36, 0.3);
+}
+
+.counter-badge-def {
+  background: rgba(59, 111, 156, 0.15);
+  color: var(--frost);
+  border-color: rgba(59, 111, 156, 0.35);
+}
+
+.rank-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(122, 86, 26, 0.5);
+  border-radius: 5px;
+  background: rgba(255, 250, 238, 0.65);
+}
+
+.medieval-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: var(--ink-primary);
+}
+
+.medieval-table thead th {
+  padding: 8px 10px;
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  background: linear-gradient(180deg, #36281c 0%, #261b12 100%);
+  border-bottom: 2px solid var(--gold-dark);
+  white-space: nowrap;
+}
+
+.medieval-table tbody tr {
+  border-bottom: 1px solid rgba(122, 86, 26, 0.22);
+  transition: background-color 0.14s ease;
+}
+
+.medieval-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.medieval-table tbody tr:nth-child(even) {
+  background: rgba(201, 181, 142, 0.18);
+}
+
+.medieval-table tbody tr:hover {
+  background: rgba(224, 179, 84, 0.2);
+}
+
+.medieval-table tbody tr.rank-row-current {
+  background: rgba(184, 137, 51, 0.22);
+  box-shadow: inset 3px 0 0 var(--crimson);
+}
+
+.medieval-table td {
+  padding: 7px 10px;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+
+.rank-name-cell {
+  white-space: nowrap;
+}
+
+.rank-seal-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  margin-right: 6px;
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fff4d8;
+  background: linear-gradient(180deg, #7a561a 0%, #4d3510 100%);
+  border: 1px solid rgba(224, 179, 84, 0.55);
+}
+
+.rank-troops-cell {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  color: var(--emerald);
+  white-space: nowrap;
+}
+
 /* Responsive */
 @media (max-width: 960px) {
   .overworld-shell {
@@ -895,6 +1116,9 @@ h1, h2, h3, h4, .serif {
   }
   .origin-cards {
     grid-template-columns: 1fr;
+  }
+  .counter-rules-grid {
+    grid-template-columns: repeat(2, 1fr);
   }
   .battle-controls {
     grid-template-columns: 1fr;

@@ -276,4 +276,278 @@ export const RANDOM_EVENTS = [
       },
     ],
   },
+  {
+    id: 'rnd_tournament',
+    portrait: 'lion',
+    title: '騎士比武大會',
+    text: '獅心城外搭建起彩旗飄揚的比武場，來自鐵獅王國與各國的騎士齊聚一堂進行馬上槍術與步戰較量，看台與酒館更開出高額賭盤。',
+    choices: [
+      {
+        label: '親自披甲上陣，角逐比武冠軍',
+        hint: '花費 80 金幣置辦比武長槍（不足則持木槍應戰）：金幣足夠時贏得 240 金幣賞金、主角武力 +3、名望 +35；否則武力 +1、名望 +15',
+        effect: (s) => {
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (s.gold >= 80) {
+            s.gold = s.gold - 80 + 240;
+            s.renown += 35;
+            if (hero) hero.might += 3;
+            return '你在決賽中挑落數名王國騎士，奪得比武桂冠！全場高呼你的名號，賞金與威名雙收。';
+          }
+          s.renown += 15;
+          if (hero) hero.might += 1;
+          return '囊中羞澀的你僅以木槍應戰，雖止步四強，仍以悍勇身手贏得觀眾喝采。';
+        },
+      },
+      {
+        label: '派麾下眾將輪番下場切磋磨練',
+        hint: '全體我方武將獲得 180 經驗，名望 +20',
+        effect: (s) => {
+          s.renown += 20;
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 180; });
+          return '麾下將領與各國好手過招後獲益匪淺，全軍實戰經驗大幅精進！';
+        },
+      },
+      {
+        label: '在貴族賭盤中押注熱門騎士',
+        hint: '花費 100 金幣下注（若不足則僅作壁上觀）：勝率六成贏得 260 金幣，否則血本無歸',
+        effect: (s) => {
+          if (s.gold < 100) return '你摸了摸乾癟的錢袋，決定老實觀賽，未參與豪賭。';
+          s.gold -= 100;
+          if (Math.random() < 0.6) {
+            s.gold += 260;
+            return '你慧眼識人，押中的白銀騎士連戰連捷，為軍庫賺回 260 金幣！';
+          }
+          return '賽場爆出冷門，你押注的騎士首輪便落馬敗北，百枚金幣打了水漂。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_exiled_prince',
+    portrait: 'eagle',
+    title: '流亡王子密約',
+    text: '一名自稱銀鷹帝國前朝旁支的流亡王子趁夜潛入營帳。他願獻出家傳秘藏軍資與邊防情報換取庇護，但收留王室流亡者難免招來諸國猜忌。',
+    choices: [
+      {
+        label: '收留王子並簽訂復國密約',
+        hint: '獲得 300 金幣軍資、主角智力 +2，所有非君主敵將忠誠度 -5，但名望 -10',
+        effect: (s) => {
+          s.gold += 300;
+          s.renown = Math.max(0, s.renown - 10);
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.intellect += 2;
+          s.generals.filter((g) => g.factionId !== 'player' && !g.isMonarch).forEach((g) => {
+            g.loyalty = Math.max(25, g.loyalty - 5);
+          });
+          return '你收下密藏金幣並借王子之名散播密信，雖遭各國宮廷非議，卻動搖了不少敵將的軍心。';
+        },
+      },
+      {
+        label: '贈予盤纏，助其隱姓埋名遠走',
+        hint: '花費 80 金幣（不足則僅贈乾糧），名望 +30，主角統御 +2',
+        effect: (s) => {
+          const cost = Math.min(s.gold, 80);
+          s.gold -= cost;
+          s.renown += 30;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.leadership += 2;
+          return '你不趁人之危也不捲入宮廷泥淖，這份氣度贏得軍中將士與民間一致敬重。';
+        },
+      },
+      {
+        label: '婉拒密約，派斥候禮送出營',
+        hint: '名望 +12，全體我方武將獲得 80 經驗',
+        effect: (s) => {
+          s.renown += 12;
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 80; });
+          return '你謹慎避開了王室權謀漩渦，並藉此讓部下見識了亂世政治的險惡。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_border_plague',
+    portrait: 'ranger',
+    title: '邊境瘟疫隔離',
+    text: '連年戰火與荒年使邊境村鎮爆發熱病，逃離疫區的商旅與難民不斷湧向你軍營附近。隨軍醫官神色凝重，警告若不處置恐會波及士卒。',
+    choices: [
+      {
+        label: '重金採購翡翠草藥，設營隔離救治',
+        hint: '花費 140 金幣（不足則傾囊相助），名望 +40，主角智力 +2、統御 +1',
+        effect: (s) => {
+          const cost = Math.min(s.gold, 140);
+          s.gold -= cost;
+          s.renown += 40;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) {
+            hero.intellect += 2;
+            hero.leadership += 1;
+          }
+          return '你果斷劃設隔離區並熬煮草藥救治軍民，疫情迅速受控，百姓紛紛傳頌你的仁德。';
+        },
+      },
+      {
+        label: '下令緊閉營門，連夜拔營遠離疫區',
+        hint: '無金幣損耗，全體我方武將獲得 90 經驗，但名望 -15',
+        effect: (s) => {
+          s.renown = Math.max(0, s.renown - 15);
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 90; });
+          return '全軍迅速撤離避開了瘟疫，雖保住了實力，但見死不救之舉令周邊鄉民頗有怨言。';
+        },
+      },
+      {
+        label: '配發烈酒與蒜草防疫，維持正常行軍',
+        hint: '花費 60 金幣（不足則有 4 名士卒染病掉隊），名望 +15，主角統御 +1',
+        effect: (s) => {
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (s.gold >= 60) {
+            s.gold -= 60;
+            s.renown += 15;
+            if (hero) hero.leadership += 1;
+            return '軍醫的簡易防疫法奏效，隊伍安然穿過疫區並維持了高昂士氣。';
+          }
+          s.renown += 10;
+          if (hero) hero.troops = Math.max(1, hero.troops - 4);
+          return '因缺乏藥資，仍有數名士卒染病掉隊，所幸其餘將士最終挺過了這場劫難。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_mercenary_pay',
+    portrait: 'wolf',
+    title: '傭兵團軍餉風波',
+    text: '營地篝火旁，幾名曾效力北境霜狼的資深傭兵酒後鼓噪，抱怨近日行軍苦寒、賞銀微薄，周圍新兵也跟著騷動起來，軍心眼看就要動搖。',
+    choices: [
+      {
+        label: '當場加發賞銀並開桶犒賞全軍',
+        hint: '花費 160 金幣（不足則改發口糧）：金幣足夠時主角補兵 +12、全軍武將經驗 +140、名望 +20；否則名望 +8',
+        effect: (s) => {
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (s.gold >= 160) {
+            s.gold -= 160;
+            s.renown += 20;
+            if (hero) hero.troops = Math.min(hero.maxTroops, hero.troops + 12);
+            s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 140; });
+            return '沉甸甸的銀幣與烈酒立刻平息了怨氣，連附近遊蕩的傭兵也慕名投效你的旗下！';
+          }
+          s.renown += 8;
+          return '你將僅餘的乾糧與麥酒分給弟兄並坦誠軍庫艱難，眾人念及情義暫時壓下了不滿。';
+        },
+      },
+      {
+        label: '拔劍與鬧事頭目單挑，以武力整肅軍紀',
+        hint: '主角武力 +2、統御 +2，名望 +15，但有 5 名不滿士卒逃散（至少保留 1 名）',
+        effect: (s) => {
+          s.renown += 15;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) {
+            hero.might += 2;
+            hero.leadership += 2;
+            hero.troops = Math.max(1, hero.troops - 5);
+          }
+          return '你三合之內制伏鬧事的北境老兵，全營鴉雀無聲；雖有幾名逃兵趁夜離隊，軍紀卻從此森嚴。';
+        },
+      },
+      {
+        label: '召開軍議，許諾下戰優先分潤戰利品',
+        hint: '無金幣消耗，名望 +10，全體我方武將獲得 90 經驗',
+        effect: (s) => {
+          s.renown += 10;
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 90; });
+          return '你以未來戰功安撫了老兵，眾人摩拳擦掌，只盼早日上陣殺敵立功。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_black_market',
+    portrait: 'bandit',
+    title: '地下軍械黑市',
+    text: '夜霧籠罩營外林地，一名身披黑斗篷的走私販子悄悄求見。他低聲兜售一批從古戰場與王室庫房流出的精鋼兵器、連弩機括與亡命老兵名冊。',
+    choices: [
+      {
+        label: '重金買下整批走私精良軍械',
+        hint: '花費 200 金幣：主角武力 +3、智力 +1，全體我方武將獲得 120 經驗',
+        effect: (s) => {
+          if (s.gold < 200) return '金幣不足，走私販子冷笑一聲，拉著貨車消失在夜色之中。';
+          s.gold -= 200;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) {
+            hero.might += 3;
+            hero.intellect += 1;
+          }
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 120; });
+          return '這批精鋼戰刃與破甲箭簇品質絕佳，全軍裝備與戰力悄然提升一個檔次！';
+        },
+      },
+      {
+        label: '透過黑市渠道招募亡命逃兵',
+        hint: '花費 100 金幣：主角補充兵力 +18（不超過上限），但名望 -12',
+        effect: (s) => {
+          if (s.gold < 100) return '你拿不出百枚金幣的介紹費，黑市掮客只得作罷離去。';
+          s.gold -= 100;
+          s.renown = Math.max(0, s.renown - 12);
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.troops = Math.min(hero.maxTroops, hero.troops + 18);
+          return '一批身經百戰的亡命徒連夜入營，雖令你的名聲略有受損，但兵力迅速壯大。';
+        },
+      },
+      {
+        label: '當場查抄違禁軍火並驅逐走私販',
+        hint: '充公獲得 120 金幣軍費，名望 +28',
+        effect: (s) => {
+          s.gold += 120;
+          s.renown += 28;
+          return '你下令沒收黑市贓物充作軍費，嚴明法紀的作風贏得各地商旅與領民讚許。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_noble_marriage',
+    portrait: 'sultan',
+    title: '領主聯姻提親',
+    text: '隨著無名鐵旗軍威震四方，一位坐擁肥沃莊園的邊境貴族遣使攜重禮前來提親，願以聯姻結盟，並奉上豐厚嫁妝與領地壯丁以換取你的武力庇護。',
+    choices: [
+      {
+        label: '應允政治聯姻，結為世家盟友',
+        hint: '獲得 320 金幣嫁妝、名望 +30、主角統御 +2；若已擁有城池，我方各城預備兵 +40',
+        effect: (s) => {
+          s.gold += 320;
+          s.renown += 30;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.leadership += 2;
+          const ownedCities = s.cities.filter((c) => c.factionId === 'player');
+          ownedCities.forEach((c) => { c.manpower += 40; });
+          return ownedCities.length > 0
+            ? '盛大婚宴轟動四方！豐厚嫁妝入庫，貴族世家更遣壯丁充實了你各座城池的兵源。'
+            : '盛大婚宴轟動四方！你收下豐厚嫁妝並贏得地方貴族支持，聲勢更上一層樓。';
+        },
+      },
+      {
+        label: '婉拒婚約，改簽平等商貿與防務協定',
+        hint: '獲得 180 金幣商稅分紅，主角智力 +2，名望 +18',
+        effect: (s) => {
+          s.gold += 180;
+          s.renown += 18;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.intellect += 2;
+          return '你不願受家族聯姻束縛，以務實的防務協定換得穩定財源，貴族使者對你的謀略深表敬佩。';
+        },
+      },
+      {
+        label: '堅守寒門本色，將禮金轉贈邊境孤寡',
+        hint: '名望 +45，主角補充兵力 +10（不超過上限），全體我方武將獲得 100 經驗',
+        effect: (s) => {
+          s.renown += 45;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.troops = Math.min(hero.maxTroops, hero.troops + 10);
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 100; });
+          return '「我自泥濘起兵，豈能忘卻百姓！」你的義舉傳遍鄉野，無數青壯爭相投軍效命。';
+        },
+      },
+    ],
+  },
 ];
+

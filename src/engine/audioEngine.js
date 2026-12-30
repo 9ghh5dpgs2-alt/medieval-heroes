@@ -94,6 +94,41 @@ class AudioEngine {
     const notes = [293.66, 261.63, 220, 174.61];
     notes.forEach((n, i) => this._tone(n, 0.4, 'sawtooth', 0.07, i * 0.14));
   }
+
+  playWarDrum() {
+    // Low medieval war drum thud (resonant leather pitch drop + mallet attack)
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+
+    // Deep resonant drum body with pitch drop
+    const bodyOsc = ctx.createOscillator();
+    const bodyGain = ctx.createGain();
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(118, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime(46, now + 0.26);
+    bodyGain.gain.setValueAtTime(0.001, now);
+    bodyGain.gain.exponentialRampToValueAtTime(0.24, now + 0.012);
+    bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(ctx.destination);
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.36);
+
+    // Subtle wooden mallet skin slap overtone
+    const hitOsc = ctx.createOscillator();
+    const hitGain = ctx.createGain();
+    hitOsc.type = 'triangle';
+    hitOsc.frequency.setValueAtTime(175, now);
+    hitOsc.frequency.exponentialRampToValueAtTime(68, now + 0.06);
+    hitGain.gain.setValueAtTime(0.001, now);
+    hitGain.gain.exponentialRampToValueAtTime(0.11, now + 0.006);
+    hitGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+    hitOsc.connect(hitGain);
+    hitGain.connect(ctx.destination);
+    hitOsc.start(now);
+    hitOsc.stop(now + 0.09);
+  }
 }
 
 export const audioEngine = new AudioEngine();

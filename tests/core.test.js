@@ -20,6 +20,9 @@ import {
   runMonthlySettlement,
 } from '../src/engine/overworldEngine.js';
 import { listSaveSlots, loadGame, saveGame } from '../src/engine/saveSystem.js';
+import { RANDOM_EVENTS } from '../src/data/storyEvents.js';
+import { audioEngine } from '../src/engine/audioEngine.js';
+import { renderGeneralsModal } from '../src/ui/modals.js';
 
 test('Protagonist starts as Lv1 nameless peasant with exactly 5 militia and scales to 200 at Emperor rank', () => {
   const state = createNewGameState({ heroName: '測試主角', originId: 'serf' });
@@ -147,3 +150,62 @@ test('Save/load system serializes and restores state cleanly', () => {
   assert.equal(restored.gold, 999);
   assert.equal(restored.generals[0].name, '存檔勇者');
 });
+
+test('Expanded RANDOM_EVENTS contains at least 10 events with valid schema and executable choices', () => {
+  const validPortraits = new Set(['protagonist', 'lion', 'wolf', 'sultan', 'ranger', 'eagle', 'companion', 'bandit']);
+  assert.ok(Array.isArray(RANDOM_EVENTS));
+  assert.ok(RANDOM_EVENTS.length >= 10, `Expected >= 10 RANDOM_EVENTS, got ${RANDOM_EVENTS.length}`);
+
+  const seenIds = new Set();
+  for (const evt of RANDOM_EVENTS) {
+    assert.equal(typeof evt.id, 'string');
+    assert.ok(evt.id.length > 0);
+    assert.ok(!seenIds.has(evt.id), `Duplicate event id: ${evt.id}`);
+    seenIds.add(evt.id);
+
+    assert.ok(validPortraits.has(evt.portrait), `Invalid portrait "${evt.portrait}" in ${evt.id}`);
+    assert.equal(typeof evt.title, 'string');
+    assert.ok(evt.title.trim().length > 0);
+    assert.equal(typeof evt.text, 'string');
+    assert.ok(evt.text.trim().length > 0);
+    assert.ok(Array.isArray(evt.choices) && evt.choices.length >= 1, `Event ${evt.id} must have choices`);
+
+    for (const ch of evt.choices) {
+      assert.equal(typeof ch.label, 'string');
+      assert.ok(ch.label.trim().length > 0);
+      assert.equal(typeof ch.hint, 'string');
+      assert.ok(ch.hint.trim().length > 0);
+      assert.equal(typeof ch.effect, 'function');
+
+      // Execute choice effect on both a wealthy state and a low-gold state to verify safe bounds
+      for (const gold of [500, 0]) {
+        const s = createNewGameState({ heroName: '事件測試', originId: 'serf' });
+        s.gold = gold;
+        s.renown = 50;
+        const msg = ch.effect(s);
+        assert.equal(typeof msg, 'string');
+        assert.ok(msg.trim().length > 0, `Choice "${ch.label}" in ${evt.id} returned empty message`);
+        assert.ok(s.gold >= 0, `Negative gold after ${evt.id} choice "${ch.label}"`);
+        assert.ok(s.renown >= 0, `Negative renown after ${evt.id} choice "${ch.label}"`);
+        const hero = s.generals.find((g) => g.isProtagonist);
+        assert.ok(hero.troops >= 1 && hero.troops <= hero.maxTroops, `Out-of-bounds troops after ${evt.id}`);
+      }
+    }
+  }
+});
+
+test('AudioEngine exposes playWarDrum and renderGeneralsModal renders Rank & Troop Counter Guide', () => {
+  assert.equal(typeof audioEngine.playWarDrum, 'function');
+
+  const state = createNewGameState({ heroName: '圖鑑測試', originId: 'serf' });
+  const html = renderGeneralsModal(state, 'formation');
+  assert.ok(html.includes('爵位與兵種圖鑑'));
+  assert.ok(html.includes('長槍克騎兵'));
+  assert.ok(html.includes('騎兵克弓弩'));
+  assert.ok(html.includes('弓弩克長槍'));
+  assert.ok(html.includes('重盾減箭傷'));
+  for (const r of RANKS) {
+    assert.ok(html.includes(r.name), `Missing rank ${r.name} in formation guide`);
+  }
+});
+

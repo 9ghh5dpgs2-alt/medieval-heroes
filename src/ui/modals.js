@@ -126,6 +126,8 @@ export function renderCityModal(state, cityId) {
 export function renderGeneralsModal(state, activeTab = 'roster') {
   const playerGens = state.generals.filter((g) => g.factionId === 'player');
   const activeIds = state.playerArmy.generalIds;
+  const hero = playerGens.find((g) => g.isProtagonist) || playerGens[0];
+  const heroRankIdx = hero ? (hero.rankIndex || 0) : 0;
 
   return `
     <div class="modal-backdrop" id="generals-modal">
@@ -138,7 +140,7 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
           <div class="tabs-row">
             <button class="btn btn-sm ${activeTab === 'roster' ? 'btn-active' : ''}" data-gen-tab="roster">我方武將 (${playerGens.length})</button>
             <button class="btn btn-sm ${activeTab === 'tavern' ? 'btn-active' : ''}" data-gen-tab="tavern">酒館招賢 (${state.tavernPool.length})</button>
-            <button class="btn btn-sm ${activeTab === 'formation' ? 'btn-active' : ''}" data-gen-tab="formation">預設戰場陣型</button>
+            <button class="btn btn-sm ${activeTab === 'formation' ? 'btn-active' : ''}" data-gen-tab="formation">預設戰場陣型・爵位圖鑑</button>
           </div>
 
           ${activeTab === 'roster' ? `
@@ -253,6 +255,76 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
                   <button class="btn btn-sm ${state.playerArmy.formation === f.id ? 'btn-active' : ''}" data-set-default-form="${f.id}">設為預設陣型</button>
                 </div>
               `).join('')}
+            </div>
+
+            <div class="guide-section">
+              <div class="guide-section-header">
+                <span class="wax-seal" aria-hidden="true">徽</span>
+                <div>
+                  <h4>📜 爵位與兵種圖鑑</h4>
+                  <p>善用兵種相剋與爵位晉升，以少勝多，從無名小卒一路封侯稱帝。</p>
+                </div>
+              </div>
+
+              <div class="counter-rules-grid">
+                <div class="counter-rule-card counter-spear">
+                  <span class="counter-badge">+40%</span>
+                  <strong>長槍克騎兵</strong>
+                  <span>長槍兵、重裝長槍、皇家戟兵對騎兵造成 140% 傷害</span>
+                </div>
+                <div class="counter-rule-card counter-cavalry">
+                  <span class="counter-badge">+40%</span>
+                  <strong>騎兵克弓弩</strong>
+                  <span>輕騎兵、聖殿騎士、帝國重甲騎兵對弓弩造成 140% 傷害</span>
+                </div>
+                <div class="counter-rule-card counter-ranged">
+                  <span class="counter-badge">+35%</span>
+                  <strong>弓弩克長槍</strong>
+                  <span>弓箭手、帝國弩手、精銳長弓、鋼鐵連弩對長槍造成 135% 傷害</span>
+                </div>
+                <div class="counter-rule-card counter-shield">
+                  <span class="counter-badge counter-badge-def">-35%</span>
+                  <strong>重盾減箭傷</strong>
+                  <span>盾牌步兵、重甲劍士等步兵承受遠程箭矢傷害減少 35%</span>
+                </div>
+              </div>
+
+              <div class="rank-table-wrap">
+                <table class="medieval-table">
+                  <thead>
+                    <tr>
+                      <th>階級爵位</th>
+                      <th>基礎帶兵</th>
+                      <th>晉升需求</th>
+                      <th>解鎖兵種</th>
+                      <th>解鎖武將技</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${RANKS.map((r, idx) => {
+                      const isCurrent = idx === heroRankIdx;
+                      const troopsLabel = (r.unlockTroops || [])
+                        .map((tid) => TROOP_TYPES[tid]?.name || tid)
+                        .join('、');
+                      const skillLabel = SKILLS[r.unlockSkill]?.name || r.unlockSkill;
+                      const troopsCountText = idx === RANKS.length - 1 ? `${r.baseTroops}+ 兵` : `${r.baseTroops} 兵`;
+                      return `
+                        <tr class="${isCurrent ? 'rank-row-current' : ''}">
+                          <td class="rank-name-cell">
+                            <span class="rank-seal-num">${idx + 1}</span>
+                            <strong>${r.name}</strong>
+                            ${isCurrent ? '<span class="wax-seal-pill">目前</span>' : ''}
+                          </td>
+                          <td class="rank-troops-cell">${troopsCountText}</td>
+                          <td>Lv.${r.minLevel} ／ 名望 ${r.minRenown}</td>
+                          <td>${troopsLabel}</td>
+                          <td><span class="tag tag-crimson">${skillLabel}</span></td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
             </div>
           ` : ''}
         </div>

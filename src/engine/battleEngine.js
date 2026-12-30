@@ -272,6 +272,28 @@ export class BattleEngine {
     });
   }
 
+  _spawnDustParticle(x, y, dirX = 1) {
+    if (this.particles.length >= 240) return;
+    const dustColor = this.biome === 'snow'
+      ? '#dce7f2'
+      : this.biome === 'desert'
+        ? '#e0c28b'
+        : this.biome === 'forest'
+          ? '#a8ad95'
+          : '#c9bba0';
+    this.particles.push({
+      x: x + (Math.random() - 0.5) * 6,
+      y: y + (Math.random() - 0.5) * 3,
+      color: dustColor,
+      size: 2.8 + Math.random() * 2.6,
+      life: 0.42 + Math.random() * 0.2,
+      maxLife: 0.62,
+      vx: -dirX * (18 + Math.random() * 22) + (Math.random() - 0.5) * 10,
+      vy: -10 - Math.random() * 14,
+      isDust: true,
+    });
+  }
+
   _spawnFloatingText(x, y, text, color) {
     if (this.floatingTexts.length > 32) this.floatingTexts.shift();
     this.floatingTexts.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
@@ -428,6 +450,11 @@ export class BattleEngine {
         const spd = u.speed * form.speedMult;
         u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
         u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
+
+        // Subtle ground dust puffs behind fast-moving cavalry & mounted generals
+        if ((u.category === 'cavalry' || u.isGeneral) && spd >= 70 && Math.random() < dt * 7.5) {
+          this._spawnDustParticle(u.x - Math.sign(dirX || 1) * (u.isGeneral ? 12 : 8), u.y + 3, Math.sign(dirX || 1));
+        }
       }
     }
 
@@ -453,7 +480,13 @@ export class BattleEngine {
       pt.life -= dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
-      pt.vy += 210 * dt;
+      if (pt.isDust) {
+        pt.vx *= Math.max(0, 1 - dt * 2.2);
+        pt.vy *= Math.max(0, 1 - dt * 1.8);
+        pt.size += dt * 4.5;
+      } else {
+        pt.vy += 210 * dt;
+      }
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
 
@@ -512,7 +545,7 @@ export class BattleEngine {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, BATTLE_WIDTH, GROUND_TOP);
 
-    // Distant hills & castle silhouette
+    // Distant hills
     ctx.fillStyle = pal.hill;
     ctx.beginPath();
     ctx.moveTo(0, GROUND_TOP);
@@ -521,6 +554,9 @@ export class BattleEngine {
     ctx.lineTo(BATTLE_WIDTH, GROUND_TOP);
     ctx.closePath();
     ctx.fill();
+
+    // Medieval stone fortress & battlement silhouette on the right horizon
+    this._drawFortressHorizon(ctx);
 
     // Ground gradient
     const grd = ctx.createLinearGradient(0, GROUND_TOP, 0, BATTLE_HEIGHT);
@@ -554,9 +590,10 @@ export class BattleEngine {
       ctx.stroke();
     }
 
-    // Particles
+    // Particles (including soft cavalry dust puffs)
     for (const pt of this.particles) {
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      const ratio = Math.max(0, pt.life / pt.maxLife);
+      ctx.globalAlpha = pt.isDust ? ratio * 0.45 : ratio;
       ctx.fillStyle = pt.color;
       ctx.beginPath();
       ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
@@ -579,6 +616,82 @@ export class BattleEngine {
     ctx.restore();
   }
 
+  _drawFortressHorizon(ctx) {
+    const base = GROUND_TOP;
+    const stoneDark = this.biome === 'snow' ? '#4a5566' : this.biome === 'desert' ? '#6e5840' : '#3a3735';
+    const stoneMid = this.biome === 'snow' ? '#5e6b7d' : this.biome === 'desert' ? '#856b4d' : '#4d4843';
+
+    // Outer curtain wall along right horizon
+    ctx.fillStyle = stoneMid;
+    ctx.fillRect(955, base - 42, 235, 42);
+
+    // Curtain wall crenellations (merlons)
+    for (let x = 955; x < 1188; x += 14) {
+      ctx.fillRect(x, base - 49, 8, 7);
+    }
+
+    // Left flanking bastion tower
+    ctx.fillStyle = stoneDark;
+    ctx.fillRect(932, base - 68, 34, 68);
+    for (let x = 930; x <= 960; x += 10) {
+      ctx.fillRect(x, base - 75, 6, 7);
+    }
+
+    // Central grand keep & tall watchtower
+    ctx.fillStyle = stoneDark;
+    ctx.fillRect(1024, base - 82, 58, 82);
+    for (let x = 1022; x <= 1076; x += 11) {
+      ctx.fillRect(x, base - 90, 7, 8);
+    }
+    // High citadel spire on keep
+    ctx.fillStyle = stoneMid;
+    ctx.fillRect(1042, base - 108, 22, 26);
+    ctx.beginPath();
+    ctx.moveTo(1038, base - 108);
+    ctx.lineTo(1053, base - 126);
+    ctx.lineTo(1068, base - 108);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right corner watchtower
+    ctx.fillStyle = stoneDark;
+    ctx.fillRect(1148, base - 74, 38, 74);
+    for (let x = 1146; x <= 1180; x += 11) {
+      ctx.fillRect(x, base - 81, 7, 7);
+    }
+
+    // Arched fortress gatehouse & subtle warm arrow slits
+    ctx.fillStyle = '#1f1b18';
+    ctx.beginPath();
+    ctx.arc(1002, base - 12, 10, Math.PI, 0);
+    ctx.lineTo(1012, base);
+    ctx.lineTo(992, base);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(245, 198, 110, 0.38)';
+    ctx.fillRect(947, base - 56, 3, 9);
+    ctx.fillRect(1040, base - 64, 3, 10);
+    ctx.fillRect(1062, base - 64, 3, 10);
+    ctx.fillRect(1165, base - 58, 3, 10);
+
+    // Subtle fluttering fortress banner atop the keep spire
+    const wave = Math.sin(this.elapsed * 4.5) * 2.5;
+    ctx.strokeStyle = '#c8c0b4';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(1053, base - 126);
+    ctx.lineTo(1053, base - 140);
+    ctx.stroke();
+    ctx.fillStyle = '#7c2b2b';
+    ctx.beginPath();
+    ctx.moveTo(1053, base - 140);
+    ctx.lineTo(1069, base - 137 + wave);
+    ctx.lineTo(1053, base - 132);
+    ctx.closePath();
+    ctx.fill();
+  }
+
   _drawUnit(ctx, u) {
     const dir = u.side === 'player' ? 1 : -1;
     const isCav = u.category === 'cavalry' || u.isGeneral;
@@ -590,6 +703,7 @@ export class BattleEngine {
     ctx.fill();
 
     const bodyColor = u.hitFlash > 0 ? '#ffffff' : (u.isGeneral ? (u.side === 'player' ? '#b82828' : '#2a5a8a') : u.color);
+    const factionColor = u.side === 'player' ? '#e04848' : '#4a8cd4';
 
     if (u.isGeneral) {
       // Warhorse silhouette + armored medieval commander + flowing banner
@@ -628,30 +742,183 @@ export class BattleEngine {
       ctx.fillStyle = u.side === 'player' ? '#4ec978' : '#e05353';
       ctx.fillRect(u.x - 22, u.y - 51, 44 * Math.max(0, u.hp / u.maxHp), 4);
     } else {
-      // Soldier sprite (cavalry / spear / ranged / infantry)
+      // Soldier sprite differentiated by weapon & category
+      const swing = u.swingAnim > 0 ? 1 : 0;
+      const bodyTop = u.category === 'cavalry' ? u.y - 21 : u.y - 16;
+
       if (u.category === 'cavalry') {
-        ctx.fillStyle = '#6b4a2e';
-        ctx.fillRect(u.x - 9, u.y - 11, 18, 8);
+        // Warhorse body + head + tail
+        ctx.fillStyle = u.troopType === 'imperial_cataphract' ? '#7a756b' : '#6b4a2e';
+        ctx.fillRect(u.x - 10, u.y - 11, 20, 8);
+        ctx.fillRect(u.x + dir * 7, u.y - 17, 5, 8); // horse head
+        ctx.strokeStyle = '#3d2817';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(u.x - dir * 10, u.y - 9);
+        ctx.lineTo(u.x - dir * 14, u.y - 4);
+        ctx.stroke();
       }
+
+      // Soldier torso
       ctx.fillStyle = bodyColor;
-      ctx.fillRect(u.x - 4, u.y - (u.category === 'cavalry' ? 21 : 16), 8, 12);
-      ctx.fillStyle = '#e3c3a0';
+      ctx.fillRect(u.x - 4, bodyTop, 8, 12);
+
+      // Head / helmet
+      ctx.fillStyle = (u.category === 'cavalry' || u.category === 'elite' || u.troopType === 'heavy_swordsman' || u.troopType === 'royal_halberdier')
+        ? '#cfd7e0'
+        : '#e3c3a0';
       ctx.beginPath();
-      ctx.arc(u.x, u.y - (u.category === 'cavalry' ? 24 : 19), 3.6, 0, Math.PI * 2);
+      ctx.arc(u.x, bodyTop - 3, 3.6, 0, Math.PI * 2);
       ctx.fill();
 
-      // Side faction badge dot on shoulder/shield
-      ctx.fillStyle = u.side === 'player' ? '#e04848' : '#4a8cd4';
-      ctx.fillRect(u.x + dir * 2, u.y - 14, 4, 6);
+      // Side faction badge dot on shoulder
+      ctx.fillStyle = factionColor;
+      ctx.fillRect(u.x - dir * 3, bodyTop + 2, 3, 4);
 
-      // Weapon line
-      ctx.strokeStyle = '#d9dfe6';
-      ctx.lineWidth = u.category === 'spear' ? 2 : 1.5;
-      ctx.beginPath();
-      const reach = u.category === 'spear' ? 18 : u.category === 'cavalry' ? 17 : 10;
-      ctx.moveTo(u.x + dir * 2, u.y - 12);
-      ctx.lineTo(u.x + dir * (reach + (u.swingAnim > 0 ? 5 : 0)), u.y - 14 + (u.swingAnim > 0 ? 6 : 0));
-      ctx.stroke();
+      // Weapon & equipment visuals by weapon / category
+      if (u.category === 'cavalry' || u.weapon === 'lance') {
+        // Couched medieval lance + fluttering triangular pennant
+        const lanceStartX = u.x - dir * 2;
+        const lanceStartY = bodyTop + 5;
+        const lanceTipX = u.x + dir * (23 + swing * 5);
+        const lanceTipY = bodyTop + 3 + swing * 3;
+        ctx.strokeStyle = '#b89460';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(lanceStartX, lanceStartY);
+        ctx.lineTo(lanceTipX, lanceTipY);
+        ctx.stroke();
+
+        // Steel lance tip
+        ctx.strokeStyle = '#eef4fa';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lanceTipX - dir * 4, lanceTipY);
+        ctx.lineTo(lanceTipX + dir * 2, lanceTipY);
+        ctx.stroke();
+
+        // Fluttering lance pennant
+        const flutter = Math.sin(this.elapsed * 12 + u.x * 0.06) * 2.2;
+        const penX = lanceTipX - dir * 5;
+        const penY = lanceTipY;
+        ctx.fillStyle = u.side === 'player' ? '#e84c3d' : '#3d8be8';
+        ctx.beginPath();
+        ctx.moveTo(penX, penY);
+        ctx.lineTo(penX - dir * 8, penY + 2 + flutter);
+        ctx.lineTo(penX - dir * 2, penY + 5);
+        ctx.closePath();
+        ctx.fill();
+      } else if (u.weapon === 'bow') {
+        // Curved wooden bow arc + bowstring
+        const bowX = u.x + dir * 6;
+        const bowY = bodyTop + 5;
+        ctx.strokeStyle = '#9e6b3b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(bowX - dir * 3, bowY, 7.5, dir === 1 ? -1.05 : Math.PI - 1.05, dir === 1 ? 1.05 : Math.PI + 1.05);
+        ctx.stroke();
+        // Bowstring
+        ctx.strokeStyle = '#e6dec8';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(bowX + dir * 0.5, bowY - 6.5);
+        ctx.lineTo(bowX - dir * (swing ? 3.5 : 1), bowY);
+        ctx.lineTo(bowX + dir * 0.5, bowY + 6.5);
+        ctx.stroke();
+      } else if (u.weapon === 'crossbow') {
+        // Horizontal crossbow stock + steel prod bow arms
+        const cbY = bodyTop + 5;
+        ctx.strokeStyle = '#6e4a2b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(u.x + dir * 1, cbY);
+        ctx.lineTo(u.x + dir * 12, cbY);
+        ctx.stroke();
+        // Crossbow prod (bow bar at front)
+        ctx.strokeStyle = '#cfd8e3';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(u.x + dir * 10, cbY - 5);
+        ctx.lineTo(u.x + dir * 12, cbY);
+        ctx.lineTo(u.x + dir * 10, cbY + 5);
+        ctx.stroke();
+      } else if (u.weapon === 'spear' || u.category === 'spear') {
+        // Long spear / halberd shaft + gleaming steel tip
+        const tipX = u.x + dir * (22 + swing * 5);
+        const tipY = bodyTop + 1 + swing * 4;
+        ctx.strokeStyle = '#8c6239';
+        ctx.lineWidth = 1.7;
+        ctx.beginPath();
+        ctx.moveTo(u.x - dir * 3, bodyTop + 7);
+        ctx.lineTo(tipX, tipY);
+        ctx.stroke();
+        // Spearhead
+        ctx.fillStyle = '#e2e9f0';
+        ctx.beginPath();
+        ctx.moveTo(tipX + dir * 4, tipY - 0.5);
+        ctx.lineTo(tipX - dir * 2, tipY - 2.3);
+        ctx.lineTo(tipX - dir * 2, tipY + 2.3);
+        ctx.closePath();
+        ctx.fill();
+        // Halberd axe blade for royal halberdier / heavy pikeman
+        if (u.troopType === 'royal_halberdier' || u.troopType === 'heavy_pikeman') {
+          ctx.fillStyle = '#cfd8e3';
+          ctx.beginPath();
+          ctx.moveTo(tipX - dir * 3, tipY);
+          ctx.lineTo(tipX - dir * 5, tipY + 4.5);
+          ctx.lineTo(tipX - dir * 1, tipY + 3.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (u.weapon === 'axe') {
+        // Dual battle axes for berserkers
+        ctx.strokeStyle = '#755032';
+        ctx.lineWidth = 1.5;
+        // Front axe
+        const fx = u.x + dir * (10 + swing * 4);
+        const fy = bodyTop + 1 + swing * 6;
+        ctx.beginPath();
+        ctx.moveTo(u.x + dir * 2, bodyTop + 6);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+        ctx.fillStyle = '#dce4ed';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 3.2, dir === 1 ? -0.8 : Math.PI - 0.8, dir === 1 ? 1.1 : Math.PI + 1.1);
+        ctx.fill();
+        // Off-hand raised axe
+        const bx = u.x - dir * (6 - swing * 3);
+        const by = bodyTop - 2 + swing * 5;
+        ctx.beginPath();
+        ctx.moveTo(u.x - dir * 2, bodyTop + 5);
+        ctx.lineTo(bx, by);
+        ctx.stroke();
+        ctx.fillStyle = '#dce4ed';
+        ctx.beginPath();
+        ctx.arc(bx, by, 2.8, 0, Math.PI * 1.3);
+        ctx.fill();
+      } else if (u.weapon === 'sword_shield' || u.category === 'infantry' || u.category === 'elite') {
+        // Sword blade
+        ctx.strokeStyle = '#e5ecf2';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(u.x + dir * 3, bodyTop + 5);
+        ctx.lineTo(u.x + dir * (12 + swing * 4), bodyTop - 1 + swing * 9);
+        ctx.stroke();
+        // Tower / kite shield on front
+        const shX = dir === 1 ? u.x + 2 : u.x - 7;
+        ctx.fillStyle = u.category === 'elite' ? '#d4af37' : '#8a95a5';
+        ctx.fillRect(shX, bodyTop + 1, 5, 11);
+        ctx.fillStyle = factionColor;
+        ctx.fillRect(shX + 1, bodyTop + 2.5, 3, 8);
+      } else {
+        // Militia wooden club / rough polearm
+        ctx.strokeStyle = '#8f6b43';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(u.x + dir * 2, bodyTop + 6);
+        ctx.lineTo(u.x + dir * (10 + swing * 4), bodyTop + 2 + swing * 6);
+        ctx.stroke();
+      }
     }
   }
 }
