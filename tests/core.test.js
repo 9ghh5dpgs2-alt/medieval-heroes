@@ -24,6 +24,7 @@ import {
   createNewGameState,
   declareWar,
   developCity,
+  estimateBattleOdds,
   fortifyCity,
   getFactionDiplomacy,
   getKingdomRankings,
@@ -35,7 +36,9 @@ import {
   sendDiplomaticGift,
   setTaxRate,
   unassignGovernor,
+  upgradeCityTier,
 } from '../src/engine/overworldEngine.js';
+import { SCENARIOS, getScenarioById } from '../src/data/scenarios.js';
 import { BONDS, calcBondBonuses, getActiveBonds } from '../src/data/bonds.js';
 import { listSaveSlots, loadGame, saveGame } from '../src/engine/saveSystem.js';
 import { RANDOM_EVENTS } from '../src/data/storyEvents.js';
@@ -1090,6 +1093,298 @@ test('General bonds catalog (BONDS), getActiveBonds, and calcBondBonuses stackin
   assert.ok(Math.abs(stacked.cavSpeedMult - 1.15) < 1e-9);
   assert.equal(stacked.rangedMult, 1.0);
   assert.equal(stacked.startMpBonus, 40); // 15 + 25
+});
+
+test('audioEngine procedural BGM API (startBgm, stopBgm, toggleBgm, isBgmEnabled) is safe in headless Node', () => {
+  assert.equal(typeof audioEngine.startBgm, 'function');
+  assert.equal(typeof audioEngine.stopBgm, 'function');
+  assert.equal(typeof audioEngine.toggleBgm, 'function');
+  assert.equal(typeof audioEngine.isBgmEnabled, 'function');
+
+  const origEnabled = audioEngine.isBgmEnabled();
+  const origMuted = audioEngine.isMuted();
+  try {
+    assert.equal(audioEngine.isBgmEnabled(), true);
+
+    // Headless startBgm should not throw or leave an active interval timer
+    assert.doesNotThrow(() => audioEngine.startBgm('overworld'));
+    assert.equal(audioEngine.bgmMode, 'overworld');
+    assert.equal(audioEngine._bgmTimer, null);
+
+    assert.doesNotThrow(() => audioEngine.startBgm('battle'));
+    assert.equal(audioEngine.bgmMode, 'battle');
+    assert.equal(audioEngine._bgmTimer, null);
+
+    // toggleBgm flips enabled state cleanly
+    assert.equal(audioEngine.toggleBgm(), false);
+    assert.equal(audioEngine.isBgmEnabled(), false);
+    assert.equal(audioEngine.toggleBgm(), true);
+    assert.equal(audioEngine.isBgmEnabled(), true);
+
+    // setMuted / toggleMute remain safe while bgmMode is active
+    assert.doesNotThrow(() => audioEngine.setMuted(true));
+    assert.equal(audioEngine.isMuted(), true);
+    assert.doesNotThrow(() => audioEngine.toggleMute());
+    assert.equal(audioEngine.isMuted(), false);
+
+    // stopBgm resets bgmMode and leaves no timer
+    assert.doesNotThrow(() => audioEngine.stopBgm());
+    assert.equal(audioEngine.bgmMode, null);
+    assert.equal(audioEngine._bgmTimer, null);
+  } finally {
+    audioEngine.stopBgm();
+    if (audioEngine.isBgmEnabled() !== origEnabled) audioEngine.toggleBgm();
+    audioEngine.setMuted(origMuted);
+  }
+});
+
+test('v1.5 SCENARIOS (valoria_1184, rebel_spark, iron_crusade), upgradeCityTier (1->2->3 cap), and estimateBattleOdds', () => {
+  // 1. Scenarios catalog & lookup
+  assert.equal(SCENARIOS.length, 3);
+  assert.deepEqual(SCENARIOS.map((s) => s.id), ['valoria_1184', 'rebel_spark', 'iron_crusade']);
+  assert.equal(getScenarioById('rebel_spark').year, 1186);
+  assert.equal(getScenarioById('iron_crusade').year, 1190);
+  assert.equal(getScenarioById('unknown_scenario').id, 'valoria_1184');
+
+  // valoria_1184: classic peasant start + city.tier initialization
+  const s1184 = createNewGameState({ heroName: '小卒', originId: 'serf', scenarioId: 'valoria_1184' });
+  assert.equal(s1184.scenarioId, 'valoria_1184');
+  assert.equal(s1184.year, 1184);
+  assert.equal(s1184.cities.filter((c) => c.factionId === 'player').length, 0);
+  const hero1184 = s1184.generals.find((g) => g.isProtagonist);
+  assert.equal(hero1184.level, 1);
+  assert.equal(hero1184.troops, 5);
+  for (const c of s1184.cities) {
+    assert.equal(c.tier, c.isCapital ? 2 : 1);
+  }
+
+  // rebel_spark: 1186 lord start with oldbridge, Lv5 rank 2 hero, comp_boris recruited
+  const sRebel = createNewGameState({ heroName: '義軍領主', originId: 'serf', scenarioId: 'rebel_spark' });
+  assert.equal(sRebel.scenarioId, 'rebel_spark');
+  assert.equal(sRebel.year, 1186);
+  assert.equal(sRebel.stage, 3);
+  const rebelCities = sRebel.cities.filter((c) => c.factionId === 'player').map((c) => c.id);
+  assert.deepEqual(rebelCities, ['oldbridge']);
+  const heroRebel = sRebel.generals.find((g) => g.isProtagonist);
+  assert.equal(heroRebel.level, 5);
+  assert.equal(heroRebel.rankIndex, 2);
+  assert.equal(heroRebel.troopType, 'spearman');
+  assert.equal(heroRebel.troops, 30);
+  assert.ok(sRebel.playerArmy.generalIds.includes('comp_boris'));
+  assert.equal(sRebel.tavernPool.some((c) => c.id === 'comp_boris'), false);
+  assert.equal(sRebel.gold, s1184.gold + 350);
+  assert.equal(sRebel.renown, s1184.renown + 120);
+  assert.equal(sRebel.generals.some((g) => g.factionId !== 'player' && g.cityId === 'oldbridge'), false);
+
+  // iron_crusade: 1190 endgame with oldbridge + redcliff, Lv10 hero, 2 companions, and AI +2 level / +15 troops
+  const sCrusade = createNewGameState({ heroName: '鐵血霸主', originId: 'serf', scenarioId: 'iron_crusade' });
+  assert.equal(sCrusade.scenarioId, 'iron_crusade');
+  assert.equal(sCrusade.year, 1190);
+  const crusadeCities = sCrusade.cities.filter((c) => c.factionId === 'player').map((c) => c.id).sort();
+  assert.deepEqual(crusadeCities, ['oldbridge', 'redcliff']);
+  const heroCrusade = sCrusade.generals.find((g) => g.isProtagonist);
+  assert.equal(heroCrusade.level, 10);
+  assert.equal(heroCrusade.rankIndex, 3);
+  assert.equal(heroCrusade.troopType, 'heavy_swordsman');
+  assert.equal(heroCrusade.troops, 55);
+  assert.ok(sCrusade.playerArmy.generalIds.includes('comp_boris'));
+  assert.ok(sCrusade.playerArmy.generalIds.includes('comp_lyra'));
+  const baseEnemy = s1184.generals.find((g) => g.factionId === 'iron_lion');
+  const buffedEnemy = sCrusade.generals.find((g) => g.id === baseEnemy.id);
+  assert.equal(buffedEnemy.level, baseEnemy.level + 2);
+  assert.ok(buffedEnemy.troops >= baseEnemy.troops + 15 || buffedEnemy.troops === buffedEnemy.maxTroops);
+
+  // 2. upgradeCityTier: tier 1 -> 2 -> 3 and max cap
+  const targetCity = sRebel.cities.find((c) => c.id === 'oldbridge');
+  const enemyCity = sRebel.cities.find((c) => c.factionId !== 'player');
+  assert.equal(targetCity.tier, 1);
+
+  // Reject enemy city and insufficient gold
+  assert.equal(upgradeCityTier(sRebel, enemyCity.id).ok, false);
+  sRebel.gold = 200;
+  assert.equal(upgradeCityTier(sRebel, targetCity.id).ok, false);
+  assert.equal(targetCity.tier, 1);
+
+  // Tier 1 -> 2 (300g, +12 econ, +12 def, +80 mp)
+  sRebel.gold = 1000;
+  targetCity.economy = 50;
+  targetCity.defense = 40;
+  targetCity.manpower = 100;
+  const up2 = upgradeCityTier(sRebel, targetCity.id);
+  assert.equal(up2.ok, true);
+  assert.equal(up2.tier, 2);
+  assert.equal(targetCity.tier, 2);
+  assert.equal(sRebel.gold, 700);
+  assert.equal(targetCity.economy, 62);
+  assert.equal(targetCity.defense, 52);
+  assert.equal(targetCity.manpower, 180);
+
+  // Tier 2 -> 3 (600g, +18 econ, +15 def, +140 mp)
+  const up3 = upgradeCityTier(sRebel, targetCity.id);
+  assert.equal(up3.ok, true);
+  assert.equal(up3.tier, 3);
+  assert.equal(targetCity.tier, 3);
+  assert.equal(sRebel.gold, 100);
+  assert.equal(targetCity.economy, 80);
+  assert.equal(targetCity.defense, 67);
+  assert.equal(targetCity.manpower, 320);
+
+  // Tier 3 max cap rejected even with ample gold
+  sRebel.gold = 5000;
+  const upMax = upgradeCityTier(sRebel, targetCity.id);
+  assert.equal(upMax.ok, false);
+  assert.equal(upMax.tier, 3);
+  assert.equal(sRebel.gold, 5000);
+
+  // 3. estimateBattleOdds across all 4 labels + zero-enemy edge case
+  const strong = [{ level: 10, might: 90, troops: 80 }]; // 120 + 54 + 360 = 534
+  const medium = [{ level: 8, might: 80, troops: 50 }];  // 96 + 48 + 225 = 369
+  const slightlyWeaker = [{ level: 8, might: 70, troops: 42 }]; // 96 + 42 + 189 = 327
+  const weak = [{ level: 2, might: 50, troops: 15 }];    // 24 + 30 + 67.5 = 121.5
+
+  const highOdds = estimateBattleOdds(strong, weak);
+  assert.equal(highOdds.playerPower, 534);
+  assert.equal(highOdds.enemyPower, 122);
+  assert.ok(highOdds.ratio >= 1.35);
+  assert.equal(highOdds.label, '勝算極高');
+
+  const slightOdds = estimateBattleOdds(medium, slightlyWeaker);
+  assert.ok(slightOdds.ratio >= 1.05 && slightOdds.ratio < 1.35);
+  assert.equal(slightOdds.label, '略有優勢');
+
+  const evenOdds = estimateBattleOdds(medium, medium);
+  assert.equal(evenOdds.ratio, 1);
+  assert.equal(evenOdds.label, '勢均力敵');
+
+  const lowOdds = estimateBattleOdds(weak, strong);
+  assert.ok(lowOdds.ratio < 0.8);
+  assert.equal(lowOdds.label, '敵強我弱');
+
+  const noEnemyOdds = estimateBattleOdds(strong, []);
+  assert.equal(noEnemyOdds.enemyPower, 0);
+  assert.equal(noEnemyOdds.ratio, 99);
+  assert.equal(noEnemyOdds.label, '勝算極高');
+});
+
+test('BattleEngine setAutoSkill(true) auto-casts ready/combo skills and snipe_general targets enemy commander with +10% speed', () => {
+  const mkGen = (id, name, side, troopType, level = 8, troops = 20) => hydrateGeneral({
+    id, name, portrait: side === 'player' ? 'protagonist' : 'lion', factionId: side,
+    level, rankIndex: 3, might: 82, intellect: 75, leadership: 80, troopType, troops,
+  });
+
+  // 1. Auto-Skill AI: casts highest-cost ready skill for single general
+  const singleEngine = new BattleEngine({
+    playerGenerals: [mkGen('as_p1', '自動施法主角', 'player', 'spearman', 12, 20)],
+    enemyGenerals: [mkGen('as_e1', '敵將', 'enemy', 'militia', 6, 20)],
+    weather: 'clear',
+  });
+  assert.equal(singleEngine.isAutoSkill(), false);
+  singleEngine.setAutoSkill(true);
+  assert.equal(singleEngine.isAutoSkill(), true);
+
+  const lead = singleEngine.getLeadGeneral('player');
+  lead.mp = lead.maxMp;
+  const mpBefore = lead.mp;
+  singleEngine.step(0.05);
+  assert.ok(lead.mp < mpBefore, 'Auto-skill should spend MP to cast a ready skill');
+  assert.ok(singleEngine.activeCutIn, 'Auto-skill cast should trigger skill cut-in');
+
+  // Turning off auto-skill stops automatic casting
+  singleEngine.setAutoSkill(false);
+  assert.equal(singleEngine.isAutoSkill(), false);
+
+  // 2. Auto-Skill AI: prioritizes combo skill when canCastComboSkill() is true
+  const comboEngine = new BattleEngine({
+    playerGenerals: [
+      mkGen('ac_p1', '合擊主將', 'player', 'spearman', 8, 20),
+      mkGen('ac_p2', '合擊副將', 'player', 'shield_infantry', 8, 20),
+    ],
+    enemyGenerals: [mkGen('ac_e1', '敵方統帥', 'enemy', 'militia', 8, 25)],
+    weather: 'clear',
+  });
+  comboEngine.getLeadGeneral('player').mp = 80;
+  comboEngine.setAutoSkill(true);
+  assert.equal(comboEngine.canCastComboSkill(), true);
+  comboEngine.step(0.05);
+  assert.equal(comboEngine.comboUsed, true);
+  assert.equal(comboEngine.activeCutIn?.skillName, '鐵血合擊・破軍天翔');
+
+  // 3. snipe_general order: prioritizes enemy lead general over closer soldiers & applies +10% speed burst
+  const setupSnipeScenario = (order) => {
+    const eng = new BattleEngine({
+      playerGenerals: [mkGen('sn_p1', '斬首主將', 'player', 'light_cavalry', 8, 10)],
+      enemyGenerals: [mkGen('sn_e1', '敵軍主帥', 'enemy', 'militia', 8, 10)],
+      weather: 'clear',
+      initialFormation: 'square',
+    });
+    eng.setOrder(order);
+    const pGen = eng.getLeadGeneral('player');
+    const pCav = eng.units.find((u) => u.side === 'player' && !u.isGeneral && u.category === 'cavalry');
+    const eLead = eng.getLeadGeneral('enemy');
+    assert.ok(pGen && pCav && eLead);
+
+    // Put player general & cavalry at left-center; put enemy soldiers ABOVE (y=260, closer)
+    // and enemy lead general BELOW-RIGHT (y=460, farther) to verify target prioritization
+    pGen.x = 260;
+    pGen.y = 350;
+    pCav.x = 260;
+    pCav.y = 360;
+    eLead.x = 680;
+    eLead.y = 460;
+    for (const u of eng.units) {
+      if (u.side === 'enemy' && u !== eLead) {
+        u.x = 340;
+        u.y = 260;
+      }
+    }
+    return { eng, pGen, pCav, eLead };
+  };
+
+  // Validate setOrder accepts snipe_general and ignores invalid orders
+  const snipeRun = setupSnipeScenario('snipe_general');
+  assert.equal(snipeRun.eng.playerOrder, 'snipe_general');
+  assert.equal(snipeRun.eng.playerGeneralOrder, 'attack');
+  snipeRun.eng.setOrder('invalid_order');
+  assert.equal(snipeRun.eng.playerOrder, 'snipe_general');
+
+  const pGenStartY = snipeRun.pGen.y;
+  const pCavStartY = snipeRun.pCav.y;
+  snipeRun.eng.step(0.2);
+  // Both player general and cavalry should move DOWN (increasing y) toward enemy lead at y=460
+  // instead of UP toward the closer enemy soldiers at y=260
+  assert.ok(snipeRun.pGen.y > pGenStartY, 'Player general under snipe_general should move toward enemy commander');
+  assert.ok(snipeRun.pCav.y > pCavStartY, 'Player cavalry under snipe_general should move toward enemy commander');
+
+  // Compare straight-line movement speed under snipe_general vs charge (+10% speed burst)
+  const measureStraightMove = (order) => {
+    const eng = new BattleEngine({
+      playerGenerals: [mkGen('sp_p1', '衝鋒主將', 'player', 'light_cavalry', 8, 10)],
+      enemyGenerals: [mkGen('sp_e1', '敵帥', 'enemy', 'militia', 8, 10)],
+      weather: 'clear',
+      initialFormation: 'square',
+    });
+    eng.setOrder(order);
+    const pCav = eng.units.find((u) => u.side === 'player' && !u.isGeneral && u.category === 'cavalry');
+    const eLead = eng.getLeadGeneral('enemy');
+    pCav.x = 200;
+    pCav.y = 350;
+    eLead.x = 750;
+    eLead.y = 350;
+    for (const u of eng.units) {
+      if (u.side === 'enemy' && u !== eLead) {
+        u.x = 750;
+        u.y = 350;
+      }
+    }
+    const startX = pCav.x;
+    eng.step(0.2);
+    return pCav.x - startX;
+  };
+
+  const chargeDx = measureStraightMove('charge');
+  const snipeDx = measureStraightMove('snipe_general');
+  assert.ok(chargeDx > 0 && snipeDx > chargeDx);
+  assert.ok(Math.abs(snipeDx / chargeDx - 1.1) < 0.02, `Expected ~1.10x snipe speed ratio, got ${snipeDx / chargeDx}`);
 });
 
 

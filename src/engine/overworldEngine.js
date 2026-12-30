@@ -2,10 +2,11 @@
  * 可暫停即時大地圖引擎：時間流逝、行軍遭遇、每月內政結算、AI 王國動態與劇本觸發
  */
 
-import { ORIGINS, TROOP_TYPES } from '../data/ranksAndTroops.js';
+import { ORIGINS, RANKS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { FACTIONS, INITIAL_CITIES, INITIAL_GENERALS, TAVERN_COMPANIONS } from '../data/worldData.js';
 import { RANDOM_EVENTS, STORY_EVENTS } from '../data/storyEvents.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
+import { SCENARIOS } from '../data/scenarios.js';
 import { applyXpAndLevelUp, calcMaxTroops, hydrateGeneral, promoteGeneral } from './progression.js';
 
 function deepClone(obj) {
@@ -48,46 +49,124 @@ function createInitialDiplomacy() {
   return diplomacy;
 }
 
-export function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty = 'normal' } = {}) {
+export function createNewGameState({
+  heroName = '艾登',
+  originId = 'serf',
+  difficulty = 'normal',
+  scenarioId = 'valoria_1184',
+} = {}) {
   const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) || SCENARIOS[0];
+  const resolvedScenarioId = scenario.id;
   const validDifficulty = ['easy', 'normal', 'hard'].includes(difficulty) ? difficulty : 'normal';
   const startingGoldDelta = validDifficulty === 'easy' ? 150 : validDifficulty === 'hard' ? -40 : 0;
-  const cities = deepClone(INITIAL_CITIES);
-  const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
+
+  const cities = deepClone(INITIAL_CITIES).map((city) => ({
+    ...city,
+    tier: city.isCapital ? 2 : 1,
+  }));
+
+  const startingCities = Array.isArray(scenario.startingCities) ? scenario.startingCities : [];
+  for (const cid of startingCities) {
+    const target = cities.find((c) => c.id === cid);
+    if (target) {
+      target.factionId = 'player';
+    }
+  }
+
+  const enemyLevelBonus = scenario.enemyLevelBonus || 0;
+  const enemyTroopBonus = scenario.enemyTroopBonus || 0;
+
+  const generals = INITIAL_GENERALS.map((raw) => {
+    const g = deepClone(raw);
+    if (g.cityId && startingCities.includes(g.cityId)) {
+      const fallbackCity =
+        cities.find((c) => c.factionId === g.factionId && c.isCapital) ||
+        cities.find((c) => c.factionId === g.factionId);
+      g.cityId = fallbackCity ? fallbackCity.id : null;
+    }
+    if (enemyLevelBonus > 0 || enemyTroopBonus > 0) {
+      g.level = (g.level || 1) + enemyLevelBonus;
+      g.might = (g.might || 50) + enemyLevelBonus * 2;
+      g.intellect = (g.intellect || 50) + enemyLevelBonus;
+      g.leadership = (g.leadership || 50) + enemyLevelBonus * 2;
+      g.troops = (g.troops || 0) + enemyTroopBonus;
+    }
+    return hydrateGeneral(g);
+  });
+
+  const heroLevel = scenario.heroLevel || 1;
+  const heroRankIndex = scenario.heroRankIndex || 0;
+  const heroRank = RANKS[Math.min(heroRankIndex, RANKS.length - 1)] || RANKS[0];
+  const levelDelta = Math.max(0, heroLevel - 1);
 
   const protagonist = hydrateGeneral({
     id: 'player_hero',
     name: heroName.trim() || '艾登',
-    title: '無名小卒',
+    title: scenario.heroTitle || heroRank.name || '無名小卒',
     portrait: 'protagonist',
     factionId: 'player',
     cityId: null,
-    level: 1,
-    rankIndex: 0,
-    might: origin.stats.might,
-    intellect: origin.stats.intellect,
-    leadership: origin.stats.leadership,
-    troopType: 'militia',
-    troops: 5,
+    level: heroLevel,
+    rankIndex: heroRankIndex,
+    might: origin.stats.might + levelDelta * 2 + (heroRank.mightBonus || 0),
+    intellect: origin.stats.intellect + levelDelta + (heroRank.intellectBonus || 0),
+    leadership: origin.stats.leadership + levelDelta * 2 + (heroRank.leadershipBonus || 0),
+    troopType: scenario.heroTroopType || 'militia',
+    troops: scenario.heroTroops ?? 5,
     isProtagonist: true,
     loyalty: 100,
   });
   generals.unshift(protagonist);
 
-  // Start near Redcliff frontier village
-  const startX = 535;
-  const startY = 398;
+  const tavernPool = deepClone(TAVERN_COMPANIONS);
+  const armyGeneralIds = ['player_hero'];
+  let recruitedCount = 0;
+
+  const startingCompanions = Array.isArray(scenario.startingCompanions) ? scenario.startingCompanions : [];
+  for (const compId of startingCompanions) {
+    const idx = tavernPool.findIndex((c) => c.id === compId);
+    if (idx !== -1) {
+      const comp = tavernPool.splice(idx, 1)[0];
+      const hired = hydrateGeneral({
+        ...comp,
+        factionId: 'player',
+        cityId: null,
+        loyalty: 100,
+      });
+      generals.push(hired);
+      if (armyGeneralIds.length < 3) {
+        armyGeneralIds.push(hired.id);
+      }
+      recruitedCount += 1;
+    }
+  }
+
+  // Starting position: first owned city if scenario starts with cities, otherwise Redcliff frontier
+  const homeCity = startingCities.length > 0 ? cities.find((c) => c.id === startingCities[0]) : null;
+  const startX = homeCity ? homeCity.x : (scenario.startPos?.x ?? 535);
+  const startY = homeCity ? homeCity.y : (scenario.startPos?.y ?? 398);
+  const year = scenario.year || 1184;
+  const month = scenario.month || 3;
+  const day = scenario.day || 1;
+  const dateStr = `${year}年${month}月${day}日`;
+
+  const introLogText =
+    resolvedScenarioId === 'valoria_1184'
+      ? `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`
+      : `【${scenario.name}】「${protagonist.name}」統率精銳起兵於瓦羅利亞大陸，誓要終結亂世、一統天下！`;
 
   return {
-    year: 1184,
-    month: 3,
-    day: 1,
+    scenarioId: resolvedScenarioId,
+    year,
+    month,
+    day,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
     difficulty: validDifficulty,
     taxRate: 'normal',
-    gold: Math.max(0, origin.stats.gold + startingGoldDelta),
-    renown: origin.stats.renown,
-    stage: 1,
+    gold: Math.max(0, origin.stats.gold + startingGoldDelta + (scenario.bonusGold || 0)),
+    renown: origin.stats.renown + (scenario.bonusRenown || 0),
+    stage: scenario.stage || 1,
     alliedFactionId: null,
     inventory: [],
     diplomacy: createInitialDiplomacy(),
@@ -95,10 +174,10 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf', dif
     battlesWon: 0,
     battlesLost: 0,
     generalsCaptured: 0,
-    generalsRecruited: 0,
+    generalsRecruited: recruitedCount,
     cities,
     generals,
-    tavernPool: deepClone(TAVERN_COMPANIONS),
+    tavernPool,
     playerArmy: {
       x: startX,
       y: startY,
@@ -106,9 +185,9 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf', dif
       targetY: startY,
       targetType: null, // 'city' | 'bandit' | 'refugee' | 'point'
       targetId: null,
-      generalIds: ['player_hero'],
+      generalIds: armyGeneralIds,
       formation: 'square',
-      stationedCityId: null,
+      stationedCityId: homeCity ? homeCity.id : null,
     },
     bandits: [
       createBanditEncounter('bandit_1', '紅巾斥候隊', 595, 415, 1, 6, 'militia'),
@@ -120,7 +199,7 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf', dif
     ],
     flags: {},
     logs: [
-      { date: '1184年3月1日', text: `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`, important: true },
+      { date: dateStr, text: introLogText, important: true },
     ],
     pendingEvent: null,
     pendingBattle: null,
@@ -865,3 +944,79 @@ export function unassignGovernor(state, generalId) {
   );
   return { ok: true, general, msg: `已解除「${general.name}」的總督職務！` };
 }
+
+/* ==========================================================================
+   City Tier Upgrades & Pre-Battle Odds Estimator
+   ========================================================================== */
+
+const CITY_TIER_CONFIG = {
+  1: { nextTier: 2, cost: 300, economy: 12, defense: 12, manpower: 80, label: '要塞城市' },
+  2: { nextTier: 3, cost: 600, economy: 18, defense: 15, manpower: 140, label: '帝國巨城' },
+};
+
+export function upgradeCityTier(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) {
+    return { ok: false, tier: 0, msg: '僅能擴建我方城池。' };
+  }
+
+  const currentTier = city.tier ?? (city.isCapital ? 2 : 1);
+  if (currentTier >= 3) {
+    city.tier = 3;
+    return { ok: false, tier: 3, msg: `「${city.name}」已達最高城池規模（Lv.3 帝國巨城）。` };
+  }
+
+  const cfg = CITY_TIER_CONFIG[currentTier];
+  if (!cfg) {
+    return { ok: false, tier: currentTier, msg: '無法擴建該城池。' };
+  }
+
+  if (state.gold < cfg.cost) {
+    return {
+      ok: false,
+      tier: currentTier,
+      msg: `金幣不足（擴建至 Lv.${cfg.nextTier} 需要 ${cfg.cost} 金幣）。`,
+    };
+  }
+
+  state.gold -= cfg.cost;
+  city.tier = cfg.nextTier;
+  city.economy = Math.min(100, (city.economy || 0) + cfg.economy);
+  city.defense = Math.min(100, (city.defense || 0) + cfg.defense);
+  city.manpower = Math.min(999, (city.manpower || 0) + cfg.manpower);
+
+  const msg = `「${city.name}」成功擴建為 Lv.${city.tier} ${cfg.label}（經濟 +${cfg.economy}、城防 +${cfg.defense}、預備兵 +${cfg.manpower}）！`;
+  addLog(state, `【城池擴建】${msg}`, true);
+  return { ok: true, tier: city.tier, msg };
+}
+
+export function estimateBattleOdds(playerGenerals = [], enemyGenerals = []) {
+  const calcSidePower = (list) => {
+    if (!Array.isArray(list)) return 0;
+    return list.reduce((sum, g) => {
+      if (!g) return sum;
+      const level = Number(g.level) || 1;
+      const might = Number(g.might) || 0;
+      const troops = Number(g.troops) || 0;
+      return sum + (level * 12 + might * 0.6 + troops * 4.5);
+    }, 0);
+  };
+
+  const rawPlayer = calcSidePower(playerGenerals);
+  const rawEnemy = calcSidePower(enemyGenerals);
+  const playerPower = Math.round(rawPlayer);
+  const enemyPower = Math.round(rawEnemy);
+  const ratio = rawEnemy > 0 ? Number((rawPlayer / rawEnemy).toFixed(2)) : (rawPlayer > 0 ? 99 : 1);
+
+  let label = '敵強我弱';
+  if (ratio >= 1.35) {
+    label = '勝算極高';
+  } else if (ratio >= 1.05) {
+    label = '略有優勢';
+  } else if (ratio >= 0.8) {
+    label = '勢均力敵';
+  }
+
+  return { playerPower, enemyPower, ratio, label };
+}
+

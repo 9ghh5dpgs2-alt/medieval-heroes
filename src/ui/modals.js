@@ -8,7 +8,7 @@ import { BONDS, getActiveBonds } from '../data/bonds.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { FORMATIONS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { FACTIONS } from '../data/worldData.js';
-import { getFactionDiplomacy, getKingdomRankings } from '../engine/overworldEngine.js';
+import { estimateBattleOdds, getFactionDiplomacy, getKingdomRankings, getPlayerArmyGenerals } from '../engine/overworldEngine.js';
 import { getEquipmentBonuses, getNextRank, getUnlockedTroops, xpToNextLevel } from '../engine/progression.js';
 import { listSaveSlots } from '../engine/saveSystem.js';
 
@@ -53,12 +53,22 @@ export function renderCityModal(state, cityId) {
   const currentGov = isOwned ? playerGens.find((g) => g.cityId === city.id) : null;
   const availableGovCandidates = isOwned ? playerGens.filter((g) => !g.isProtagonist) : [];
   const currentTaxRate = state.taxRate || 'normal';
+  const cityTier = city.tier || (city.isCapital ? 2 : 1);
+  const tierLabel = cityTier >= 3 ? 'Lv.3 皇家都城' : cityTier === 2 ? 'Lv.2 要塞堡' : 'Lv.1 邊境鎮';
+  const odds = !isOwned ? estimateBattleOdds(getPlayerArmyGenerals(state), defenders) : null;
+  const oddsStyle = odds
+    ? odds.ratio >= 1.05
+      ? 'border:1px solid var(--emerald);background:rgba(46,125,79,0.12);color:var(--emerald);'
+      : odds.ratio >= 0.8
+        ? 'border:1px solid var(--gold-dark);background:rgba(184,137,51,0.14);color:var(--gold-dark);'
+        : 'border:1px solid var(--crimson);background:rgba(143,36,36,0.1);color:var(--crimson);'
+    : '';
 
   return `
     <div class="modal-backdrop" id="city-modal">
       <div class="modal-box parchment-panel">
         <div class="modal-header">
-          <h3>🏰 ${city.name} ${city.isCapital ? '（王都）' : ''} — ${fac.name}</h3>
+          <h3>🏰 ${city.name} ${city.isCapital ? '（王都）' : ''} <span class="tag">${tierLabel}</span> — ${fac.name}</h3>
           <button class="btn btn-sm" data-close-modal="1">關閉</button>
         </div>
         <div class="modal-body">
@@ -83,11 +93,12 @@ export function renderCityModal(state, cityId) {
 
           ${isOwned ? `
             <div class="parchment-card">
-              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣）</h4>
+              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣｜升階 ${cityTier === 1 ? '300' : '600'} 金幣）</h4>
               <div class="control-btn-row" style="margin-top:4px;">
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
                 <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
+                <button class="btn btn-gold" ${cityTier >= 3 ? 'disabled' : ''} data-city-action="upgrade" data-city-id="${city.id}">🏰 城池升階 (${cityTier >= 3 ? '已滿級' : cityTier === 1 ? '300金' : '600金'})</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -158,6 +169,11 @@ export function renderCityModal(state, cityId) {
           ` : `
             <div class="parchment-card">
               <h4>敵軍守城情報</h4>
+              ${odds ? `
+                <div style="padding:7px 10px;border-radius:4px;margin-bottom:8px;font-size:13px;font-weight:700;${oddsStyle}">
+                  ⚖ 戰前勝算預估：${odds.label}（我軍戰力 ${odds.playerPower} vs 守軍 ${odds.enemyPower}）
+                </div>
+              ` : ''}
               ${defenders.length ? defenders.map((d) => {
                 const tDef = TROOP_TYPES[d.troopType] || TROOP_TYPES.militia;
                 return `<p>⚔ <strong>${d.name}</strong>（Lv.${d.level} ${d.title}）— 率領 <strong>${d.troops} 名 ${tDef.name}</strong></p>`;

@@ -94,7 +94,7 @@ export class BattleEngine {
     this.finished = false;
     this.winner = null; // 'player' | 'enemy' | 'retreat'
 
-    this.playerOrder = 'charge'; // 'charge' | 'hold' | 'flank' | 'retreat'
+    this.playerOrder = 'charge'; // 'charge' | 'hold' | 'flank' | 'snipe_general' | 'retreat'
     this.playerGeneralOrder = 'attack'; // 'attack' | 'hold'
     this.playerFormation = initialFormation;
     this.enemyFormation = 'square';
@@ -120,6 +120,7 @@ export class BattleEngine {
     this.screenShake = 0;
     this.duelUsed = false;
     this.comboUsed = false;
+    this.autoSkill = false;
 
     this.playerSoldiersKilled = 0;
     this.enemySoldiersKilled = 0;
@@ -251,10 +252,21 @@ export class BattleEngine {
   }
 
   setOrder(order) {
+    if (!['charge', 'hold', 'flank', 'snipe_general', 'retreat'].includes(order)) return;
     this.playerOrder = order;
     if (order === 'retreat') {
       this.playerGeneralOrder = 'hold';
+    } else if (order === 'snipe_general') {
+      this.playerGeneralOrder = 'attack';
     }
+  }
+
+  setAutoSkill(enabled) {
+    this.autoSkill = Boolean(enabled);
+  }
+
+  isAutoSkill() {
+    return this.autoSkill;
   }
 
   setGeneralOrder(order) {
@@ -603,6 +615,23 @@ export class BattleEngine {
       }
     }
 
+    // Player Auto-Skill AI: prioritize combo skill, otherwise highest-cost ready skill
+    if (this.autoSkill && this.units.some((u) => u.alive && u.side === 'enemy')) {
+      if (this.canCastComboSkill()) {
+        this.castComboSkill();
+      } else {
+        const lead = this.getLeadGeneral('player');
+        if (lead && lead.alive) {
+          const ready = lead.skills
+            .filter((sk) => SKILLS[sk] && lead.mp >= SKILLS[sk].mpCost && !(lead.cooldowns[sk] > 0))
+            .sort((a, b) => SKILLS[b].mpCost - SKILLS[a].mpCost);
+          if (ready.length > 0) {
+            this.castSkill('player', ready[0]);
+          }
+        }
+      }
+    }
+
     const playerAlive = this.units.filter((u) => u.alive && u.side === 'player');
     const enemyAlive = this.units.filter((u) => u.alive && u.side === 'enemy');
 
@@ -672,14 +701,25 @@ export class BattleEngine {
         continue;
       }
 
-      // Find nearest enemy
+      // Find target enemy (snipe_general prioritizes alive enemy lead general for player generals & cavalry)
       let nearest = null;
       let bestDist = Infinity;
-      for (const e of enemies) {
-        const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.25);
-        if (d < bestDist) {
-          bestDist = d;
-          nearest = e;
+      let snipingEnemyLead = false;
+      if (u.side === 'player' && order === 'snipe_general' && (u.isGeneral || u.category === 'cavalry')) {
+        const enemyLead = this.getLeadGeneral('enemy');
+        if (enemyLead && enemyLead.alive) {
+          nearest = enemyLead;
+          bestDist = Math.hypot(enemyLead.x - u.x, (enemyLead.y - u.y) * 1.25);
+          snipingEnemyLead = true;
+        }
+      }
+      if (!nearest) {
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.25);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = e;
+          }
         }
       }
       if (!nearest) continue;
@@ -739,7 +779,8 @@ export class BattleEngine {
           dirY += u.flankDir * 0.55;
         }
         const weatherCavMult = u.category === 'cavalry' ? weatherInfo.cavSpeedMult : 1.0;
-        const spd = u.speed * form.speedMult * weatherCavMult;
+        const snipeSpeedMult = snipingEnemyLead ? 1.1 : 1.0;
+        const spd = u.speed * form.speedMult * weatherCavMult * snipeSpeedMult;
         u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
         u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
 

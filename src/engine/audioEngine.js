@@ -2,10 +2,20 @@
  * Web Audio API 程序化中世紀音效引擎（零外部音檔依賴，離線即響）
  */
 
+const OVERWORLD_NOTES = [146.83, 174.61, 220.0, 261.63, 246.94, 220.0, 196.0, 164.81]; // D3, F3, A3, C4, B3, A3, G3, E3 (D-Dorian)
+const BATTLE_FIFTHS = [
+  [146.83, 220.0], // D3 + A3
+  [174.61, 261.63], // F3 + C4
+];
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgmEnabled = true;
+    this.bgmMode = null;
+    this._bgmTimer = null;
+    this._bgmStep = 0;
   }
 
   _ensureCtx() {
@@ -23,6 +33,11 @@ class AudioEngine {
 
   setMuted(flag) {
     this.muted = !!flag;
+    if (this.muted) {
+      this._clearBgmTimer();
+    } else if (this.bgmEnabled && this.bgmMode) {
+      this._startBgmLoop(this.bgmMode);
+    }
   }
 
   isMuted() {
@@ -30,8 +45,90 @@ class AudioEngine {
   }
 
   toggleMute() {
-    this.muted = !this.muted;
+    this.setMuted(!this.muted);
     return this.muted;
+  }
+
+  _clearBgmTimer() {
+    if (this._bgmTimer !== null) {
+      clearInterval(this._bgmTimer);
+      this._bgmTimer = null;
+    }
+  }
+
+  _bgmDrum() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(102, now);
+    osc.frequency.exponentialRampToValueAtTime(46, now + 0.2);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  _playBgmStep() {
+    if (this.muted || !this.bgmEnabled || !this.bgmMode) return;
+    const step = this._bgmStep++;
+
+    if (this.bgmMode === 'battle') {
+      if (step % 2 === 0) {
+        this._bgmDrum();
+      } else {
+        const pair = BATTLE_FIFTHS[Math.floor(step / 2) % BATTLE_FIFTHS.length];
+        this._tone(pair[0], 0.34, 'sawtooth', 0.026, 0);
+        this._tone(pair[1], 0.36, 'triangle', 0.024, 0.01);
+      }
+      return;
+    }
+
+    // Default 'overworld': soft medieval D-Dorian lute/harp arpeggio
+    const note = OVERWORLD_NOTES[step % OVERWORLD_NOTES.length];
+    this._tone(note, 0.62, 'triangle', 0.042, 0);
+    if (step % OVERWORLD_NOTES.length === 0) {
+      this._tone(73.42, 1.2, 'sine', 0.026, 0); // Soft D2 drone root
+    }
+  }
+
+  _startBgmLoop(mode) {
+    this._clearBgmTimer();
+    if (typeof window === 'undefined' || this.muted || !this.bgmEnabled) return;
+    const intervalMs = mode === 'battle' ? 420 : 680;
+    this._playBgmStep();
+    this._bgmTimer = setInterval(() => this._playBgmStep(), intervalMs);
+  }
+
+  startBgm(mode = 'overworld') {
+    if (this.bgmMode === mode && this._bgmTimer !== null) return;
+    this.bgmMode = mode;
+    this._bgmStep = 0;
+    this._startBgmLoop(mode);
+  }
+
+  stopBgm() {
+    this._clearBgmTimer();
+    this.bgmMode = null;
+  }
+
+  toggleBgm() {
+    this.bgmEnabled = !this.bgmEnabled;
+    if (!this.bgmEnabled) {
+      this._clearBgmTimer();
+    } else if (this.bgmMode && !this.muted) {
+      this._startBgmLoop(this.bgmMode);
+    }
+    return this.bgmEnabled;
+  }
+
+  isBgmEnabled() {
+    return this.bgmEnabled;
   }
 
   _tone(freq, duration, type = 'triangle', gainVal = 0.12, delay = 0) {

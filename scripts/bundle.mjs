@@ -15,6 +15,7 @@ const JS_MODULES = [
   'src/data/ranksAndTroops.js',
   'src/data/equipment.js',
   'src/data/worldData.js',
+  'src/data/scenarios.js',
   'src/data/storyEvents.js',
   'src/data/achievements.js',
   'src/data/bonds.js',

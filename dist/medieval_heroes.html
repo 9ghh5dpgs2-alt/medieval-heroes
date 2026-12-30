@@ -1983,6 +1983,87 @@ const TAVERN_COMPANIONS = [
 ];
 
 
+/* ===== src/data/scenarios.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》
+ * 3 大經典可玩劇本資料庫（1184 五國亂世 / 1186 邊城烽火 / 1190 鐵血霸主）
+ */
+const SCENARIOS = [
+  {
+    id: 'valoria_1184',
+    name: '1184 五國亂世（無名小卒）',
+    shortName: '五國亂世',
+    year: 1184,
+    month: 3,
+    day: 1,
+    stage: 1,
+    difficultyTag: '經典開局',
+    desc: '西元 1184 年，瓦羅利亞大陸五國並立、盜匪橫行。你以無名小卒之身僅率 5 名民兵從邊境起家，白手起家開創霸業。',
+    startingCities: [],
+    heroLevel: 1,
+    heroRankIndex: 0,
+    heroTitle: '無名小卒',
+    heroTroopType: 'militia',
+    heroTroops: 5,
+    startingCompanions: [],
+    bonusGold: 0,
+    bonusRenown: 0,
+    enemyLevelBonus: 0,
+    enemyTroopBonus: 0,
+    startPos: { x: 535, y: 398 },
+  },
+  {
+    id: 'rebel_spark',
+    name: '1186 邊城烽火（起義領主）',
+    shortName: '邊城烽火',
+    year: 1186,
+    month: 3,
+    day: 1,
+    stage: 3,
+    difficultyTag: '領主起家',
+    desc: '西元 1186 年，你已率義軍奪下西境重鎮古橋鎮，晉升見習騎士並收服老將鐵鎚鮑里斯，正式以割據領主之姿問鼎天下。',
+    startingCities: ['oldbridge'],
+    heroLevel: 5,
+    heroRankIndex: 2,
+    heroTitle: '見習騎士',
+    heroTroopType: 'spearman',
+    heroTroops: 30,
+    startingCompanions: ['comp_boris'],
+    bonusGold: 350,
+    bonusRenown: 120,
+    enemyLevelBonus: 0,
+    enemyTroopBonus: 0,
+    startPos: { x: 280, y: 365 },
+  },
+  {
+    id: 'iron_crusade',
+    name: '1190 鐵血霸主（終局決戰）',
+    shortName: '鐵血霸主',
+    year: 1190,
+    month: 3,
+    day: 1,
+    stage: 3,
+    difficultyTag: '終局決戰',
+    desc: '西元 1190 年，你坐擁古橋鎮與紅崖要塞兩大重鎮，受封勳爵騎士並率鮑里斯、萊拉雙將；然五國精銳全面增兵（全敵將 +2 級、+15 兵），大陸終局血戰就此展開！',
+    startingCities: ['oldbridge', 'redcliff'],
+    heroLevel: 10,
+    heroRankIndex: 3,
+    heroTitle: '勳爵騎士',
+    heroTroopType: 'heavy_swordsman',
+    heroTroops: 55,
+    startingCompanions: ['comp_boris', 'comp_lyra'],
+    bonusGold: 700,
+    bonusRenown: 260,
+    enemyLevelBonus: 2,
+    enemyTroopBonus: 15,
+    startPos: { x: 280, y: 365 },
+  },
+];
+function getScenarioById(scenarioId) {
+  return SCENARIOS.find((s) => s.id === scenarioId) || SCENARIOS[0];
+}
+
+
 /* ===== src/data/storyEvents.js ===== */
 /**
  * 五階段「無名小卒 → 統一大陸稱帝」史詩劇本與動態中世紀事件庫
@@ -3116,10 +3197,20 @@ function rollLootDrop(enemyLevel = 1, isMonarch = false) {
  * Web Audio API 程序化中世紀音效引擎（零外部音檔依賴，離線即響）
  */
 
+const OVERWORLD_NOTES = [146.83, 174.61, 220.0, 261.63, 246.94, 220.0, 196.0, 164.81]; // D3, F3, A3, C4, B3, A3, G3, E3 (D-Dorian)
+const BATTLE_FIFTHS = [
+  [146.83, 220.0], // D3 + A3
+  [174.61, 261.63], // F3 + C4
+];
+
 class AudioEngine {
   constructor() {
     this.ctx = null;
     this.muted = false;
+    this.bgmEnabled = true;
+    this.bgmMode = null;
+    this._bgmTimer = null;
+    this._bgmStep = 0;
   }
 
   _ensureCtx() {
@@ -3137,6 +3228,11 @@ class AudioEngine {
 
   setMuted(flag) {
     this.muted = !!flag;
+    if (this.muted) {
+      this._clearBgmTimer();
+    } else if (this.bgmEnabled && this.bgmMode) {
+      this._startBgmLoop(this.bgmMode);
+    }
   }
 
   isMuted() {
@@ -3144,8 +3240,90 @@ class AudioEngine {
   }
 
   toggleMute() {
-    this.muted = !this.muted;
+    this.setMuted(!this.muted);
     return this.muted;
+  }
+
+  _clearBgmTimer() {
+    if (this._bgmTimer !== null) {
+      clearInterval(this._bgmTimer);
+      this._bgmTimer = null;
+    }
+  }
+
+  _bgmDrum() {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(102, now);
+    osc.frequency.exponentialRampToValueAtTime(46, now + 0.2);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  _playBgmStep() {
+    if (this.muted || !this.bgmEnabled || !this.bgmMode) return;
+    const step = this._bgmStep++;
+
+    if (this.bgmMode === 'battle') {
+      if (step % 2 === 0) {
+        this._bgmDrum();
+      } else {
+        const pair = BATTLE_FIFTHS[Math.floor(step / 2) % BATTLE_FIFTHS.length];
+        this._tone(pair[0], 0.34, 'sawtooth', 0.026, 0);
+        this._tone(pair[1], 0.36, 'triangle', 0.024, 0.01);
+      }
+      return;
+    }
+
+    // Default 'overworld': soft medieval D-Dorian lute/harp arpeggio
+    const note = OVERWORLD_NOTES[step % OVERWORLD_NOTES.length];
+    this._tone(note, 0.62, 'triangle', 0.042, 0);
+    if (step % OVERWORLD_NOTES.length === 0) {
+      this._tone(73.42, 1.2, 'sine', 0.026, 0); // Soft D2 drone root
+    }
+  }
+
+  _startBgmLoop(mode) {
+    this._clearBgmTimer();
+    if (typeof window === 'undefined' || this.muted || !this.bgmEnabled) return;
+    const intervalMs = mode === 'battle' ? 420 : 680;
+    this._playBgmStep();
+    this._bgmTimer = setInterval(() => this._playBgmStep(), intervalMs);
+  }
+
+  startBgm(mode = 'overworld') {
+    if (this.bgmMode === mode && this._bgmTimer !== null) return;
+    this.bgmMode = mode;
+    this._bgmStep = 0;
+    this._startBgmLoop(mode);
+  }
+
+  stopBgm() {
+    this._clearBgmTimer();
+    this.bgmMode = null;
+  }
+
+  toggleBgm() {
+    this.bgmEnabled = !this.bgmEnabled;
+    if (!this.bgmEnabled) {
+      this._clearBgmTimer();
+    } else if (this.bgmMode && !this.muted) {
+      this._startBgmLoop(this.bgmMode);
+    }
+    return this.bgmEnabled;
+  }
+
+  isBgmEnabled() {
+    return this.bgmEnabled;
   }
 
   _tone(freq, duration, type = 'triangle', gainVal = 0.12, delay = 0) {
@@ -3329,6 +3507,7 @@ function deleteSave(slotId, customStorage) {
 
 
 
+
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -3367,46 +3546,124 @@ function createInitialDiplomacy() {
   }
   return diplomacy;
 }
-function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty = 'normal' } = {}) {
+function createNewGameState({
+  heroName = '艾登',
+  originId = 'serf',
+  difficulty = 'normal',
+  scenarioId = 'valoria_1184',
+} = {}) {
   const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const scenario = SCENARIOS.find((s) => s.id === scenarioId) || SCENARIOS[0];
+  const resolvedScenarioId = scenario.id;
   const validDifficulty = ['easy', 'normal', 'hard'].includes(difficulty) ? difficulty : 'normal';
   const startingGoldDelta = validDifficulty === 'easy' ? 150 : validDifficulty === 'hard' ? -40 : 0;
-  const cities = deepClone(INITIAL_CITIES);
-  const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
+
+  const cities = deepClone(INITIAL_CITIES).map((city) => ({
+    ...city,
+    tier: city.isCapital ? 2 : 1,
+  }));
+
+  const startingCities = Array.isArray(scenario.startingCities) ? scenario.startingCities : [];
+  for (const cid of startingCities) {
+    const target = cities.find((c) => c.id === cid);
+    if (target) {
+      target.factionId = 'player';
+    }
+  }
+
+  const enemyLevelBonus = scenario.enemyLevelBonus || 0;
+  const enemyTroopBonus = scenario.enemyTroopBonus || 0;
+
+  const generals = INITIAL_GENERALS.map((raw) => {
+    const g = deepClone(raw);
+    if (g.cityId && startingCities.includes(g.cityId)) {
+      const fallbackCity =
+        cities.find((c) => c.factionId === g.factionId && c.isCapital) ||
+        cities.find((c) => c.factionId === g.factionId);
+      g.cityId = fallbackCity ? fallbackCity.id : null;
+    }
+    if (enemyLevelBonus > 0 || enemyTroopBonus > 0) {
+      g.level = (g.level || 1) + enemyLevelBonus;
+      g.might = (g.might || 50) + enemyLevelBonus * 2;
+      g.intellect = (g.intellect || 50) + enemyLevelBonus;
+      g.leadership = (g.leadership || 50) + enemyLevelBonus * 2;
+      g.troops = (g.troops || 0) + enemyTroopBonus;
+    }
+    return hydrateGeneral(g);
+  });
+
+  const heroLevel = scenario.heroLevel || 1;
+  const heroRankIndex = scenario.heroRankIndex || 0;
+  const heroRank = RANKS[Math.min(heroRankIndex, RANKS.length - 1)] || RANKS[0];
+  const levelDelta = Math.max(0, heroLevel - 1);
 
   const protagonist = hydrateGeneral({
     id: 'player_hero',
     name: heroName.trim() || '艾登',
-    title: '無名小卒',
+    title: scenario.heroTitle || heroRank.name || '無名小卒',
     portrait: 'protagonist',
     factionId: 'player',
     cityId: null,
-    level: 1,
-    rankIndex: 0,
-    might: origin.stats.might,
-    intellect: origin.stats.intellect,
-    leadership: origin.stats.leadership,
-    troopType: 'militia',
-    troops: 5,
+    level: heroLevel,
+    rankIndex: heroRankIndex,
+    might: origin.stats.might + levelDelta * 2 + (heroRank.mightBonus || 0),
+    intellect: origin.stats.intellect + levelDelta + (heroRank.intellectBonus || 0),
+    leadership: origin.stats.leadership + levelDelta * 2 + (heroRank.leadershipBonus || 0),
+    troopType: scenario.heroTroopType || 'militia',
+    troops: scenario.heroTroops ?? 5,
     isProtagonist: true,
     loyalty: 100,
   });
   generals.unshift(protagonist);
 
-  // Start near Redcliff frontier village
-  const startX = 535;
-  const startY = 398;
+  const tavernPool = deepClone(TAVERN_COMPANIONS);
+  const armyGeneralIds = ['player_hero'];
+  let recruitedCount = 0;
+
+  const startingCompanions = Array.isArray(scenario.startingCompanions) ? scenario.startingCompanions : [];
+  for (const compId of startingCompanions) {
+    const idx = tavernPool.findIndex((c) => c.id === compId);
+    if (idx !== -1) {
+      const comp = tavernPool.splice(idx, 1)[0];
+      const hired = hydrateGeneral({
+        ...comp,
+        factionId: 'player',
+        cityId: null,
+        loyalty: 100,
+      });
+      generals.push(hired);
+      if (armyGeneralIds.length < 3) {
+        armyGeneralIds.push(hired.id);
+      }
+      recruitedCount += 1;
+    }
+  }
+
+  // Starting position: first owned city if scenario starts with cities, otherwise Redcliff frontier
+  const homeCity = startingCities.length > 0 ? cities.find((c) => c.id === startingCities[0]) : null;
+  const startX = homeCity ? homeCity.x : (scenario.startPos?.x ?? 535);
+  const startY = homeCity ? homeCity.y : (scenario.startPos?.y ?? 398);
+  const year = scenario.year || 1184;
+  const month = scenario.month || 3;
+  const day = scenario.day || 1;
+  const dateStr = `${year}年${month}月${day}日`;
+
+  const introLogText =
+    resolvedScenarioId === 'valoria_1184'
+      ? `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`
+      : `【${scenario.name}】「${protagonist.name}」統率精銳起兵於瓦羅利亞大陸，誓要終結亂世、一統天下！`;
 
   return {
-    year: 1184,
-    month: 3,
-    day: 1,
+    scenarioId: resolvedScenarioId,
+    year,
+    month,
+    day,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
     difficulty: validDifficulty,
     taxRate: 'normal',
-    gold: Math.max(0, origin.stats.gold + startingGoldDelta),
-    renown: origin.stats.renown,
-    stage: 1,
+    gold: Math.max(0, origin.stats.gold + startingGoldDelta + (scenario.bonusGold || 0)),
+    renown: origin.stats.renown + (scenario.bonusRenown || 0),
+    stage: scenario.stage || 1,
     alliedFactionId: null,
     inventory: [],
     diplomacy: createInitialDiplomacy(),
@@ -3414,10 +3671,10 @@ function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty
     battlesWon: 0,
     battlesLost: 0,
     generalsCaptured: 0,
-    generalsRecruited: 0,
+    generalsRecruited: recruitedCount,
     cities,
     generals,
-    tavernPool: deepClone(TAVERN_COMPANIONS),
+    tavernPool,
     playerArmy: {
       x: startX,
       y: startY,
@@ -3425,9 +3682,9 @@ function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty
       targetY: startY,
       targetType: null, // 'city' | 'bandit' | 'refugee' | 'point'
       targetId: null,
-      generalIds: ['player_hero'],
+      generalIds: armyGeneralIds,
       formation: 'square',
-      stationedCityId: null,
+      stationedCityId: homeCity ? homeCity.id : null,
     },
     bandits: [
       createBanditEncounter('bandit_1', '紅巾斥候隊', 595, 415, 1, 6, 'militia'),
@@ -3439,7 +3696,7 @@ function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty
     ],
     flags: {},
     logs: [
-      { date: '1184年3月1日', text: `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`, important: true },
+      { date: dateStr, text: introLogText, important: true },
     ],
     pendingEvent: null,
     pendingBattle: null,
@@ -4162,6 +4419,80 @@ function unassignGovernor(state, generalId) {
   return { ok: true, general, msg: `已解除「${general.name}」的總督職務！` };
 }
 
+/* ==========================================================================
+   City Tier Upgrades & Pre-Battle Odds Estimator
+   ========================================================================== */
+
+const CITY_TIER_CONFIG = {
+  1: { nextTier: 2, cost: 300, economy: 12, defense: 12, manpower: 80, label: '要塞城市' },
+  2: { nextTier: 3, cost: 600, economy: 18, defense: 15, manpower: 140, label: '帝國巨城' },
+};
+function upgradeCityTier(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) {
+    return { ok: false, tier: 0, msg: '僅能擴建我方城池。' };
+  }
+
+  const currentTier = city.tier ?? (city.isCapital ? 2 : 1);
+  if (currentTier >= 3) {
+    city.tier = 3;
+    return { ok: false, tier: 3, msg: `「${city.name}」已達最高城池規模（Lv.3 帝國巨城）。` };
+  }
+
+  const cfg = CITY_TIER_CONFIG[currentTier];
+  if (!cfg) {
+    return { ok: false, tier: currentTier, msg: '無法擴建該城池。' };
+  }
+
+  if (state.gold < cfg.cost) {
+    return {
+      ok: false,
+      tier: currentTier,
+      msg: `金幣不足（擴建至 Lv.${cfg.nextTier} 需要 ${cfg.cost} 金幣）。`,
+    };
+  }
+
+  state.gold -= cfg.cost;
+  city.tier = cfg.nextTier;
+  city.economy = Math.min(100, (city.economy || 0) + cfg.economy);
+  city.defense = Math.min(100, (city.defense || 0) + cfg.defense);
+  city.manpower = Math.min(999, (city.manpower || 0) + cfg.manpower);
+
+  const msg = `「${city.name}」成功擴建為 Lv.${city.tier} ${cfg.label}（經濟 +${cfg.economy}、城防 +${cfg.defense}、預備兵 +${cfg.manpower}）！`;
+  addLog(state, `【城池擴建】${msg}`, true);
+  return { ok: true, tier: city.tier, msg };
+}
+function estimateBattleOdds(playerGenerals = [], enemyGenerals = []) {
+  const calcSidePower = (list) => {
+    if (!Array.isArray(list)) return 0;
+    return list.reduce((sum, g) => {
+      if (!g) return sum;
+      const level = Number(g.level) || 1;
+      const might = Number(g.might) || 0;
+      const troops = Number(g.troops) || 0;
+      return sum + (level * 12 + might * 0.6 + troops * 4.5);
+    }, 0);
+  };
+
+  const rawPlayer = calcSidePower(playerGenerals);
+  const rawEnemy = calcSidePower(enemyGenerals);
+  const playerPower = Math.round(rawPlayer);
+  const enemyPower = Math.round(rawEnemy);
+  const ratio = rawEnemy > 0 ? Number((rawPlayer / rawEnemy).toFixed(2)) : (rawPlayer > 0 ? 99 : 1);
+
+  let label = '敵強我弱';
+  if (ratio >= 1.35) {
+    label = '勝算極高';
+  } else if (ratio >= 1.05) {
+    label = '略有優勢';
+  } else if (ratio >= 0.8) {
+    label = '勢均力敵';
+  }
+
+  return { playerPower, enemyPower, ratio, label };
+}
+
+
 
 /* ===== src/engine/battleEngine.js ===== */
 /**
@@ -4255,7 +4586,7 @@ class BattleEngine {
     this.finished = false;
     this.winner = null; // 'player' | 'enemy' | 'retreat'
 
-    this.playerOrder = 'charge'; // 'charge' | 'hold' | 'flank' | 'retreat'
+    this.playerOrder = 'charge'; // 'charge' | 'hold' | 'flank' | 'snipe_general' | 'retreat'
     this.playerGeneralOrder = 'attack'; // 'attack' | 'hold'
     this.playerFormation = initialFormation;
     this.enemyFormation = 'square';
@@ -4281,6 +4612,7 @@ class BattleEngine {
     this.screenShake = 0;
     this.duelUsed = false;
     this.comboUsed = false;
+    this.autoSkill = false;
 
     this.playerSoldiersKilled = 0;
     this.enemySoldiersKilled = 0;
@@ -4412,10 +4744,21 @@ class BattleEngine {
   }
 
   setOrder(order) {
+    if (!['charge', 'hold', 'flank', 'snipe_general', 'retreat'].includes(order)) return;
     this.playerOrder = order;
     if (order === 'retreat') {
       this.playerGeneralOrder = 'hold';
+    } else if (order === 'snipe_general') {
+      this.playerGeneralOrder = 'attack';
     }
+  }
+
+  setAutoSkill(enabled) {
+    this.autoSkill = Boolean(enabled);
+  }
+
+  isAutoSkill() {
+    return this.autoSkill;
   }
 
   setGeneralOrder(order) {
@@ -4764,6 +5107,23 @@ class BattleEngine {
       }
     }
 
+    // Player Auto-Skill AI: prioritize combo skill, otherwise highest-cost ready skill
+    if (this.autoSkill && this.units.some((u) => u.alive && u.side === 'enemy')) {
+      if (this.canCastComboSkill()) {
+        this.castComboSkill();
+      } else {
+        const lead = this.getLeadGeneral('player');
+        if (lead && lead.alive) {
+          const ready = lead.skills
+            .filter((sk) => SKILLS[sk] && lead.mp >= SKILLS[sk].mpCost && !(lead.cooldowns[sk] > 0))
+            .sort((a, b) => SKILLS[b].mpCost - SKILLS[a].mpCost);
+          if (ready.length > 0) {
+            this.castSkill('player', ready[0]);
+          }
+        }
+      }
+    }
+
     const playerAlive = this.units.filter((u) => u.alive && u.side === 'player');
     const enemyAlive = this.units.filter((u) => u.alive && u.side === 'enemy');
 
@@ -4833,14 +5193,25 @@ class BattleEngine {
         continue;
       }
 
-      // Find nearest enemy
+      // Find target enemy (snipe_general prioritizes alive enemy lead general for player generals & cavalry)
       let nearest = null;
       let bestDist = Infinity;
-      for (const e of enemies) {
-        const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.25);
-        if (d < bestDist) {
-          bestDist = d;
-          nearest = e;
+      let snipingEnemyLead = false;
+      if (u.side === 'player' && order === 'snipe_general' && (u.isGeneral || u.category === 'cavalry')) {
+        const enemyLead = this.getLeadGeneral('enemy');
+        if (enemyLead && enemyLead.alive) {
+          nearest = enemyLead;
+          bestDist = Math.hypot(enemyLead.x - u.x, (enemyLead.y - u.y) * 1.25);
+          snipingEnemyLead = true;
+        }
+      }
+      if (!nearest) {
+        for (const e of enemies) {
+          const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.25);
+          if (d < bestDist) {
+            bestDist = d;
+            nearest = e;
+          }
         }
       }
       if (!nearest) continue;
@@ -4900,7 +5271,8 @@ class BattleEngine {
           dirY += u.flankDir * 0.55;
         }
         const weatherCavMult = u.category === 'cavalry' ? weatherInfo.cavSpeedMult : 1.0;
-        const spd = u.speed * form.speedMult * weatherCavMult;
+        const snipeSpeedMult = snipingEnemyLead ? 1.1 : 1.0;
+        const spd = u.speed * form.speedMult * weatherCavMult * snipeSpeedMult;
         u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
         u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
 
@@ -6243,12 +6615,22 @@ function renderCityModal(state, cityId) {
   const currentGov = isOwned ? playerGens.find((g) => g.cityId === city.id) : null;
   const availableGovCandidates = isOwned ? playerGens.filter((g) => !g.isProtagonist) : [];
   const currentTaxRate = state.taxRate || 'normal';
+  const cityTier = city.tier || (city.isCapital ? 2 : 1);
+  const tierLabel = cityTier >= 3 ? 'Lv.3 皇家都城' : cityTier === 2 ? 'Lv.2 要塞堡' : 'Lv.1 邊境鎮';
+  const odds = !isOwned ? estimateBattleOdds(getPlayerArmyGenerals(state), defenders) : null;
+  const oddsStyle = odds
+    ? odds.ratio >= 1.05
+      ? 'border:1px solid var(--emerald);background:rgba(46,125,79,0.12);color:var(--emerald);'
+      : odds.ratio >= 0.8
+        ? 'border:1px solid var(--gold-dark);background:rgba(184,137,51,0.14);color:var(--gold-dark);'
+        : 'border:1px solid var(--crimson);background:rgba(143,36,36,0.1);color:var(--crimson);'
+    : '';
 
   return `
     <div class="modal-backdrop" id="city-modal">
       <div class="modal-box parchment-panel">
         <div class="modal-header">
-          <h3>🏰 ${city.name} ${city.isCapital ? '（王都）' : ''} — ${fac.name}</h3>
+          <h3>🏰 ${city.name} ${city.isCapital ? '（王都）' : ''} <span class="tag">${tierLabel}</span> — ${fac.name}</h3>
           <button class="btn btn-sm" data-close-modal="1">關閉</button>
         </div>
         <div class="modal-body">
@@ -6273,11 +6655,12 @@ function renderCityModal(state, cityId) {
 
           ${isOwned ? `
             <div class="parchment-card">
-              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣）</h4>
+              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣｜升階 ${cityTier === 1 ? '300' : '600'} 金幣）</h4>
               <div class="control-btn-row" style="margin-top:4px;">
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
                 <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
+                <button class="btn btn-gold" ${cityTier >= 3 ? 'disabled' : ''} data-city-action="upgrade" data-city-id="${city.id}">🏰 城池升階 (${cityTier >= 3 ? '已滿級' : cityTier === 1 ? '300金' : '600金'})</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -6348,6 +6731,11 @@ function renderCityModal(state, cityId) {
           ` : `
             <div class="parchment-card">
               <h4>敵軍守城情報</h4>
+              ${odds ? `
+                <div style="padding:7px 10px;border-radius:4px;margin-bottom:8px;font-size:13px;font-weight:700;${oddsStyle}">
+                  ⚖ 戰前勝算預估：${odds.label}（我軍戰力 ${odds.playerPower} vs 守軍 ${odds.enemyPower}）
+                </div>
+              ` : ''}
               ${defenders.length ? defenders.map((d) => {
                 const tDef = TROOP_TYPES[d.troopType] || TROOP_TYPES.militia;
                 return `<p>⚔ <strong>${d.name}</strong>（Lv.${d.level} ${d.title}）— 率領 <strong>${d.troops} 名 ${tDef.name}</strong></p>`;
@@ -6985,6 +7373,7 @@ class MedievalHeroesApp {
     this.draftName = '艾登';
     this.draftOrigin = 'serf';
     this.draftDifficulty = 'normal';
+    this.draftScenario = 'valoria_1184';
 
     // Overworld modal & interaction state
     this.activeModal = null; // { type: 'city'|'generals'|'save'|'diplomacy', cityId?, tab? }
@@ -7071,6 +7460,7 @@ class MedievalHeroesApp {
 
         if (this.state.victory) {
           this._checkAchievements();
+          audioEngine.stopBgm();
           audioEngine.playVictory();
           this.screen = 'victory';
           this.render();
@@ -7153,6 +7543,7 @@ class MedievalHeroesApp {
       },
     });
     this.screen = 'battle';
+    audioEngine.startBgm('battle');
     this.render();
   }
 
@@ -7364,13 +7755,23 @@ class MedievalHeroesApp {
 
   _bindGlobalEvents() {
     this.root.addEventListener('click', (e) => {
-      const target = e.target.closest('button, .origin-card, [data-action]');
+      const target = e.target.closest('button, .origin-card, [data-scenario], [data-action]');
       if (!target) return;
 
       // Origin card selection
       if (target.matches('.origin-card')) {
         audioEngine.playClick();
         this.draftOrigin = target.getAttribute('data-origin');
+        const nameInput = this.root.querySelector('#hero-name-input');
+        if (nameInput) this.draftName = nameInput.value;
+        this.render();
+        return;
+      }
+
+      // Scenario card selection on Title Screen
+      if (target.hasAttribute('data-scenario')) {
+        audioEngine.playClick();
+        this.draftScenario = target.getAttribute('data-scenario');
         const nameInput = this.root.querySelector('#hero-name-input');
         if (nameInput) this.draftName = nameInput.value;
         this.render();
@@ -7396,10 +7797,12 @@ class MedievalHeroesApp {
           heroName: this.draftName,
           originId: this.draftOrigin,
           difficulty: this.draftDifficulty,
+          scenarioId: this.draftScenario,
         });
         saveGame('autosave', this.state);
         this.screen = 'overworld';
         this.activeModal = null;
+        audioEngine.startBgm('overworld');
         this.render();
         return;
       }
@@ -7413,6 +7816,11 @@ class MedievalHeroesApp {
           this.state = loaded;
           this.activeModal = null;
           this.screen = loaded.victory ? 'victory' : 'overworld';
+          if (loaded.victory) {
+            audioEngine.stopBgm();
+          } else {
+            audioEngine.startBgm('overworld');
+          }
           this.render();
           this._showToast('已成功讀取存檔進度！');
         }
@@ -7473,6 +7881,11 @@ class MedievalHeroesApp {
       if (target.id === 'btn-open-save') {
         audioEngine.playClick();
         this.activeModal = { type: 'save' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-toggle-bgm') {
+        audioEngine.toggleBgm();
         this.render();
         return;
       }
@@ -7656,10 +8069,12 @@ class MedievalHeroesApp {
           res = fortifyCity(this.state, cid);
         } else if (act === 'search') {
           res = searchCity(this.state, cid);
+        } else if (act === 'upgrade') {
+          res = upgradeCityTier(this.state, cid);
         } else {
           return;
         }
-        if (res.ok && act === 'search' && res.lootItem) {
+        if (res.ok && (act === 'upgrade' || (act === 'search' && res.lootItem))) {
           audioEngine.playLevelUp();
         } else {
           audioEngine.playClick();
@@ -7790,6 +8205,12 @@ class MedievalHeroesApp {
         this._syncBattleHud();
         return;
       }
+      if (target.hasAttribute('data-battle-autoskill') && this.battleEngine) {
+        audioEngine.playClick();
+        this.battleEngine.setAutoSkill(!this.battleEngine.isAutoSkill());
+        this.render();
+        return;
+      }
 
       // Post-battle capture disposition
       if (target.hasAttribute('data-capture-action') && this.postBattleReport?.capturedGeneral) {
@@ -7849,6 +8270,11 @@ class MedievalHeroesApp {
         this._checkAchievements();
         checkStoryEvents(this.state);
         this.screen = this.state.victory ? 'victory' : 'overworld';
+        if (this.state.victory) {
+          audioEngine.stopBgm();
+        } else {
+          audioEngine.startBgm('overworld');
+        }
         this.render();
         return;
       }
@@ -7856,6 +8282,7 @@ class MedievalHeroesApp {
       // Return to title from victory
       if (target.id === 'btn-return-title') {
         audioEngine.playClick();
+        audioEngine.stopBgm();
         this.screen = 'title';
         this.render();
       }
@@ -7970,25 +8397,49 @@ class MedievalHeroesApp {
 
   _renderTitle() {
     const slots = listSaveSlots().filter((s) => s.meta);
+    const activeScenario = SCENARIOS.find((sc) => sc.id === this.draftScenario) || SCENARIOS[0];
     this.root.innerHTML = `
       <div class="title-screen">
         <div class="title-bg-art">${renderTitleBackdropSVG()}</div>
         <div class="title-card parchment-panel">
           <div class="title-header">
-            <div class="title-crest">CHRONICLES OF THE NAMELESS · VALORIA 1184</div>
+            <div class="title-crest">CHRONICLES OF THE NAMELESS · VALORIA ${activeScenario.year}</div>
             <h1>鐵血無名錄：中世紀群英傳</h1>
             <p class="title-subtitle">僅攜五名民兵起家的無名小卒・仿三國群英傳升級增兵與千人戰・統一五大王國登基稱帝</p>
           </div>
 
           <div class="creation-grid">
             <div class="portrait-frame">
-              ${renderPortraitSVG('protagonist', 0)}
-              <div class="portrait-caption">無名小卒・初始兵力 5 民兵</div>
+              ${renderPortraitSVG('protagonist', activeScenario.heroRankIndex || 0)}
+              <div class="portrait-caption">${activeScenario.heroTitle}・初始兵力 ${activeScenario.heroTroops} 兵</div>
             </div>
             <div>
               <div class="form-group">
                 <label for="hero-name-input">主帥姓名（開局自訂）</label>
                 <input id="hero-name-input" class="input-parchment" type="text" maxlength="10" value="${this.draftName}" placeholder="請輸入你的名號..." />
+              </div>
+              <div class="form-group">
+                <label>選擇歷史劇本（3 大開局時代）</label>
+                <div class="grid-3" style="gap:8px;">
+                  ${SCENARIOS.map((sc) => {
+                    const isSel = this.draftScenario === sc.id;
+                    const cardStyle = isSel
+                      ? 'cursor:pointer;padding:8px 10px;border:2px solid var(--crimson);background:rgba(214,165,64,0.2);'
+                      : 'cursor:pointer;padding:8px 10px;border:1px solid rgba(90,65,40,0.32);background:rgba(255,250,238,0.65);';
+                    return `
+                      <div class="parchment-card scenario-card ${isSel ? 'selected' : ''}" data-scenario="${sc.id}" style="${cardStyle}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                          <strong style="font-size:13px;color:var(--ink-primary);">${sc.year} ${sc.shortName}</strong>
+                          <span class="tag ${isSel ? 'tag-crimson' : ''}" style="font-size:10px;">${sc.difficultyTag}</span>
+                        </div>
+                        <p style="font-size:11px;color:var(--ink-secondary);margin:4px 0 0;line-height:1.4;">${sc.desc}</p>
+                        <div style="font-size:11px;font-weight:700;color:var(--crimson);margin-top:5px;">
+                          Lv.${sc.heroLevel} ${sc.heroTitle} · ${sc.heroTroops}兵 · ${sc.startingCities.length}城
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
               <div class="form-group">
                 <label>選擇草根出身背景</label>
@@ -8086,7 +8537,8 @@ class MedievalHeroesApp {
             <button id="btn-open-diplomacy" class="btn btn-sm">🤝 外交</button>
             <button id="btn-open-chronicle" class="btn btn-sm">🏆 霸業</button>
             <button id="btn-open-save" class="btn btn-sm">💾 存檔</button>
-            <button id="btn-toggle-mute" class="btn btn-sm">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
+            <button id="btn-toggle-bgm" class="btn btn-sm" title="切換背景音樂">${audioEngine.isBgmEnabled() ? '🎵' : '🔕'}</button>
+            <button id="btn-toggle-mute" class="btn btn-sm" title="靜音開關">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
           </div>
         </header>
 
@@ -8233,6 +8685,7 @@ class MedievalHeroesApp {
               <button class="btn btn-sm ${eng.playerOrder === 'charge' ? 'btn-active' : ''}" data-battle-order="charge">⚔ 全軍突擊</button>
               <button class="btn btn-sm ${eng.playerOrder === 'hold' ? 'btn-active' : ''}" data-battle-order="hold">🛡 堅守陣線</button>
               <button class="btn btn-sm ${eng.playerOrder === 'flank' ? 'btn-active' : ''}" data-battle-order="flank">🏹 分兵包抄</button>
+              <button class="btn btn-sm ${eng.playerOrder === 'snipe_general' ? 'btn-active' : ''}" data-battle-order="snipe_general" title="我方武將與騎兵集中突擊敵軍主帥">🎯 斬首突擊</button>
               <button class="btn btn-sm ${eng.playerGeneralOrder === 'attack' ? 'btn-emerald' : ''}" data-battle-gen-order="${eng.playerGeneralOrder === 'attack' ? 'hold' : 'attack'}">
                 ${eng.playerGeneralOrder === 'attack' ? '🐴 武將出擊中' : '🏰 武將退守中'}
               </button>
@@ -8270,6 +8723,9 @@ class MedievalHeroesApp {
               </button>
               <button id="btn-battle-combo" class="btn btn-sm btn-emerald" ${eng.canCastComboSkill() ? '' : 'disabled'} data-battle-combo="1" title="需至少 2 名存活我方武將與 60 MP（每場限用一次）">
                 🔥 雙將合擊 (60MP)
+              </button>
+              <button id="btn-battle-autoskill" class="btn btn-sm ${eng.isAutoSkill() ? 'btn-active' : ''}" data-battle-autoskill="1" title="開啟後我方主帥將自動施放武將必殺技">
+                🤖 自動放技：${eng.isAutoSkill() ? '開' : '關'}
               </button>
             </div>
           </div>

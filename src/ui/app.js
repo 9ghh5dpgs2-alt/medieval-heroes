@@ -9,6 +9,7 @@ import { ACHIEVEMENTS, checkAndUnlockAchievements } from '../data/achievements.j
 import { calcBondBonuses } from '../data/bonds.js';
 import { FORMATIONS, ORIGINS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
+import { SCENARIOS } from '../data/scenarios.js';
 import { CAMPAIGN_STAGES } from '../data/storyEvents.js';
 import { FACTIONS } from '../data/worldData.js';
 import { audioEngine } from '../engine/audioEngine.js';
@@ -35,6 +36,7 @@ import {
   switchGeneralTroopType,
   tickOverworldDay,
   unassignGovernor,
+  upgradeCityTier,
 } from '../engine/overworldEngine.js';
 import {
   applyXpAndLevelUp,
@@ -67,6 +69,7 @@ export class MedievalHeroesApp {
     this.draftName = '艾登';
     this.draftOrigin = 'serf';
     this.draftDifficulty = 'normal';
+    this.draftScenario = 'valoria_1184';
 
     // Overworld modal & interaction state
     this.activeModal = null; // { type: 'city'|'generals'|'save'|'diplomacy', cityId?, tab? }
@@ -153,6 +156,7 @@ export class MedievalHeroesApp {
 
         if (this.state.victory) {
           this._checkAchievements();
+          audioEngine.stopBgm();
           audioEngine.playVictory();
           this.screen = 'victory';
           this.render();
@@ -235,6 +239,7 @@ export class MedievalHeroesApp {
       },
     });
     this.screen = 'battle';
+    audioEngine.startBgm('battle');
     this.render();
   }
 
@@ -446,13 +451,23 @@ export class MedievalHeroesApp {
 
   _bindGlobalEvents() {
     this.root.addEventListener('click', (e) => {
-      const target = e.target.closest('button, .origin-card, [data-action]');
+      const target = e.target.closest('button, .origin-card, [data-scenario], [data-action]');
       if (!target) return;
 
       // Origin card selection
       if (target.matches('.origin-card')) {
         audioEngine.playClick();
         this.draftOrigin = target.getAttribute('data-origin');
+        const nameInput = this.root.querySelector('#hero-name-input');
+        if (nameInput) this.draftName = nameInput.value;
+        this.render();
+        return;
+      }
+
+      // Scenario card selection on Title Screen
+      if (target.hasAttribute('data-scenario')) {
+        audioEngine.playClick();
+        this.draftScenario = target.getAttribute('data-scenario');
         const nameInput = this.root.querySelector('#hero-name-input');
         if (nameInput) this.draftName = nameInput.value;
         this.render();
@@ -478,10 +493,12 @@ export class MedievalHeroesApp {
           heroName: this.draftName,
           originId: this.draftOrigin,
           difficulty: this.draftDifficulty,
+          scenarioId: this.draftScenario,
         });
         saveGame('autosave', this.state);
         this.screen = 'overworld';
         this.activeModal = null;
+        audioEngine.startBgm('overworld');
         this.render();
         return;
       }
@@ -495,6 +512,11 @@ export class MedievalHeroesApp {
           this.state = loaded;
           this.activeModal = null;
           this.screen = loaded.victory ? 'victory' : 'overworld';
+          if (loaded.victory) {
+            audioEngine.stopBgm();
+          } else {
+            audioEngine.startBgm('overworld');
+          }
           this.render();
           this._showToast('已成功讀取存檔進度！');
         }
@@ -555,6 +577,11 @@ export class MedievalHeroesApp {
       if (target.id === 'btn-open-save') {
         audioEngine.playClick();
         this.activeModal = { type: 'save' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-toggle-bgm') {
+        audioEngine.toggleBgm();
         this.render();
         return;
       }
@@ -738,10 +765,12 @@ export class MedievalHeroesApp {
           res = fortifyCity(this.state, cid);
         } else if (act === 'search') {
           res = searchCity(this.state, cid);
+        } else if (act === 'upgrade') {
+          res = upgradeCityTier(this.state, cid);
         } else {
           return;
         }
-        if (res.ok && act === 'search' && res.lootItem) {
+        if (res.ok && (act === 'upgrade' || (act === 'search' && res.lootItem))) {
           audioEngine.playLevelUp();
         } else {
           audioEngine.playClick();
@@ -872,6 +901,12 @@ export class MedievalHeroesApp {
         this._syncBattleHud();
         return;
       }
+      if (target.hasAttribute('data-battle-autoskill') && this.battleEngine) {
+        audioEngine.playClick();
+        this.battleEngine.setAutoSkill(!this.battleEngine.isAutoSkill());
+        this.render();
+        return;
+      }
 
       // Post-battle capture disposition
       if (target.hasAttribute('data-capture-action') && this.postBattleReport?.capturedGeneral) {
@@ -931,6 +966,11 @@ export class MedievalHeroesApp {
         this._checkAchievements();
         checkStoryEvents(this.state);
         this.screen = this.state.victory ? 'victory' : 'overworld';
+        if (this.state.victory) {
+          audioEngine.stopBgm();
+        } else {
+          audioEngine.startBgm('overworld');
+        }
         this.render();
         return;
       }
@@ -938,6 +978,7 @@ export class MedievalHeroesApp {
       // Return to title from victory
       if (target.id === 'btn-return-title') {
         audioEngine.playClick();
+        audioEngine.stopBgm();
         this.screen = 'title';
         this.render();
       }
@@ -1052,25 +1093,49 @@ export class MedievalHeroesApp {
 
   _renderTitle() {
     const slots = listSaveSlots().filter((s) => s.meta);
+    const activeScenario = SCENARIOS.find((sc) => sc.id === this.draftScenario) || SCENARIOS[0];
     this.root.innerHTML = `
       <div class="title-screen">
         <div class="title-bg-art">${renderTitleBackdropSVG()}</div>
         <div class="title-card parchment-panel">
           <div class="title-header">
-            <div class="title-crest">CHRONICLES OF THE NAMELESS · VALORIA 1184</div>
+            <div class="title-crest">CHRONICLES OF THE NAMELESS · VALORIA ${activeScenario.year}</div>
             <h1>鐵血無名錄：中世紀群英傳</h1>
             <p class="title-subtitle">僅攜五名民兵起家的無名小卒・仿三國群英傳升級增兵與千人戰・統一五大王國登基稱帝</p>
           </div>
 
           <div class="creation-grid">
             <div class="portrait-frame">
-              ${renderPortraitSVG('protagonist', 0)}
-              <div class="portrait-caption">無名小卒・初始兵力 5 民兵</div>
+              ${renderPortraitSVG('protagonist', activeScenario.heroRankIndex || 0)}
+              <div class="portrait-caption">${activeScenario.heroTitle}・初始兵力 ${activeScenario.heroTroops} 兵</div>
             </div>
             <div>
               <div class="form-group">
                 <label for="hero-name-input">主帥姓名（開局自訂）</label>
                 <input id="hero-name-input" class="input-parchment" type="text" maxlength="10" value="${this.draftName}" placeholder="請輸入你的名號..." />
+              </div>
+              <div class="form-group">
+                <label>選擇歷史劇本（3 大開局時代）</label>
+                <div class="grid-3" style="gap:8px;">
+                  ${SCENARIOS.map((sc) => {
+                    const isSel = this.draftScenario === sc.id;
+                    const cardStyle = isSel
+                      ? 'cursor:pointer;padding:8px 10px;border:2px solid var(--crimson);background:rgba(214,165,64,0.2);'
+                      : 'cursor:pointer;padding:8px 10px;border:1px solid rgba(90,65,40,0.32);background:rgba(255,250,238,0.65);';
+                    return `
+                      <div class="parchment-card scenario-card ${isSel ? 'selected' : ''}" data-scenario="${sc.id}" style="${cardStyle}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                          <strong style="font-size:13px;color:var(--ink-primary);">${sc.year} ${sc.shortName}</strong>
+                          <span class="tag ${isSel ? 'tag-crimson' : ''}" style="font-size:10px;">${sc.difficultyTag}</span>
+                        </div>
+                        <p style="font-size:11px;color:var(--ink-secondary);margin:4px 0 0;line-height:1.4;">${sc.desc}</p>
+                        <div style="font-size:11px;font-weight:700;color:var(--crimson);margin-top:5px;">
+                          Lv.${sc.heroLevel} ${sc.heroTitle} · ${sc.heroTroops}兵 · ${sc.startingCities.length}城
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </div>
               <div class="form-group">
                 <label>選擇草根出身背景</label>
@@ -1168,7 +1233,8 @@ export class MedievalHeroesApp {
             <button id="btn-open-diplomacy" class="btn btn-sm">🤝 外交</button>
             <button id="btn-open-chronicle" class="btn btn-sm">🏆 霸業</button>
             <button id="btn-open-save" class="btn btn-sm">💾 存檔</button>
-            <button id="btn-toggle-mute" class="btn btn-sm">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
+            <button id="btn-toggle-bgm" class="btn btn-sm" title="切換背景音樂">${audioEngine.isBgmEnabled() ? '🎵' : '🔕'}</button>
+            <button id="btn-toggle-mute" class="btn btn-sm" title="靜音開關">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
           </div>
         </header>
 
@@ -1315,6 +1381,7 @@ export class MedievalHeroesApp {
               <button class="btn btn-sm ${eng.playerOrder === 'charge' ? 'btn-active' : ''}" data-battle-order="charge">⚔ 全軍突擊</button>
               <button class="btn btn-sm ${eng.playerOrder === 'hold' ? 'btn-active' : ''}" data-battle-order="hold">🛡 堅守陣線</button>
               <button class="btn btn-sm ${eng.playerOrder === 'flank' ? 'btn-active' : ''}" data-battle-order="flank">🏹 分兵包抄</button>
+              <button class="btn btn-sm ${eng.playerOrder === 'snipe_general' ? 'btn-active' : ''}" data-battle-order="snipe_general" title="我方武將與騎兵集中突擊敵軍主帥">🎯 斬首突擊</button>
               <button class="btn btn-sm ${eng.playerGeneralOrder === 'attack' ? 'btn-emerald' : ''}" data-battle-gen-order="${eng.playerGeneralOrder === 'attack' ? 'hold' : 'attack'}">
                 ${eng.playerGeneralOrder === 'attack' ? '🐴 武將出擊中' : '🏰 武將退守中'}
               </button>
@@ -1352,6 +1419,9 @@ export class MedievalHeroesApp {
               </button>
               <button id="btn-battle-combo" class="btn btn-sm btn-emerald" ${eng.canCastComboSkill() ? '' : 'disabled'} data-battle-combo="1" title="需至少 2 名存活我方武將與 60 MP（每場限用一次）">
                 🔥 雙將合擊 (60MP)
+              </button>
+              <button id="btn-battle-autoskill" class="btn btn-sm ${eng.isAutoSkill() ? 'btn-active' : ''}" data-battle-autoskill="1" title="開啟後我方主帥將自動施放武將必殺技">
+                🤖 自動放技：${eng.isAutoSkill() ? '開' : '關'}
               </button>
             </div>
           </div>
