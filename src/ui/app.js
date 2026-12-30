@@ -5,23 +5,30 @@
 
 import { renderPortraitSVG, renderTitleBackdropSVG } from '../art/portraits.js';
 import { hitTestOverworld, MAP_H, MAP_W, renderOverworldMap } from '../art/overworldMapRenderer.js';
+import { ACHIEVEMENTS, checkAndUnlockAchievements } from '../data/achievements.js';
 import { FORMATIONS, ORIGINS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
+import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { CAMPAIGN_STAGES } from '../data/storyEvents.js';
 import { FACTIONS } from '../data/worldData.js';
 import { audioEngine } from '../engine/audioEngine.js';
 import { BATTLE_HEIGHT, BATTLE_WIDTH, BattleEngine } from '../engine/battleEngine.js';
 import {
   addLog,
+  buyEquipment,
   checkStoryEvents,
   checkVictory,
   createNewGameState,
+  declareWar,
   developCity,
   fortifyCity,
   getPlayerArmyGenerals,
   hireCompanion,
   orderMarch,
   promotePlayerGeneral,
+  proposeTruce,
   recruitForGeneral,
+  searchCity,
+  sendDiplomaticGift,
   switchGeneralTroopType,
   tickOverworldDay,
 } from '../engine/overworldEngine.js';
@@ -30,12 +37,16 @@ import {
   calcBattleXp,
   calcCaptureChance,
   calcPersuadeChance,
+  equipItem,
   getNextRank,
+  rollLootDrop,
   xpToNextLevel,
 } from '../engine/progression.js';
 import { listSaveSlots, loadGame, saveGame } from '../engine/saveSystem.js';
 import {
+  renderChronicleModal,
   renderCityModal,
+  renderDiplomacyModal,
   renderGeneralsModal,
   renderPostBattleModal,
   renderSaveModal,
@@ -51,9 +62,10 @@ export class MedievalHeroesApp {
     // Title creation draft
     this.draftName = '艾登';
     this.draftOrigin = 'serf';
+    this.draftDifficulty = 'normal';
 
     // Overworld modal & interaction state
-    this.activeModal = null; // { type: 'city'|'generals'|'save', cityId?, tab? }
+    this.activeModal = null; // { type: 'city'|'generals'|'save'|'diplomacy', cityId?, tab? }
     this.hoveredTarget = null;
     this.toastMsg = null;
     this.toastTimer = 0;
@@ -80,6 +92,19 @@ export class MedievalHeroesApp {
     this.toastTimer = 3.2;
     const bar = this.root.querySelector('#status-toast');
     if (bar) bar.textContent = msg;
+  }
+
+  _checkAchievements() {
+    if (!this.state) return [];
+    const unlocked = checkAndUnlockAchievements(this.state);
+    for (const a of unlocked) {
+      addLog(this.state, `【成就解鎖】${a.icon} ${a.name}（+${a.rewardGold}金 / +${a.rewardRenown}名望）`, true);
+      this._showToast(`🏆 成就解鎖：${a.name} (+${a.rewardGold}金/+${a.rewardRenown}名望)`);
+    }
+    if (unlocked.length > 0) {
+      audioEngine.playLevelUp();
+    }
+    return unlocked;
   }
 
   _startLoop() {
@@ -123,6 +148,7 @@ export class MedievalHeroesApp {
         const res = tickOverworldDay(this.state);
 
         if (this.state.victory) {
+          this._checkAchievements();
           audioEngine.playVictory();
           this.screen = 'victory';
           this.render();
@@ -143,6 +169,7 @@ export class MedievalHeroesApp {
           return;
         }
         if (this.state.month !== prevMonth) {
+          this._checkAchievements();
           saveGame('autosave', this.state);
         }
         // Lightweight HUD update without destroying canvas
@@ -180,7 +207,12 @@ export class MedievalHeroesApp {
   }
 
   _enterBattle(battleCtx) {
-    audioEngine.playHorn();
+    const isSiege = battleCtx.kind === 'siege';
+    if (isSiege) {
+      audioEngine.playWarDrum();
+    } else {
+      audioEngine.playHorn();
+    }
     this.battleContext = battleCtx;
     this.postBattleReport = null;
     const playerGens = getPlayerArmyGenerals(this.state);
@@ -189,6 +221,7 @@ export class MedievalHeroesApp {
       enemyGenerals: battleCtx.enemyGenerals,
       biome: battleCtx.biome || 'plains',
       initialFormation: this.state.playerArmy.formation || 'square',
+      isSiege,
       onSfx: (type) => {
         if (type === 'sword') audioEngine.playSword();
         else if (type === 'arrow') audioEngine.playArrow();
@@ -258,6 +291,11 @@ export class MedievalHeroesApp {
       });
     }
 
+    const duelBtn = this.root.querySelector('#btn-battle-duel');
+    if (duelBtn) duelBtn.disabled = !eng.canTriggerDuel();
+    const comboBtn = this.root.querySelector('#btn-battle-combo');
+    if (comboBtn) comboBtn.disabled = !eng.canCastComboSkill();
+
     if (eLead) {
       const ehpBar = this.root.querySelector('#hud-e-hp');
       if (ehpBar) ehpBar.style.width = `${Math.max(0, (eLead.hp / eLead.maxHp) * 100)}%`;
@@ -296,11 +334,13 @@ export class MedievalHeroesApp {
     }
 
     const won = summary.winner === 'player';
+    const maxEnemyLv = Math.max(...ctx.enemyGenerals.map((e) => e.level || 1));
     let goldGained = 0;
     let renownGained = 0;
     let headline = '';
     let capturedGeneral = null;
     let persuadeChance = 0;
+    let lootItem = null;
 
     if (won) {
       audioEngine.playVictory();
@@ -309,6 +349,13 @@ export class MedievalHeroesApp {
       renownGained = ctx.rewardRenown;
       state.gold += goldGained;
       state.renown += renownGained;
+
+      lootItem = rollLootDrop(maxEnemyLv, !!ctx.enemyGenerals[0]?.isMonarch);
+      if (lootItem) {
+        if (!Array.isArray(state.inventory)) state.inventory = [];
+        state.inventory.push(lootItem.id);
+        addLog(state, `【戰利品掉落】繳獲神兵裝備【${lootItem.name}】，已收入神兵裝備庫！`, true);
+      }
 
       if (ctx.kind === 'bandit') {
         state.bandits = state.bandits.filter((b) => b.id !== ctx.banditId);
@@ -352,7 +399,6 @@ export class MedievalHeroesApp {
     }
 
     // Apply Sango Heroes XP & Level-Up to all participating player generals
-    const maxEnemyLv = Math.max(...ctx.enemyGenerals.map((e) => e.level || 1));
     const xpLogs = [];
     for (const g of playerGens) {
       const xp = calcBattleXp({
@@ -380,12 +426,14 @@ export class MedievalHeroesApp {
       goldGained,
       renownGained,
       xpLogs,
+      lootItem,
       capturedGeneral,
       persuadeChance,
       captureResolved: !capturedGeneral,
       captureResultMsg: '',
     };
 
+    this._checkAchievements();
     saveGame('autosave', state);
     this.render();
   }
@@ -405,12 +453,26 @@ export class MedievalHeroesApp {
         return;
       }
 
+      // Difficulty selection on Title Screen
+      if (target.hasAttribute('data-difficulty')) {
+        audioEngine.playClick();
+        this.draftDifficulty = target.getAttribute('data-difficulty');
+        const nameInput = this.root.querySelector('#hero-name-input');
+        if (nameInput) this.draftName = nameInput.value;
+        this.render();
+        return;
+      }
+
       // Start new game
       if (target.id === 'btn-start-game') {
         audioEngine.playHorn();
         const nameInput = this.root.querySelector('#hero-name-input');
         this.draftName = nameInput ? nameInput.value.trim() || '艾登' : this.draftName;
-        this.state = createNewGameState({ heroName: this.draftName, originId: this.draftOrigin });
+        this.state = createNewGameState({
+          heroName: this.draftName,
+          originId: this.draftOrigin,
+          difficulty: this.draftDifficulty,
+        });
         saveGame('autosave', this.state);
         this.screen = 'overworld';
         this.activeModal = null;
@@ -472,6 +534,18 @@ export class MedievalHeroesApp {
         this.render();
         return;
       }
+      if (target.id === 'btn-open-diplomacy') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'diplomacy' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-open-chronicle') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'chronicle' };
+        this.render();
+        return;
+      }
       if (target.id === 'btn-open-save') {
         audioEngine.playClick();
         this.activeModal = { type: 'save' };
@@ -484,11 +558,92 @@ export class MedievalHeroesApp {
         return;
       }
 
+      // Diplomacy actions
+      if (target.hasAttribute('data-diplo-gift')) {
+        const fid = target.getAttribute('data-diplo-gift');
+        const res = sendDiplomaticGift(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-diplo-truce')) {
+        const fid = target.getAttribute('data-diplo-truce');
+        const res = proposeTruce(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playHorn();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-diplo-war')) {
+        const fid = target.getAttribute('data-diplo-war');
+        const res = declareWar(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playWarDrum();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
       // Generals modal tabs
       if (target.hasAttribute('data-gen-tab')) {
         audioEngine.playClick();
         this.activeModal = { type: 'generals', tab: target.getAttribute('data-gen-tab') };
         this.render();
+        return;
+      }
+
+      // Buy item from City Armory
+      if (target.hasAttribute('data-buy-item')) {
+        const itemId = target.getAttribute('data-buy-item');
+        const res = buyEquipment(this.state, itemId);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
+      // Equip item from armory
+      if (target.hasAttribute('data-equip-item')) {
+        const [gid, itemId] = target.getAttribute('data-equip-item').split(':');
+        const gen = this.state.generals.find((g) => g.id === gid && g.factionId === 'player');
+        if (!Array.isArray(this.state.inventory)) this.state.inventory = [];
+        const invIdx = this.state.inventory.indexOf(itemId);
+        if (gen && invIdx !== -1 && EQUIPMENT_ITEMS[itemId]) {
+          const prevItemId = equipItem(gen, itemId);
+          this.state.inventory.splice(invIdx, 1);
+          if (prevItemId) {
+            this.state.inventory.push(prevItemId);
+          }
+          audioEngine.playClick();
+          this._showToast(`已為「${gen.name}」裝備【${EQUIPMENT_ITEMS[itemId].name}】！`);
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+          this.render();
+        }
         return;
       }
 
@@ -499,6 +654,7 @@ export class MedievalHeroesApp {
         if (res.ok) {
           audioEngine.playLevelUp();
           this._showToast(`晉升成功！解鎖兵種：${res.unlockedTroops.join('、')}，武將技：${res.unlockedSkill}`);
+          this._checkAchievements();
           saveGame('autosave', this.state);
           this.render();
         }
@@ -513,6 +669,7 @@ export class MedievalHeroesApp {
         const cid = target.getAttribute('data-city-id') || null;
         const res = recruitForGeneral(this.state, gid, amt, cid);
         this._showToast(res.msg);
+        if (res.ok) this._checkAchievements();
         this.render();
         return;
       }
@@ -547,8 +704,11 @@ export class MedievalHeroesApp {
       if (target.hasAttribute('data-hire-comp')) {
         const cid = target.getAttribute('data-hire-comp');
         const res = hireCompanion(this.state, cid);
-        if (res.ok) audioEngine.playLevelUp();
         this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+        }
         this.render();
         return;
       }
@@ -563,11 +723,28 @@ export class MedievalHeroesApp {
 
       // City internal affairs
       if (target.hasAttribute('data-city-action')) {
-        audioEngine.playClick();
         const act = target.getAttribute('data-city-action');
         const cid = target.getAttribute('data-city-id');
-        const res = act === 'develop' ? developCity(this.state, cid) : fortifyCity(this.state, cid);
+        let res;
+        if (act === 'develop') {
+          res = developCity(this.state, cid);
+        } else if (act === 'fortify') {
+          res = fortifyCity(this.state, cid);
+        } else if (act === 'search') {
+          res = searchCity(this.state, cid);
+        } else {
+          return;
+        }
+        if (res.ok && act === 'search' && res.lootItem) {
+          audioEngine.playLevelUp();
+        } else {
+          audioEngine.playClick();
+        }
         this._showToast(res.msg);
+        if (res.ok) {
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        }
         this.render();
         return;
       }
@@ -596,9 +773,10 @@ export class MedievalHeroesApp {
           const outcome = evt.choices[idx].effect(this.state);
           addLog(this.state, `【劇本】${evt.title}：${outcome}`, true);
           this.state.pendingEvent = null;
+          this._showToast(outcome);
+          this._checkAchievements();
           saveGame('autosave', this.state);
           this.render();
-          this._showToast(outcome);
         }
         return;
       }
@@ -637,6 +815,16 @@ export class MedievalHeroesApp {
       if (target.hasAttribute('data-cast-skill') && this.battleEngine) {
         const skId = target.getAttribute('data-cast-skill');
         this.battleEngine.castSkill('player', skId);
+        return;
+      }
+      if (target.hasAttribute('data-battle-duel') && this.battleEngine) {
+        this.battleEngine.triggerDuel();
+        this._syncBattleHud();
+        return;
+      }
+      if (target.hasAttribute('data-battle-combo') && this.battleEngine) {
+        this.battleEngine.castComboSkill();
+        this._syncBattleHud();
         return;
       }
 
@@ -682,6 +870,7 @@ export class MedievalHeroesApp {
           this.state.generals = this.state.generals.filter((g) => g.id !== enemy.id);
         }
         this.postBattleReport.captureResolved = true;
+        this._checkAchievements();
         saveGame('autosave', this.state);
         this.render();
         return;
@@ -694,6 +883,7 @@ export class MedievalHeroesApp {
         this.battleContext = null;
         this.postBattleReport = null;
         checkVictory(this.state);
+        this._checkAchievements();
         checkStoryEvents(this.state);
         this.screen = this.state.victory ? 'victory' : 'overworld';
         this.render();
@@ -802,6 +992,21 @@ export class MedievalHeroesApp {
                   `).join('')}
                 </div>
               </div>
+              <div class="form-group">
+                <label>選擇戰役難度</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'easy' ? 'btn-active' : ''}" data-difficulty="easy">🛡 簡單</button>
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'normal' ? 'btn-active' : ''}" data-difficulty="normal">⚔ 標準</button>
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'hard' ? 'btn-active' : ''}" data-difficulty="hard">🔥 硬核</button>
+                  <span style="font-size:12px;color:var(--ink-secondary);">
+                    ${this.draftDifficulty === 'easy'
+                      ? '初始 +150 金幣・每月稅收 +25%'
+                      : this.draftDifficulty === 'hard'
+                        ? '初始 -40 金幣・敵國城防徵兵速度 +50%'
+                        : '經典平衡體驗，適合多數統帥'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -839,6 +1044,10 @@ export class MedievalHeroesApp {
       modalHtml = renderCityModal(s, this.activeModal.cityId);
     } else if (this.activeModal?.type === 'generals') {
       modalHtml = renderGeneralsModal(s, this.activeModal.tab || 'roster');
+    } else if (this.activeModal?.type === 'diplomacy') {
+      modalHtml = renderDiplomacyModal(s);
+    } else if (this.activeModal?.type === 'chronicle') {
+      modalHtml = renderChronicleModal(s);
     } else if (this.activeModal?.type === 'save') {
       modalHtml = renderSaveModal();
     }
@@ -864,6 +1073,8 @@ export class MedievalHeroesApp {
               ⚔ 軍團與爵位 ${nextRank?.canPromote ? '🔴' : ''}
             </button>
             <button id="btn-open-tavern" class="btn btn-sm">🍺 酒館 (${s.tavernPool.length})</button>
+            <button id="btn-open-diplomacy" class="btn btn-sm">🤝 外交</button>
+            <button id="btn-open-chronicle" class="btn btn-sm">🏆 霸業</button>
             <button id="btn-open-save" class="btn btn-sm">💾 存檔</button>
             <button id="btn-toggle-mute" class="btn btn-sm">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
           </div>
@@ -1044,6 +1255,12 @@ export class MedievalHeroesApp {
                   </button>
                 `;
               }).join('')}
+              <button id="btn-battle-duel" class="btn btn-sm btn-primary" ${eng.canTriggerDuel() ? '' : 'disabled'} data-battle-duel="1" title="與敵軍主將進行一騎討單挑（每場限用一次）">
+                ⚔ 武將單挑
+              </button>
+              <button id="btn-battle-combo" class="btn btn-sm btn-emerald" ${eng.canCastComboSkill() ? '' : 'disabled'} data-battle-combo="1" title="需至少 2 名存活我方武將與 60 MP（每場限用一次）">
+                🔥 雙將合擊 (60MP)
+              </button>
             </div>
           </div>
         </footer>

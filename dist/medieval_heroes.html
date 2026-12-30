@@ -1586,6 +1586,177 @@ const ORIGINS = [
 ];
 
 
+/* ===== src/data/equipment.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》
+ * 中世紀武將裝備資料庫：武器（weapon）、防具（armor）、戰馬（mount）三槽位共 12 件裝備
+ */
+const EQUIPMENT_SLOTS = ['weapon', 'armor', 'mount'];
+const EQUIPMENT_ITEMS = {
+  // ===== 武器 (weapon) =====
+  iron_sword: {
+    id: 'iron_sword',
+    name: '邊境鐵劍',
+    slot: 'weapon',
+    rarity: 'common',
+    cost: 120,
+    might: 5,
+    intellect: 0,
+    leadership: 0,
+    hpBonus: 15,
+    troopBonus: 0,
+    desc: '邊境鐵匠打造的制式長劍，樸實耐用，適合初出茅廬的武將。',
+  },
+  frost_axe: {
+    id: 'frost_axe',
+    name: '霜狼雙刃斧',
+    slot: 'weapon',
+    rarity: 'rare',
+    cost: 320,
+    might: 12,
+    intellect: 0,
+    leadership: 3,
+    hpBonus: 35,
+    troopBonus: 4,
+    desc: '北境霜狼氏族的沉重戰斧，劈甲裂盾勢不可擋。',
+  },
+  emerald_longbow: {
+    id: 'emerald_longbow',
+    name: '翡翠古木長弓',
+    slot: 'weapon',
+    rarity: 'rare',
+    cost: 340,
+    might: 8,
+    intellect: 9,
+    leadership: 4,
+    hpBonus: 20,
+    troopBonus: 6,
+    desc: '以翡翠森林千年紫杉木削製，百步穿楊並助將領洞察戰局。',
+  },
+  lionheart_greatsword: {
+    id: 'lionheart_greatsword',
+    name: '獅心王大劍',
+    slot: 'weapon',
+    rarity: 'legendary',
+    cost: 720,
+    might: 20,
+    intellect: 5,
+    leadership: 10,
+    hpBonus: 70,
+    troopBonus: 12,
+    desc: '傳說中金獅王室的鎮國雙手巨劍，揮舞時能震懾敵軍全陣。',
+  },
+
+  // ===== 防具 (armor) =====
+  chainmail_hauberk: {
+    id: 'chainmail_hauberk',
+    name: '鎖子戰甲',
+    slot: 'armor',
+    rarity: 'common',
+    cost: 140,
+    might: 1,
+    intellect: 0,
+    leadership: 2,
+    hpBonus: 45,
+    troopBonus: 0,
+    desc: '鐵環密織的輕便戰甲，能有效抵擋流矢與近戰砍擊。',
+  },
+  desert_lamellar: {
+    id: 'desert_lamellar',
+    name: '砂海鱗甲',
+    slot: 'armor',
+    rarity: 'rare',
+    cost: 310,
+    might: 3,
+    intellect: 8,
+    leadership: 5,
+    hpBonus: 75,
+    troopBonus: 5,
+    desc: '砂海蘇丹國工匠鍛造的輕質鍍金鱗甲，兼具防護與戰場機動力。',
+  },
+  templar_plate: {
+    id: 'templar_plate',
+    name: '聖殿板甲',
+    slot: 'armor',
+    rarity: 'rare',
+    cost: 380,
+    might: 6,
+    intellect: 2,
+    leadership: 6,
+    hpBonus: 110,
+    troopBonus: 6,
+    desc: '刻有聖十字徽記的全身重板甲，令衝陣武將宛如鋼鐵堡壘。',
+  },
+  silver_eagle_cuirass: {
+    id: 'silver_eagle_cuirass',
+    name: '銀鷹皇帝胸甲',
+    slot: 'armor',
+    rarity: 'legendary',
+    cost: 760,
+    might: 10,
+    intellect: 10,
+    leadership: 14,
+    hpBonus: 160,
+    troopBonus: 14,
+    desc: '古銀鷹帝國傳世秘銀胸甲，穿戴者氣貫長虹、萬夫莫當。',
+  },
+
+  // ===== 戰馬 (mount) =====
+  border_nag: {
+    id: 'border_nag',
+    name: '邊境駑馬',
+    slot: 'mount',
+    rarity: 'common',
+    cost: 130,
+    might: 2,
+    intellect: 0,
+    leadership: 4,
+    hpBonus: 20,
+    troopBonus: 3,
+    desc: '雖非名駒但耐力十足，讓無名小卒得以馳騁戰場。',
+  },
+  northern_destrier: {
+    id: 'northern_destrier',
+    name: '北境重挽馬',
+    slot: 'mount',
+    rarity: 'rare',
+    cost: 330,
+    might: 8,
+    intellect: 0,
+    leadership: 7,
+    hpBonus: 60,
+    troopBonus: 8,
+    desc: '體格雄壯的北地戰馬，披掛輕鎧衝陣時衝擊力驚人。',
+  },
+  desert_thoroughbred: {
+    id: 'desert_thoroughbred',
+    name: '砂海純血駿馬',
+    slot: 'mount',
+    rarity: 'rare',
+    cost: 360,
+    might: 5,
+    intellect: 7,
+    leadership: 10,
+    hpBonus: 45,
+    troopBonus: 10,
+    desc: '日行千里的砂海名駒，助將領迅速調度全軍側翼包抄。',
+  },
+  imperial_warhorse: {
+    id: 'imperial_warhorse',
+    name: '帝國重甲戰馬',
+    slot: 'mount',
+    rarity: 'legendary',
+    cost: 780,
+    might: 14,
+    intellect: 6,
+    leadership: 16,
+    hpBonus: 110,
+    troopBonus: 18,
+    desc: '人馬俱甲的帝皇御用戰駒，鐵蹄所至之處軍心大振。',
+  },
+};
+
+
 /* ===== src/data/worldData.js ===== */
 /**
  * 瓦羅利亞大陸（Valoria）五大王國、15 座城池拓撲與 22 位名將/草根同伴資料庫
@@ -2366,6 +2537,188 @@ const RANDOM_EVENTS = [
 
 
 
+/* ===== src/data/achievements.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》
+ * 戰功成就系統：10 項中世紀征戰里程碑與自動結算獎勵
+ */
+
+function countOwnedCities(state) {
+  if (!Array.isArray(state?.cities)) return 0;
+  return state.cities.filter((c) => c && c.factionId === 'player').length;
+}
+
+function getPlayerGenerals(state) {
+  if (!Array.isArray(state?.generals)) return [];
+  return state.generals.filter((g) => g && g.factionId === 'player');
+}
+
+function getProtagonist(state) {
+  if (!Array.isArray(state?.generals)) return null;
+  return state.generals.find((g) => g && (g.isProtagonist || g.id === 'player_hero')) || null;
+}
+const ACHIEVEMENTS = [
+  {
+    id: 'first_blood',
+    name: '首戰告捷',
+    icon: '⚔️',
+    desc: '於瓦羅利亞戰場贏得首場戰役，打響無名傭兵的第一聲號角。',
+    rewardGold: 80,
+    rewardRenown: 20,
+    check(state) {
+      return (state?.battlesWon || 0) >= 1;
+    },
+  },
+  {
+    id: 'first_city',
+    name: '初為人主',
+    icon: '🏰',
+    desc: '攻佔第一座屬於自己的城池，在亂世中立下立足之基。',
+    rewardGold: 150,
+    rewardRenown: 40,
+    check(state) {
+      return countOwnedCities(state) >= 1;
+    },
+  },
+  {
+    id: 'hundred_troops',
+    name: '百人統帥',
+    icon: '🚩',
+    desc: '任一我方武將的帶兵上限達到 100 名以上，號令百戰精兵。',
+    rewardGold: 200,
+    rewardRenown: 60,
+    check(state) {
+      return getPlayerGenerals(state).some((g) => (g.maxTroops || 0) >= 100);
+    },
+  },
+  {
+    id: 'master_persuader',
+    name: '名將歸心',
+    icon: '🤝',
+    desc: '透過酒館招募或戰場勸降，累計招攬至少 3 位武將投入麾下。',
+    rewardGold: 180,
+    rewardRenown: 55,
+    check(state) {
+      return (state?.generalsRecruited || 0) >= 3;
+    },
+  },
+  {
+    id: 'armory_collector',
+    name: '神兵在手',
+    icon: '🗡️',
+    desc: '於行囊中擁有或為我方武將穿戴至少 1 件神兵裝備。',
+    rewardGold: 120,
+    rewardRenown: 30,
+    check(state) {
+      const hasInInventory = Array.isArray(state?.inventory) && state.inventory.some(Boolean);
+      if (hasInInventory) return true;
+      return getPlayerGenerals(state).some(
+        (g) => g.equipment && typeof g.equipment === 'object' && Object.values(g.equipment).some(Boolean),
+      );
+    },
+  },
+  {
+    id: 'diplomat',
+    name: '縱橫捭闔',
+    icon: '📜',
+    desc: '以外交手腕與任一王國締結同盟或簽署停戰協議。',
+    rewardGold: 160,
+    rewardRenown: 45,
+    check(state) {
+      if (state?.alliedFactionId) return true;
+      if (!state?.diplomacy || typeof state.diplomacy !== 'object') return false;
+      return Object.values(state.diplomacy).some(
+        (entry) => entry && (entry.status === 'ally' || entry.status === 'truce'),
+      );
+    },
+  },
+  {
+    id: 'five_cities',
+    name: '一方諸侯',
+    icon: '🛡️',
+    desc: '佔領至少 5 座城池，成為令五大王國側目的割據諸侯。',
+    rewardGold: 350,
+    rewardRenown: 100,
+    check(state) {
+      return countOwnedCities(state) >= 5;
+    },
+  },
+  {
+    id: 'ten_cities',
+    name: '半壁江山',
+    icon: '👑',
+    desc: '佔領至少 10 座城池，席捲瓦羅利亞大陸半壁江山。',
+    rewardGold: 600,
+    rewardRenown: 180,
+    check(state) {
+      return countOwnedCities(state) >= 10;
+    },
+  },
+  {
+    id: 'emperor_rank',
+    name: '九五之尊',
+    icon: '🐉',
+    desc: '主角晉升至最高爵位「大陸皇帝」，威儀震懾天下群雄。',
+    rewardGold: 800,
+    rewardRenown: 250,
+    check(state) {
+      const hero = getProtagonist(state);
+      return (hero?.rankIndex || 0) >= 7;
+    },
+  },
+  {
+    id: 'valoria_unified',
+    name: '一統瓦羅利亞',
+    icon: '🏆',
+    desc: '攻佔全部 15 座城池並達成最終勝利，開創萬世不朽之帝業。',
+    rewardGold: 1500,
+    rewardRenown: 500,
+    check(state) {
+      return Boolean(state?.victory) && countOwnedCities(state) >= 15;
+    },
+  },
+];
+
+/**
+ * 檢查並解鎖尚未達成的成就：
+ * - 自動初始化 state.unlockedAchievements
+ * - 安全評估所有未解鎖成就的 check(state)
+ * - 寫入新解鎖 ID 並發放 rewardGold 與 rewardRenown
+ * - 回傳本次新解鎖的成就物件陣列
+ */
+function checkAndUnlockAchievements(state) {
+  if (!state || typeof state !== 'object') return [];
+
+  if (!Array.isArray(state.unlockedAchievements)) {
+    state.unlockedAchievements = [];
+  }
+
+  const unlockedSet = new Set(state.unlockedAchievements);
+  const newlyUnlocked = [];
+
+  for (const achievement of ACHIEVEMENTS) {
+    if (unlockedSet.has(achievement.id)) continue;
+
+    let passed = false;
+    try {
+      passed = Boolean(achievement.check(state));
+    } catch {
+      passed = false;
+    }
+
+    if (passed) {
+      unlockedSet.add(achievement.id);
+      state.unlockedAchievements.push(achievement.id);
+      state.gold = (Number(state.gold) || 0) + (achievement.rewardGold || 0);
+      state.renown = (Number(state.renown) || 0) + (achievement.rewardRenown || 0);
+      newlyUnlocked.push(achievement);
+    }
+  }
+
+  return newlyUnlocked;
+}
+
+
 /* ===== src/engine/progression.js ===== */
 /**
  * 仿《三國群英傳》升級經驗、帶兵上限（5→200）、爵位晉升與俘虜勸降系統
@@ -2373,26 +2726,47 @@ const RANDOM_EVENTS = [
 function xpToNextLevel(level) {
   return 100 + (level - 1) * 75;
 }
+function getEquipmentBonuses(general) {
+  const totals = { might: 0, intellect: 0, leadership: 0, hpBonus: 0, troopBonus: 0 };
+  const eq = general?.equipment;
+  if (!eq || typeof eq !== 'object') return totals;
+  for (const slot of EQUIPMENT_SLOTS) {
+    const itemId = eq[slot];
+    const item = itemId ? EQUIPMENT_ITEMS[itemId] : null;
+    if (!item) continue;
+    totals.might += item.might || 0;
+    totals.intellect += item.intellect || 0;
+    totals.leadership += item.leadership || 0;
+    totals.hpBonus += item.hpBonus || 0;
+    totals.troopBonus += item.troopBonus || 0;
+  }
+  return totals;
+}
 function calcMaxHp(general) {
-  return Math.floor(140 + general.might * 2.2 + (general.level - 1) * (6 + general.might * 0.18));
+  const bonus = getEquipmentBonuses(general);
+  const might = (general.might || 0) + bonus.might;
+  return Math.floor(140 + might * 2.2 + ((general.level || 1) - 1) * (6 + might * 0.18)) + bonus.hpBonus;
 }
 function calcMaxMp(general) {
-  return Math.floor(55 + general.intellect * 1.1 + (general.level - 1) * (3 + general.intellect * 0.12));
+  const bonus = getEquipmentBonuses(general);
+  const intellect = (general.intellect || 0) + bonus.intellect;
+  return Math.floor(55 + intellect * 1.1 + ((general.level || 1) - 1) * (3 + intellect * 0.12));
 }
 
 /**
  * 帶兵上限公式：
- * - Lv 1 無名小卒固定 5 名民兵起家
+ * - Lv 1 無名小卒固定 5 名民兵起家（裝備加乘另計）
  * - 隨等級、爵位與統御成長，最高可達 200 名精銳大軍
  */
 function calcMaxTroops(general) {
+  const bonus = getEquipmentBonuses(general);
   const rank = RANKS[Math.min(general.rankIndex || 0, RANKS.length - 1)];
   if ((general.rankIndex || 0) === 0 && (general.level || 1) === 1) {
-    return 5;
+    return Math.min(200, 5 + bonus.troopBonus);
   }
-  const levelBonus = (general.level - 1) * 4;
-  const leadershipBonus = Math.floor(Math.max(0, (general.leadership || 50) - 50) * 0.35);
-  return Math.min(200, Math.max(5, rank.baseTroops + levelBonus + leadershipBonus));
+  const levelBonus = ((general.level || 1) - 1) * 4;
+  const leadershipBonus = Math.floor(Math.max(0, (general.leadership || 50) + bonus.leadership - 50) * 0.35);
+  return Math.min(200, Math.max(5, rank.baseTroops + levelBonus + leadershipBonus + bonus.troopBonus));
 }
 function getUnlockedTroops(rankIndex = 0) {
   const unlocked = [];
@@ -2419,6 +2793,12 @@ function hydrateGeneral(raw) {
     isMonarch: false,
     cityId: null,
     ...raw,
+  };
+  g.equipment = {
+    weapon: null,
+    armor: null,
+    mount: null,
+    ...(g.equipment || {}),
   };
   g.maxHp = calcMaxHp(g);
   g.hp = g.hp != null ? Math.min(g.hp, g.maxHp) : g.maxHp;
@@ -2519,6 +2899,74 @@ function calcPersuadeChance(enemyGeneral, playerRenown, protagonistLeadership) {
   const leadBonus = Math.min(0.25, (protagonistLeadership - 50) * 0.004);
   return Math.min(0.92, Math.max(0.28, 0.55 - loyaltyPenalty + renownBonus + leadBonus));
 }
+
+/**
+ * 為武將裝備指定道具並重算生命、魔力與帶兵上限。
+ * 若該槽位原本已有裝備，回傳被替換的舊裝備 itemId，否則回傳 null。
+ */
+function equipItem(general, itemId) {
+  if (!general || !itemId) return null;
+  const item = EQUIPMENT_ITEMS[itemId];
+  if (!item) return null;
+
+  if (!general.equipment || typeof general.equipment !== 'object') {
+    general.equipment = { weapon: null, armor: null, mount: null };
+  }
+
+  const prevItemId = general.equipment[item.slot] || null;
+  const prevMaxHp = general.maxHp ?? calcMaxHp(general);
+
+  general.equipment[item.slot] = item.id;
+
+  general.maxHp = calcMaxHp(general);
+  if (general.hp != null) {
+    const hpGain = Math.max(0, general.maxHp - prevMaxHp);
+    general.hp = Math.min(general.maxHp, Math.max(1, general.hp + hpGain));
+  }
+  general.maxMp = calcMaxMp(general);
+  if (general.mp != null) {
+    general.mp = Math.min(general.maxMp, general.mp);
+  }
+  general.maxTroops = calcMaxTroops(general);
+  if (general.troops != null) {
+    general.troops = Math.min(general.maxTroops, general.troops);
+  }
+
+  return prevItemId;
+}
+
+/**
+ * 依敵將等級與是否為國王／霸主決定戰利品掉落。
+ * 回傳 EQUIPMENT_ITEMS 中的裝備物件，或未掉落時回傳 null。
+ */
+function rollLootDrop(enemyLevel = 1, isMonarch = false) {
+  const level = Math.max(1, Number(enemyLevel) || 1);
+  const allItems = Object.values(EQUIPMENT_ITEMS);
+  if (allItems.length === 0) return null;
+
+  if (!isMonarch) {
+    const dropChance = Math.min(0.75, 0.35 + level * 0.025);
+    if (Math.random() > dropChance) return null;
+  }
+
+  const roll = Math.random();
+  let rarity = 'common';
+  if (isMonarch) {
+    const legendaryChance = level >= 12 ? 0.65 : 0.35;
+    rarity = roll < legendaryChance ? 'legendary' : 'rare';
+  } else if (level >= 14) {
+    rarity = roll < 0.35 ? 'legendary' : roll < 0.9 ? 'rare' : 'common';
+  } else if (level >= 6) {
+    rarity = roll < 0.1 ? 'legendary' : roll < 0.7 ? 'rare' : 'common';
+  } else {
+    rarity = roll < 0.25 ? 'rare' : 'common';
+  }
+
+  const pool = allItems.filter((item) => item.rarity === rarity);
+  const candidates = pool.length > 0 ? pool : allItems;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
 
 
 /* ===== src/engine/audioEngine.js ===== */
@@ -2738,6 +3186,7 @@ function deleteSave(slotId, customStorage) {
 
 
 
+
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -2766,8 +3215,20 @@ function createBanditEncounter(id, name, x, y, level, troops, troopType = 'milit
     }),
   };
 }
-function createNewGameState({ heroName = '艾登', originId = 'serf' } = {}) {
+
+const AI_KINGDOM_IDS = ['iron_lion', 'frostwolf', 'sunspire', 'emerald_vale', 'silver_eagle'];
+
+function createInitialDiplomacy() {
+  const diplomacy = {};
+  for (const id of AI_KINGDOM_IDS) {
+    diplomacy[id] = { relation: 0, status: 'neutral', truceMonths: 0 };
+  }
+  return diplomacy;
+}
+function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty = 'normal' } = {}) {
   const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const validDifficulty = ['easy', 'normal', 'hard'].includes(difficulty) ? difficulty : 'normal';
+  const startingGoldDelta = validDifficulty === 'easy' ? 150 : validDifficulty === 'hard' ? -40 : 0;
   const cities = deepClone(INITIAL_CITIES);
   const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
 
@@ -2799,10 +3260,13 @@ function createNewGameState({ heroName = '艾登', originId = 'serf' } = {}) {
     month: 3,
     day: 1,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
-    gold: origin.stats.gold,
+    difficulty: validDifficulty,
+    gold: Math.max(0, origin.stats.gold + startingGoldDelta),
     renown: origin.stats.renown,
     stage: 1,
     alliedFactionId: null,
+    inventory: [],
+    diplomacy: createInitialDiplomacy(),
     victory: false,
     battlesWon: 0,
     battlesLost: 0,
@@ -2895,6 +3359,9 @@ function runMonthlySettlement(state) {
     city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
     city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
   }
+  if (state.difficulty === 'easy') {
+    taxIncome = Math.floor(taxIncome * 1.25);
+  }
 
   // Upkeep for player troops
   const playerGenerals = state.generals.filter((g) => g.factionId === 'player');
@@ -2910,18 +3377,34 @@ function runMonthlySettlement(state) {
     g.mp = Math.min(g.maxMp, g.mp + Math.ceil(g.maxMp * 0.35));
   }
 
-  // AI Cities replenish garrisons slowly
+  // AI Cities replenish garrisons slowly (+50% faster on hard difficulty)
+  const aiManpowerGain = state.difficulty === 'hard' ? 21 : 14;
+  const aiTroopGain = state.difficulty === 'hard' ? 12 : 8;
   for (const city of state.cities) {
     if (city.factionId !== 'player') {
-      city.manpower = Math.min(600, city.manpower + 14);
+      city.manpower = Math.min(600, city.manpower + aiManpowerGain);
       const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
       for (const d of defenders) {
         d.hp = d.maxHp;
         d.mp = d.maxMp;
         if (d.troops < d.maxTroops && city.manpower > 10) {
-          const add = Math.min(d.maxTroops - d.troops, 8, city.manpower);
+          const add = Math.min(d.maxTroops - d.troops, aiTroopGain, city.manpower);
           d.troops += add;
           city.manpower -= add;
+        }
+      }
+    }
+  }
+
+  // Diplomacy truce countdown
+  if (state.diplomacy) {
+    for (const [factionId, dip] of Object.entries(state.diplomacy)) {
+      if (dip && dip.truceMonths > 0) {
+        dip.truceMonths -= 1;
+        if (dip.truceMonths === 0 && dip.status === 'truce') {
+          dip.status = 'neutral';
+          const factionName = FACTIONS[factionId]?.name || factionId;
+          addLog(state, `【外交】與${factionName}的停戰協議已到期，雙方關係恢復中立。`, false);
         }
       }
     }
@@ -3195,6 +3678,215 @@ function promotePlayerGeneral(state, generalId) {
   return res;
 }
 
+/* ==========================================================================
+   5-Kingdom Diplomacy System
+   ========================================================================== */
+
+function ensureFactionDiplomacy(state, factionId) {
+  if (!state.diplomacy || typeof state.diplomacy !== 'object') {
+    state.diplomacy = createInitialDiplomacy();
+  }
+  if (!state.diplomacy[factionId]) {
+    state.diplomacy[factionId] = { relation: 0, status: 'neutral', truceMonths: 0 };
+  }
+  return state.diplomacy[factionId];
+}
+function getFactionDiplomacy(state, factionId) {
+  if (state?.diplomacy && state.diplomacy[factionId]) {
+    return state.diplomacy[factionId];
+  }
+  return { relation: 0, status: 'neutral', truceMonths: 0 };
+}
+function sendDiplomaticGift(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const cost = 150;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（贈禮需要 ${cost} 金幣）。` };
+  }
+  state.gold -= cost;
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.relation = Math.min(100, entry.relation + 25);
+  let upgradedToAlly = false;
+  if (entry.relation >= 50 && entry.status !== 'ally') {
+    entry.status = 'ally';
+    entry.truceMonths = 0;
+    upgradedToAlly = true;
+  }
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】向${factionName}贈送厚禮（-${cost}金），關係提升至 ${entry.relation}${upgradedToAlly ? '，雙方正式締結同盟！' : '。'}`,
+    upgradedToAlly,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: upgradedToAlly ? `與${factionName}正式締結同盟！` : `${factionName}對我軍好感提升！`,
+  };
+}
+function proposeTruce(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const cost = 220;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（停戰協議需要 ${cost} 金幣）。` };
+  }
+  state.gold -= cost;
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.status = 'truce';
+  entry.truceMonths = 6;
+  entry.relation = Math.min(100, entry.relation + 15);
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】與${factionName}簽署 6 個月停戰協議（-${cost}金），關係提升至 ${entry.relation}。`,
+    true,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: `已與${factionName}簽署 6 個月停戰協議！`,
+  };
+}
+function declareWar(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.status = 'war';
+  entry.truceMonths = 0;
+  entry.relation = Math.max(-100, entry.relation - 45);
+  if (state.alliedFactionId === factionId) {
+    state.alliedFactionId = null;
+  }
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】正式向${factionName}宣戰！雙方關係驟降至 ${entry.relation}。`,
+    true,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: `已向${factionName}正式宣戰！`,
+  };
+}
+
+/* ==========================================================================
+   City Search, Armory & Kingdom Power Rankings
+   ========================================================================== */
+function searchCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能於我方城池進行搜索。' };
+
+  const searchKey = `${state.year}-${state.month}`;
+  if (city.lastSearchKey === searchKey) {
+    return { ok: false, msg: `「${city.name}」本月已搜索完畢，請待下月再探。` };
+  }
+
+  const cost = 40;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（搜索需要 ${cost} 金幣）。` };
+  }
+
+  state.gold -= cost;
+  city.lastSearchKey = searchKey;
+
+  const roll = Math.random();
+  if (roll < 0.25) {
+    // 25%: Rare/Common equipment added to state.inventory
+    const allItems = Object.values(EQUIPMENT_ITEMS);
+    const pool = allItems.filter((item) => item.rarity === 'common' || item.rarity === 'rare');
+    const candidates = pool.length > 0 ? pool : allItems;
+    const lootItem = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!Array.isArray(state.inventory)) state.inventory = [];
+    state.inventory.push(lootItem.id);
+    const msg = `在「${city.name}」古坊尋獲神兵裝備【${lootItem.name}】，已收入行囊！`;
+    addLog(state, `【城池搜索】${msg}`, true);
+    return { ok: true, msg, lootItem };
+  }
+
+  if (roll < 0.55) {
+    // 30%: Hidden treasury +130~240 gold
+    const foundGold = 130 + Math.floor(Math.random() * 111);
+    state.gold += foundGold;
+    const msg = `在「${city.name}」密室發現無主密藏，獲得 +${foundGold} 金幣！`;
+    addLog(state, `【城池搜索】${msg}`, false);
+    return { ok: true, msg };
+  }
+
+  if (roll < 0.8) {
+    // 25%: Wandering recruits +25 city.manpower & +10 renown
+    city.manpower = Math.min(999, (city.manpower || 0) + 25);
+    state.renown = (state.renown || 0) + 10;
+    const msg = `於「${city.name}」郊野招攬流散壯丁，城池預備兵 +25、聲望 +10！`;
+    addLog(state, `【城池搜索】${msg}`, false);
+    return { ok: true, msg };
+  }
+
+  // 20%: Ancient tactics scroll +90 xp to protagonist & +15 renown
+  const hero = state.generals.find((g) => g.isProtagonist);
+  let lvRes = null;
+  if (hero) {
+    lvRes = applyXpAndLevelUp(hero, 90);
+  }
+  state.renown = (state.renown || 0) + 15;
+  const lvNote = lvRes?.leveledUp ? `（升級至 Lv.${lvRes.newLevel}！）` : '';
+  const msg = `在「${city.name}」藏書閣發現古兵法殘卷，主角獲得 +90 經驗${lvNote}、聲望 +15！`;
+  addLog(state, `【城池搜索】${msg}`, Boolean(lvRes?.leveledUp));
+  return { ok: true, msg };
+}
+function buyEquipment(state, itemId) {
+  const item = EQUIPMENT_ITEMS[itemId];
+  if (!item) {
+    return { ok: false, msg: '找不到該項裝備。' };
+  }
+  if (state.gold < item.cost) {
+    return { ok: false, msg: `金幣不足（購買「${item.name}」需要 ${item.cost} 金幣）。` };
+  }
+  state.gold -= item.cost;
+  if (!Array.isArray(state.inventory)) {
+    state.inventory = [];
+  }
+  state.inventory.push(itemId);
+  addLog(state, `【軍械庫】花費 ${item.cost} 金幣購入裝備【${item.name}】，已收入行囊。`, item.rarity === 'legendary');
+  return { ok: true, item, msg: `已購入【${item.name}】並收入行囊！` };
+}
+function getKingdomRankings(state) {
+  const factionIds = ['player', ...AI_KINGDOM_IDS];
+  const allCities = state?.cities || [];
+  const allGenerals = state?.generals || [];
+
+  return factionIds
+    .map((factionId) => {
+      const faction = FACTIONS[factionId] || {};
+      const factionCities = allCities.filter((c) => c.factionId === factionId);
+      const factionGenerals = allGenerals.filter((g) => g.factionId === factionId);
+      const cities = factionCities.length;
+      const generals = factionGenerals.length;
+      const troops = factionGenerals.reduce((sum, g) => sum + (g.troops || 0), 0);
+      const economy = factionCities.reduce((sum, c) => sum + (c.economy || 0), 0);
+      const power = cities * 120 + troops * 2 + economy + generals * 45;
+
+      return {
+        factionId,
+        name: faction.name || factionId,
+        color: faction.color || '#888888',
+        cities,
+        generals,
+        troops,
+        economy,
+        power,
+      };
+    })
+    .sort((a, b) => b.power - a.power);
+}
+
+
+
 
 /* ===== src/engine/battleEngine.js ===== */
 /**
@@ -3214,8 +3906,9 @@ const BIOME_PALETTES = {
   mountain: { sky1: '#4e5563', sky2: '#b3b8c2', hill: '#5e626b', ground1: '#787368', ground2: '#5c574e' },
 };
 class BattleEngine {
-  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', onSkillCast = null, onSfx = null }) {
+  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', isSiege = false, onSkillCast = null, onSfx = null }) {
     this.biome = biome;
+    this.isSiege = Boolean(isSiege);
     this.onSkillCast = onSkillCast;
     this.onSfx = onSfx;
 
@@ -3231,11 +3924,20 @@ class BattleEngine {
     this.playerFormation = initialFormation;
     this.enemyFormation = 'square';
 
+    this.playerMorale = 75;
+    this.enemyMorale = 75;
+
+    this.trebuchet = this.isSiege
+      ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
+      : null;
+
     this.projectiles = [];
     this.particles = [];
     this.floatingTexts = [];
     this.activeCutIn = null; // { name, skillName, side, timer }
     this.screenShake = 0;
+    this.duelUsed = false;
+    this.comboUsed = false;
 
     this.playerSoldiersKilled = 0;
     this.enemySoldiersKilled = 0;
@@ -3371,6 +4073,28 @@ class BattleEngine {
     }
   }
 
+  getMorale() {
+    return {
+      player: Math.round(this.playerMorale),
+      enemy: Math.round(this.enemyMorale),
+    };
+  }
+
+  _adjustMorale(side, delta) {
+    if (side === 'player') {
+      this.playerMorale = Math.max(0, Math.min(100, this.playerMorale + delta));
+    } else if (side === 'enemy') {
+      this.enemyMorale = Math.max(0, Math.min(100, this.enemyMorale + delta));
+    }
+  }
+
+  _getMoraleAttackMult(side) {
+    const morale = side === 'player' ? this.playerMorale : this.enemyMorale;
+    if (morale >= 85) return 1.12;
+    if (morale <= 25) return 0.85;
+    return 1.0;
+  }
+
   castSkill(side, skillId) {
     const caster = this.getLeadGeneral(side);
     const skill = SKILLS[skillId];
@@ -3379,6 +4103,7 @@ class BattleEngine {
 
     caster.mp -= skill.mpCost;
     caster.cooldowns[skillId] = skill.cooldown;
+    this._adjustMorale(side, 10);
     this.activeCutIn = { name: caster.name, skillName: skill.name, side, timer: 1.55 };
     this.screenShake = 0.45;
     if (this.onSkillCast) this.onSkillCast(caster, skill);
@@ -3437,6 +4162,155 @@ class BattleEngine {
     return true;
   }
 
+  canTriggerDuel() {
+    if (this.finished || this.duelUsed) return false;
+    const pGen = this.getLeadGeneral('player');
+    const eGen = this.getLeadGeneral('enemy');
+    return Boolean(pGen && pGen.alive && eGen && eGen.alive);
+  }
+
+  triggerDuel() {
+    if (!this.canTriggerDuel()) return { ok: false };
+    const pGen = this.getLeadGeneral('player');
+    const eGen = this.getLeadGeneral('enemy');
+    if (!pGen || !eGen || !pGen.alive || !eGen.alive) return { ok: false };
+
+    this.duelUsed = true;
+
+    const moraleBonus = (this.playerMorale - 50) * 0.2;
+    const pScore = (pGen.might || 0) + (pGen.level || 1) * 2.5 + moraleBonus + (Math.random() - 0.5) * 10;
+    const eScore = (eGen.might || 0) + (eGen.level || 1) * 2.5 + (Math.random() - 0.5) * 10;
+    const playerWins = pScore >= eScore;
+    const winner = playerWins ? pGen : eGen;
+    const loser = playerWins ? eGen : pGen;
+
+    // Both generals lunge toward center and clash with sparks
+    const midX = Math.max(120, Math.min(BATTLE_WIDTH - 120, (pGen.x + eGen.x) * 0.5));
+    const midY = Math.max(GROUND_TOP + 20, Math.min(GROUND_BOTTOM - 20, (pGen.y + eGen.y) * 0.5));
+    pGen.x = Math.max(25, midX - 24);
+    pGen.y = midY;
+    eGen.x = Math.min(BATTLE_WIDTH - 25, midX + 24);
+    eGen.y = midY;
+    pGen.swingAnim = 0.45;
+    eGen.swingAnim = 0.45;
+
+    const sparkColors = ['#fff2a6', '#ffd24c', '#ff9b30', '#ffffff'];
+    for (let i = 0; i < 28; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 28;
+      this._spawnParticle(
+        midX + Math.cos(ang) * rad,
+        midY - 14 + Math.sin(ang) * rad * 0.6,
+        sparkColors[i % sparkColors.length],
+        3 + Math.random() * 4,
+        0.45 + Math.random() * 0.35
+      );
+    }
+
+    const dmgDealt = Math.floor(loser.maxHp * 0.38);
+    const counterDmg = Math.floor(winner.maxHp * 0.12);
+    this._applyDamage(winner, loser, dmgDealt, true);
+    this._applyDamage(loser, winner, counterDmg, false);
+
+    this._adjustMorale(winner.side, 18);
+    this._adjustMorale(loser.side, -18);
+
+    this.activeCutIn = {
+      name: winner.name,
+      skillName: '武將單挑・一騎討！',
+      side: winner.side,
+      timer: 1.8,
+    };
+    this.screenShake = Math.max(this.screenShake, 0.55);
+    this._spawnFloatingText(midX, midY - 42, '一騎討！', '#ffe27a');
+    if (this.onSfx) this.onSfx('skill');
+
+    return {
+      ok: true,
+      winnerSide: winner.side,
+      winnerName: winner.name,
+      loserName: loser.name,
+      dmgDealt,
+    };
+  }
+
+  canCastComboSkill() {
+    if (this.finished || this.comboUsed) return false;
+    const alivePlayerGens = this.generals.player.filter((g) => g.alive);
+    if (alivePlayerGens.length < 2) return false;
+    const lead = this.getLeadGeneral('player');
+    return Boolean(lead && lead.alive && lead.mp >= 60);
+  }
+
+  castComboSkill() {
+    if (!this.canCastComboSkill()) return false;
+    const alivePlayerGens = this.generals.player.filter((g) => g.alive);
+    const lead = this.getLeadGeneral('player');
+    const partner = alivePlayerGens.find((g) => g !== lead) || alivePlayerGens[1];
+    if (!lead || !lead.alive || lead.mp < 60) return false;
+
+    lead.mp -= 60;
+    this.comboUsed = true;
+
+    const enemies = this.units.filter((u) => u.alive && u.side === 'enemy');
+    const allies = this.units.filter((u) => u.alive && u.side === 'player');
+    const enemyForm = FORMATIONS[this.enemyFormation];
+    const skillResist = enemyForm?.skillResist || 1.0;
+
+    // Battlefield-wide heavy AOE damage to all alive enemies
+    const combinedStat =
+      (lead.might || 0) +
+      (lead.intellect || 0) +
+      (partner ? (partner.might || 0) + (partner.intellect || 0) : 0);
+    const combinedLevel = (lead.level || 1) + (partner ? (partner.level || 1) : 0);
+    const baseDmg = (70 + combinedStat * 0.55 + combinedLevel * 3.5) * skillResist;
+    for (const e of enemies) {
+      const dmg = Math.max(30, Math.floor(baseDmg * (e.isGeneral ? 0.95 : 1.5)));
+      this._applyDamage(lead, e, dmg, true);
+    }
+
+    // Heal all alive player units by 15% maxHp
+    for (const a of allies) {
+      const heal = Math.floor(a.maxHp * 0.15);
+      a.hp = Math.min(a.maxHp, a.hp + heal);
+      if (a.isGeneral) a.buffTimer = Math.max(a.buffTimer, 6);
+    }
+
+    this._adjustMorale('player', 15);
+
+    // Spawn 50 golden shockwave particles across the battlefield
+    const goldColors = ['#fff4b8', '#ffd94a', '#ffb703', '#ffe57f', '#f59e0b'];
+    const centerX = enemies.length > 0
+      ? enemies.reduce((s, e) => s + e.x, 0) / enemies.length
+      : BATTLE_WIDTH * 0.55;
+    const centerY = enemies.length > 0
+      ? enemies.reduce((s, e) => s + e.y, 0) / enemies.length
+      : (GROUND_TOP + GROUND_BOTTOM) * 0.5;
+    for (let i = 0; i < 50; i++) {
+      const ang = (i / 50) * Math.PI * 2 + Math.random() * 0.15;
+      const rad = 25 + Math.random() * 240;
+      this._spawnParticle(
+        Math.max(20, Math.min(BATTLE_WIDTH - 20, centerX + Math.cos(ang) * rad)),
+        Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, centerY + Math.sin(ang) * rad * 0.45)),
+        goldColors[i % goldColors.length],
+        5 + Math.random() * 5,
+        0.9 + Math.random() * 0.35
+      );
+    }
+
+    this.activeCutIn = {
+      name: '雙將合擊',
+      skillName: '鐵血合擊・破軍天翔',
+      side: 'player',
+      timer: 2.0,
+    };
+    this.screenShake = Math.max(this.screenShake, 0.7);
+    this._spawnFloatingText(lead.x, lead.y - 45, '鐵血合擊！', '#ffd94a');
+    if (this.onSfx) this.onSfx('skill');
+
+    return true;
+  }
+
   _applyDamage(attacker, target, rawDmg, isSkill = false) {
     if (!target.alive) return;
     target.hp -= rawDmg;
@@ -3449,9 +4323,15 @@ class BattleEngine {
     if (target.hp <= 0) {
       target.hp = 0;
       target.alive = false;
-      if (!target.isGeneral) {
+      const killerSide = target.side === 'player' ? 'enemy' : 'player';
+      if (target.isGeneral) {
+        this._adjustMorale(killerSide, 15);
+        this._adjustMorale(target.side, -15);
+      } else {
         if (target.side === 'enemy') this.enemySoldiersKilled += target.soldiersPerSprite;
         else this.playerSoldiersKilled += target.soldiersPerSprite;
+        this._adjustMorale(killerSide, 1.5);
+        this._adjustMorale(target.side, -1.5);
       }
       for (let i = 0; i < (target.isGeneral ? 20 : 6); i++) {
         this._spawnParticle(target.x, target.y, target.side === 'player' ? '#d9534f' : '#5bc0de', 3 + Math.random() * 3, 0.55);
@@ -3555,6 +4435,20 @@ class BattleEngine {
       return;
     }
 
+    // Siege trebuchet auto-fire (~every 6.5s while player has alive units and enemies remain)
+    if (this.isSiege && this.trebuchet) {
+      if (this.trebuchet.armAnim > 0) {
+        this.trebuchet.armAnim = Math.max(0, this.trebuchet.armAnim - dt);
+      }
+      if (playerAlive.length > 0 && enemyAlive.length > 0) {
+        this.trebuchet.cooldown -= dt;
+        if (this.trebuchet.cooldown <= 0) {
+          this.trebuchet.cooldown = this.trebuchet.interval;
+          this._fireTrebuchet(playerAlive, enemyAlive);
+        }
+      }
+    }
+
     // Update all units
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -3609,7 +4503,8 @@ class BattleEngine {
           u.swingAnim = 0.22;
           const counter = getCounterMultiplier(u.category, nearest.category);
           const defForm = FORMATIONS[nearest.side === 'player' ? this.playerFormation : this.enemyFormation];
-          const atkMult = u.category === 'ranged' ? form.rangeMult : form.atkMult;
+          const moraleMult = this._getMoraleAttackMult(u.side);
+          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult;
           const defBonus = (nearest.buffTimer > 0 ? 1.3 : 1.0) * defForm.defMult;
           const raw = Math.max(4, (u.atk * atkMult * counter) - nearest.def * 0.35 * defBonus);
           const dmg = raw * (0.9 + Math.random() * 0.2);
@@ -3658,14 +4553,48 @@ class BattleEngine {
       const p = this.projectiles[i];
       p.t += dt / p.duration;
       if (p.t >= 1) {
-        if (p.target && p.target.alive) {
+        if (p.isBoulder) {
+          const radius = p.splashRadius || 85;
+          for (const e of this.units) {
+            if (!e.alive || e.side !== 'enemy') continue;
+            const d = Math.hypot(e.x - p.tx, (e.y - p.ty) * 1.25);
+            if (d <= radius) {
+              const falloff = Math.max(0.55, 1 - d / (radius * 1.45));
+              const splashDmg = Math.max(12, Math.round(p.dmg * falloff * (e.isGeneral ? 0.75 : 1.15)));
+              this._applyDamage(p.attacker, e, splashDmg, true);
+            }
+          }
+          const flameColors = ['#ff3b00', '#ff6a1a', '#ff9d2e', '#ffd44d', '#4a3d36'];
+          for (let k = 0; k < 28; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = Math.random() * (radius * 0.65);
+            this._spawnParticle(
+              p.tx + Math.cos(ang) * rad,
+              p.ty + Math.sin(ang) * rad * 0.55,
+              flameColors[k % flameColors.length],
+              3.5 + Math.random() * 5.5,
+              0.55 + Math.random() * 0.45
+            );
+          }
+          this.screenShake = Math.max(this.screenShake, 0.3);
+          this._spawnFloatingText(p.tx, p.ty - 26, '投石轟擊!', '#ff9642');
+        } else if (p.target && p.target.alive) {
           this._applyDamage(p.attacker, p.target, p.dmg, false);
         }
         this.projectiles.splice(i, 1);
       } else {
-        const arc = Math.sin(p.t * Math.PI) * 52;
+        const arc = Math.sin(p.t * Math.PI) * (p.isBoulder ? (p.arcHeight || 168) : 52);
         p.x = p.sx + (p.tx - p.sx) * p.t;
         p.y = p.sy + (p.ty - p.sy) * p.t - arc;
+        if (p.isBoulder && Math.random() < dt * 32) {
+          this._spawnParticle(
+            p.x + (Math.random() - 0.5) * 6,
+            p.y + (Math.random() - 0.5) * 6,
+            Math.random() < 0.5 ? '#ff6a1a' : '#ffd147',
+            2.5 + Math.random() * 2.8,
+            0.32 + Math.random() * 0.16
+          );
+        }
       }
     }
 
@@ -3690,6 +4619,40 @@ class BattleEngine {
       ft.life -= dt;
       ft.y -= 32 * dt;
       if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+    }
+  }
+
+  _fireTrebuchet(playerAlive, enemyAlive) {
+    if (!this.trebuchet || enemyAlive.length === 0) return;
+    const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
+    const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
+    const tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
+    const ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    const sx = this.trebuchet.x + 8;
+    const sy = this.trebuchet.y - 36;
+    const dist = Math.hypot(tx - sx, ty - sy);
+
+    this.trebuchet.armAnim = 0.65;
+    this.projectiles.push({
+      x: sx,
+      y: sy,
+      sx,
+      sy,
+      tx,
+      ty,
+      t: 0,
+      duration: Math.max(0.95, dist / 500),
+      isBoulder: true,
+      arcHeight: 168,
+      splashRadius: 85,
+      dmg: 58,
+      attacker: this.getLeadGeneral('player') || playerAlive[0] || null,
+      target: null,
+      color: '#ff6e1a',
+    });
+
+    for (let i = 0; i < 6; i++) {
+      this._spawnParticle(sx, sy, i % 2 === 0 ? '#ff9632' : '#d4c3a3', 3 + Math.random() * 2.5, 0.45);
     }
   }
 
@@ -3768,21 +4731,49 @@ class BattleEngine {
     ctx.lineTo(BATTLE_WIDTH, GROUND_TOP);
     ctx.stroke();
 
+    // Medieval siege trebuchet behind the attacking player army
+    if (this.isSiege && this.trebuchet) {
+      this._drawTrebuchet(ctx);
+    }
+
     // Sort units by Y for pseudo-3D depth
     const sorted = this.units.filter((u) => u.alive).sort((a, b) => a.y - b.y);
     for (const u of sorted) {
       this._drawUnit(ctx, u);
     }
 
-    // Projectiles (arrows/bolts)
+    // Projectiles (flaming boulders & arrows/bolts)
     for (const p of this.projectiles) {
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      const angle = Math.atan2(p.ty - p.sy, p.tx - p.sx);
-      ctx.moveTo(p.x - Math.cos(angle) * 9, p.y - Math.sin(angle) * 9);
-      ctx.lineTo(p.x + Math.cos(angle) * 9, p.y + Math.sin(angle) * 9);
-      ctx.stroke();
+      if (p.isBoulder) {
+        // Outer fiery glow
+        ctx.fillStyle = 'rgba(255, 110, 26, 0.42)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright inner flame halo
+        ctx.fillStyle = 'rgba(255, 206, 74, 0.72)';
+        ctx.beginPath();
+        ctx.arc(p.x - 2, p.y - 1, 9, 0, Math.PI * 2);
+        ctx.fill();
+        // Charred stone boulder core
+        ctx.fillStyle = '#3b332e';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing ember highlight
+        ctx.fillStyle = '#ff8c2b';
+        ctx.beginPath();
+        ctx.arc(p.x + 1.5, p.y - 1.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        const angle = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+        ctx.moveTo(p.x - Math.cos(angle) * 9, p.y - Math.sin(angle) * 9);
+        ctx.lineTo(p.x + Math.cos(angle) * 9, p.y + Math.sin(angle) * 9);
+        ctx.stroke();
+      }
     }
 
     // Particles (including soft cavalry dust puffs)
@@ -3807,6 +4798,186 @@ class BattleEngine {
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Unshaken top-center morale tug-of-war HUD indicator
+    this._drawMoraleBar(ctx);
+  }
+
+  _drawTrebuchet(ctx) {
+    const { x, y, armAnim, cooldown } = this.trebuchet;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 30, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy wooden base sled/frame
+    ctx.fillStyle = '#5a3a1e';
+    ctx.fillRect(x - 26, y - 3, 52, 7);
+    ctx.strokeStyle = '#36210f';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 26, y - 3, 52, 7);
+
+    // Wooden wheels
+    for (const wx of [x - 18, x + 18]) {
+      ctx.fillStyle = '#4a2e16';
+      ctx.beginPath();
+      ctx.arc(wx, y + 3, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8b939c';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // A-frame wooden trestle & diagonal support struts
+    ctx.strokeStyle = '#6d4726';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 2);
+    ctx.lineTo(x, y - 34);
+    ctx.lineTo(x + 18, y - 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4d3119';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 14);
+    ctx.lineTo(x + 12, y - 14);
+    ctx.stroke();
+
+    // Throwing arm pivot at (x, y - 32)
+    const pivotX = x;
+    const pivotY = y - 32;
+    // Animate arm whipping forward when firing, otherwise cocked back
+    const fireProgress = armAnim > 0 ? Math.sin((armAnim / 0.65) * Math.PI) : 0;
+    const armAngle = -0.58 + fireProgress * 1.45;
+    const shortEndX = pivotX + Math.cos(armAngle) * 14;
+    const shortEndY = pivotY + Math.sin(armAngle) * 14;
+    const longEndX = pivotX - Math.cos(armAngle) * 32;
+    const longEndY = pivotY - Math.sin(armAngle) * 32;
+
+    // Long timber throwing beam
+    ctx.strokeStyle = '#84572f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(longEndX, longEndY);
+    ctx.lineTo(shortEndX, shortEndY);
+    ctx.stroke();
+
+    // Iron pivot axle
+    ctx.fillStyle = '#aeb6bf';
+    ctx.beginPath();
+    ctx.arc(pivotX, pivotY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hanging counterweight box at short end
+    ctx.strokeStyle = '#3d2817';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(shortEndX, shortEndY);
+    ctx.lineTo(shortEndX, shortEndY + 8);
+    ctx.stroke();
+    ctx.fillStyle = '#4e331c';
+    ctx.fillRect(shortEndX - 6, shortEndY + 8, 12, 11);
+    ctx.strokeStyle = '#8a94a0';
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(shortEndX - 6, shortEndY + 8, 12, 11);
+
+    // Rope sling & glowing loaded boulder when nearing launch
+    ctx.strokeStyle = '#c8b898';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(longEndX, longEndY);
+    ctx.lineTo(longEndX - 5, longEndY + 9);
+    ctx.stroke();
+
+    if (armAnim <= 0 && cooldown < 2.0) {
+      ctx.fillStyle = 'rgba(255, 110, 26, 0.55)';
+      ctx.beginPath();
+      ctx.arc(longEndX - 5, longEndY + 10, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3d332d';
+      ctx.beginPath();
+      ctx.arc(longEndX - 5, longEndY + 10, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawMoraleBar(ctx) {
+    const pMorale = Math.round(this.playerMorale);
+    const eMorale = Math.round(this.enemyMorale);
+    const total = Math.max(1, pMorale + eMorale);
+    const playerRatio = pMorale + eMorale === 0 ? 0.5 : pMorale / total;
+
+    const panelW = 304;
+    const panelH = 34;
+    const panelX = (BATTLE_WIDTH - panelW) / 2;
+    const panelY = 10;
+
+    ctx.save();
+
+    // Compact dark medieval banner backing
+    ctx.fillStyle = 'rgba(18, 13, 10, 0.78)';
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+    ctx.strokeStyle = 'rgba(204, 166, 94, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+    // Labels row
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textBaseline = 'middle';
+
+    const pState = pMorale >= 85 ? ' ▲' : pMorale <= 25 ? ' ▼' : '';
+    const eState = eMorale >= 85 ? '▲ ' : eMorale <= 25 ? '▼ ' : '';
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pMorale >= 85 ? '#ffd978' : pMorale <= 25 ? '#c77a7a' : '#f2c9a0';
+    ctx.fillText(`我軍士氣 ${pMorale}${pState}`, panelX + 10, panelY + 11);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#c9b38c';
+    ctx.font = 'bold 10px "PingFang TC", Georgia, serif';
+    ctx.fillText('士氣', BATTLE_WIDTH / 2, panelY + 11);
+
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = eMorale >= 85 ? '#9ce0ff' : eMorale <= 25 ? '#8899ad' : '#b2d4f5';
+    ctx.fillText(`${eState}${eMorale} 敵軍士氣`, panelX + panelW - 10, panelY + 11);
+
+    // Tug-of-war bar
+    const barX = panelX + 10;
+    const barY = panelY + 21;
+    const barW = panelW - 20;
+    const barH = 7;
+    const splitX = barX + barW * playerRatio;
+
+    ctx.fillStyle = '#120e0b';
+    ctx.fillRect(barX, barY, barW, barH);
+
+    const pGrad = ctx.createLinearGradient(barX, barY, splitX, barY);
+    pGrad.addColorStop(0, '#8c1d1d');
+    pGrad.addColorStop(1, pMorale >= 85 ? '#f59f3d' : '#de4848');
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(barX, barY, Math.max(0, splitX - barX), barH);
+
+    const eGrad = ctx.createLinearGradient(splitX, barY, barX + barW, barY);
+    eGrad.addColorStop(0, eMorale >= 85 ? '#5cb8ff' : '#3a7fd5');
+    eGrad.addColorStop(1, '#1d4378');
+    ctx.fillStyle = eGrad;
+    ctx.fillRect(splitX, barY, Math.max(0, barX + barW - splitX), barH);
+
+    // Gold tug-of-war diamond marker at the split point
+    ctx.fillStyle = '#f5d27a';
+    ctx.beginPath();
+    ctx.moveTo(splitX, barY - 2);
+    ctx.lineTo(splitX + 3.5, barY + barH / 2);
+    ctx.lineTo(splitX, barY + barH + 2);
+    ctx.lineTo(splitX - 3.5, barY + barH / 2);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.restore();
   }
@@ -4525,10 +5696,11 @@ function renderCityModal(state, cityId) {
 
           ${isOwned ? `
             <div class="parchment-card">
-              <h4>內政建設指令（每次消耗 100 金幣）</h4>
+              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣）</h4>
               <div class="control-btn-row" style="margin-top:4px;">
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
+                <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -4589,6 +5761,7 @@ function renderGeneralsModal(state, activeTab = 'roster') {
             <button class="btn btn-sm ${activeTab === 'roster' ? 'btn-active' : ''}" data-gen-tab="roster">我方武將 (${playerGens.length})</button>
             <button class="btn btn-sm ${activeTab === 'tavern' ? 'btn-active' : ''}" data-gen-tab="tavern">酒館招賢 (${state.tavernPool.length})</button>
             <button class="btn btn-sm ${activeTab === 'formation' ? 'btn-active' : ''}" data-gen-tab="formation">預設戰場陣型・爵位圖鑑</button>
+            <button class="btn btn-sm ${activeTab === 'equipment' ? 'btn-active' : ''}" data-gen-tab="equipment">🛡 神兵裝備庫 (${(state.inventory || []).length})</button>
           </div>
 
           ${activeTab === 'roster' ? `
@@ -4603,6 +5776,17 @@ function renderGeneralsModal(state, activeTab = 'roster') {
                 const tDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
                 const inArmy = activeIds.includes(g.id);
                 const xpNeed = xpToNextLevel(g.level);
+                const eq = g.equipment || {};
+                const eqBonus = getEquipmentBonuses(g);
+                const eqWeapon = eq.weapon ? EQUIPMENT_ITEMS[eq.weapon]?.name || eq.weapon : '無';
+                const eqArmor = eq.armor ? EQUIPMENT_ITEMS[eq.armor]?.name || eq.armor : '無';
+                const eqMount = eq.mount ? EQUIPMENT_ITEMS[eq.mount]?.name || eq.mount : '無';
+                const bonusParts = [];
+                if (eqBonus.might) bonusParts.push(`武+${eqBonus.might}`);
+                if (eqBonus.intellect) bonusParts.push(`智+${eqBonus.intellect}`);
+                if (eqBonus.leadership) bonusParts.push(`統+${eqBonus.leadership}`);
+                if (eqBonus.hpBonus) bonusParts.push(`體+${eqBonus.hpBonus}`);
+                if (eqBonus.troopBonus) bonusParts.push(`兵+${eqBonus.troopBonus}`);
                 return `
                   <div class="parchment-card">
                     <div style="display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;">
@@ -4636,6 +5820,13 @@ function renderGeneralsModal(state, activeTab = 'roster') {
                           <span>體力 <strong>${g.hp}/${g.maxHp}</strong></span>
                           <span>經驗 <strong>${g.xp}/${xpNeed}</strong></span>
                           <span>已學武將技：<strong>${(g.skills || []).map((s) => SKILLS[s]?.name).join('、')}</strong></span>
+                        </div>
+
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:5px 8px;background:rgba(184,137,51,0.1);border-radius:4px;font-size:12px;color:var(--ink-primary);">
+                          <span>⚔ 武器：<strong>${eqWeapon}</strong></span>
+                          <span>🛡 防具：<strong>${eqArmor}</strong></span>
+                          <span>🐴 戰馬：<strong>${eqMount}</strong></span>
+                          ${bonusParts.length ? `<span class="tag tag-emerald">${bonusParts.join(' · ')}</span>` : ''}
                         </div>
 
                         ${nextInfo ? `
@@ -4775,6 +5966,168 @@ function renderGeneralsModal(state, activeTab = 'roster') {
               </div>
             </div>
           ` : ''}
+
+          ${activeTab === 'equipment' ? (() => {
+            const inventory = state.inventory || [];
+            const slotLabels = { weapon: '武器', armor: '防具', mount: '戰馬' };
+            const rarityMeta = {
+              common: { label: '普通', tagClass: 'tag' },
+              rare: { label: '精良', tagClass: 'tag tag-emerald' },
+              legendary: { label: '傳說', tagClass: 'tag tag-crimson' },
+            };
+            const formatBonuses = (item) => {
+              const parts = [];
+              if (item.might) parts.push(`武力 +${item.might}`);
+              if (item.intellect) parts.push(`智力 +${item.intellect}`);
+              if (item.leadership) parts.push(`統御 +${item.leadership}`);
+              if (item.hpBonus) parts.push(`體力 +${item.hpBonus}`);
+              if (item.troopBonus) parts.push(`帶兵 +${item.troopBonus}`);
+              return parts.join(' ｜ ');
+            };
+            return `
+              <p style="font-size:12px;color:var(--ink-secondary);">
+                在戰場擊破盜匪與敵國名將所繳獲的神兵利器（目前行囊：<strong>${inventory.length}</strong> 件）。為武將裝備後立即生效，舊裝備將自動退回裝備庫。
+              </p>
+              ${inventory.length === 0 ? '<div class="parchment-card"><p>目前神兵裝備庫尚無閒置裝備，快率軍剿匪、攻城或至下方軍械商鋪採購吧！</p></div>' : `
+                <div class="grid-2">
+                  ${inventory.map((itemId) => {
+                    const item = EQUIPMENT_ITEMS[itemId];
+                    if (!item) return '';
+                    const rInfo = rarityMeta[item.rarity] || rarityMeta.common;
+                    const borderStyle = item.rarity === 'legendary'
+                      ? 'border:2px solid var(--gold-dark);background:rgba(214,165,64,0.12);'
+                      : '';
+                    return `
+                      <div class="parchment-card" style="${borderStyle}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                          <h4 style="margin:0;">${item.name}</h4>
+                          <div style="display:flex;gap:4px;">
+                            <span class="tag">${slotLabels[item.slot] || item.slot}</span>
+                            <span class="${rInfo.tagClass}">${rInfo.label}</span>
+                          </div>
+                        </div>
+                        <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${item.desc}</p>
+                        <p style="font-size:12px;font-weight:700;color:var(--crimson);margin-top:4px;">${formatBonuses(item)}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                          ${playerGens.map((g) => `
+                            <button class="btn btn-sm btn-gold" data-equip-item="${g.id}:${item.id}">
+                              裝備給 ${g.name}
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+
+              <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(90,65,40,0.28);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 style="margin:0;">🏪 軍械商鋪 (City Armory)</h4>
+                  <span style="font-size:12px;color:var(--ink-secondary);">目前金幣：<strong style="color:var(--gold-dark);">${state.gold}</strong> 金</span>
+                </div>
+                <div class="grid-2">
+                  ${Object.values(EQUIPMENT_ITEMS)
+                    .filter((item) => item.rarity === 'common' || item.rarity === 'rare')
+                    .map((item) => {
+                      const rInfo = rarityMeta[item.rarity] || rarityMeta.common;
+                      return `
+                        <div class="parchment-card">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <h4 style="margin:0;">${item.name}</h4>
+                            <div style="display:flex;gap:4px;">
+                              <span class="tag">${slotLabels[item.slot] || item.slot}</span>
+                              <span class="${rInfo.tagClass}">${rInfo.label}</span>
+                            </div>
+                          </div>
+                          <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${item.desc}</p>
+                          <p style="font-size:12px;font-weight:700;color:var(--crimson);margin-top:4px;">${formatBonuses(item)}</p>
+                          <div style="margin-top:8px;">
+                            <button class="btn btn-sm btn-gold" ${state.gold < item.cost ? 'disabled' : ''} data-buy-item="${item.id}">
+                              💰 購買 (${item.cost}金)
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                </div>
+              </div>
+            `;
+          })() : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderDiplomacyModal(state) {
+  const kingdomIds = ['iron_lion', 'frostwolf', 'sunspire', 'emerald_vale', 'silver_eagle'];
+  const statusDisplay = (dip) => {
+    if (dip.status === 'ally') return { text: '同盟', cls: 'tag tag-emerald' };
+    if (dip.status === 'truce') {
+      const m = dip.truceMonths || 0;
+      return { text: m > 0 ? `停戰（剩餘 ${m} 月）` : '停戰', cls: 'tag' };
+    }
+    if (dip.status === 'war') return { text: '交戰', cls: 'tag tag-crimson' };
+    return { text: '中立', cls: 'tag' };
+  };
+
+  return `
+    <div class="modal-backdrop" id="diplomacy-modal">
+      <div class="modal-box parchment-panel" style="max-width:780px;">
+        <div class="modal-header">
+          <h3>🤝 五大王國外交廳</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:12px;color:var(--ink-secondary);">
+            縱橫捭闔、遠交近攻。透過贈禮提升關係（達 +50 自動締結同盟）、簽署 6 個月停戰協議以穩固後方，或正式宣戰奪取天下（目前金幣：<strong>${state.gold}</strong>）。
+          </p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${kingdomIds.map((fid) => {
+              const fac = FACTIONS[fid];
+              if (!fac) return '';
+              const dip = getFactionDiplomacy(state, fid);
+              const st = statusDisplay(dip);
+              const cityCount = state.cities.filter((c) => c.factionId === fid).length;
+              const relColor = dip.relation >= 30 ? 'var(--emerald)' : dip.relation <= -30 ? 'var(--crimson)' : 'var(--ink-primary)';
+              return `
+                <div class="parchment-card">
+                  <div style="display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;">
+                    <div class="portrait-frame" style="padding:3px;">
+                      ${renderPortraitSVG(fac.portrait, 4)}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <div>
+                          <strong style="font-size:15px;">${fac.bannerSymbol || ''} ${fac.name}</strong>
+                          <span class="${st.cls}">${st.text}</span>
+                          <span class="tag">領地 ${cityCount} 城</span>
+                        </div>
+                        <span style="font-size:13px;font-weight:700;color:${relColor};">
+                          外交關係：${dip.relation > 0 ? `+${dip.relation}` : dip.relation} / 100
+                        </span>
+                      </div>
+                      <p style="font-size:12px;color:var(--ink-secondary);margin:0;">${fac.desc}</p>
+                      <div class="control-btn-row" style="margin-top:4px;">
+                        <button class="btn btn-sm btn-gold" ${state.gold < 150 ? 'disabled' : ''} data-diplo-gift="${fid}">
+                          🎁 贈送厚禮 (+25關係 · 150金)
+                        </button>
+                        <button class="btn btn-sm btn-emerald" ${state.gold < 220 ? 'disabled' : ''} data-diplo-truce="${fid}">
+                          🕊 簽署停戰 (6個月 · 220金)
+                        </button>
+                        <button class="btn btn-sm btn-primary" ${dip.status === 'war' ? 'disabled' : ''} data-diplo-war="${fid}">
+                          ⚔ 正式宣戰
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="1">返回大地圖</button>
         </div>
       </div>
     </div>
@@ -4811,6 +6164,14 @@ function renderSaveModal() {
   `;
 }
 function renderPostBattleModal(report) {
+  const lootBonuses = [];
+  if (report.lootItem) {
+    if (report.lootItem.might) lootBonuses.push(`武力 +${report.lootItem.might}`);
+    if (report.lootItem.intellect) lootBonuses.push(`智力 +${report.lootItem.intellect}`);
+    if (report.lootItem.leadership) lootBonuses.push(`統御 +${report.lootItem.leadership}`);
+    if (report.lootItem.hpBonus) lootBonuses.push(`體力 +${report.lootItem.hpBonus}`);
+    if (report.lootItem.troopBonus) lootBonuses.push(`帶兵 +${report.lootItem.troopBonus}`);
+  }
   return `
     <div class="modal-backdrop" id="post-battle-modal">
       <div class="modal-box parchment-panel" style="max-width:660px;">
@@ -4833,6 +6194,14 @@ function renderPostBattleModal(report) {
               <strong style="font-size:18px;color:var(--emerald);">+${report.renownGained}</strong>
             </div>
           </div>
+
+          ${report.lootItem ? `
+            <div class="parchment-card" style="border:2px solid var(--gold-dark);background:rgba(214,165,64,0.18);">
+              <h4 style="color:var(--gold-dark);">🎁 戰利品掉落：${report.lootItem.name}</h4>
+              <p style="font-size:12px;color:var(--ink-primary);font-weight:700;">${lootBonuses.join(' ｜ ')}</p>
+              <p style="font-size:12px;color:var(--ink-secondary);">${report.lootItem.desc}（已自動收入「軍團名冊 → 神兵裝備庫」）</p>
+            </div>
+          ` : ''}
 
           <div class="parchment-card">
             <h4>武將經驗與升級增兵</h4>
@@ -4871,6 +6240,85 @@ function renderPostBattleModal(report) {
     </div>
   `;
 }
+function renderChronicleModal(state) {
+  const rankings = getKingdomRankings(state);
+  const unlockedSet = new Set(Array.isArray(state?.unlockedAchievements) ? state.unlockedAchievements : []);
+  const unlockedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+
+  return `
+    <div class="modal-backdrop" id="chronicle-modal">
+      <div class="modal-box parchment-panel" style="max-width:860px;">
+        <div class="modal-header">
+          <h3>🏆 瓦羅利亞霸業編年史</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <div class="parchment-card">
+            <h4 style="margin-bottom:8px;">👑 瓦羅利亞天下大勢排行榜</h4>
+            <div class="rank-table-wrap">
+              <table class="medieval-table">
+                <thead>
+                  <tr>
+                    <th>排名</th>
+                    <th>勢力</th>
+                    <th>城池</th>
+                    <th>武將</th>
+                    <th>總兵力</th>
+                    <th>國力總評</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rankings.map((r, idx) => `
+                    <tr class="${r.factionId === 'player' ? 'rank-row-current' : ''}">
+                      <td><strong>#${idx + 1}</strong></td>
+                      <td>
+                        <span class="legend-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.color};margin-right:6px;vertical-align:middle;"></span>
+                        <strong>${r.name}</strong>
+                        ${r.factionId === 'player' ? '<span class="wax-seal-pill">我方</span>' : ''}
+                      </td>
+                      <td>${r.cities} 城</td>
+                      <td>${r.generals} 將</td>
+                      <td>${r.troops} 兵</td>
+                      <td><strong style="color:var(--crimson);">${r.power}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <h4 style="margin-bottom:8px;">🏅 中世紀霸業成就 (${unlockedCount}/${ACHIEVEMENTS.length})</h4>
+            <div class="grid-2">
+              ${ACHIEVEMENTS.map((a) => {
+                const isUnlocked = unlockedSet.has(a.id);
+                const cardStyle = isUnlocked
+                  ? 'border:2px solid var(--gold-dark);background:rgba(214,165,64,0.14);'
+                  : 'opacity:0.82;';
+                return `
+                  <div class="parchment-card" style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <h4 style="margin:0;">${a.icon} ${a.name}</h4>
+                      <span class="tag ${isUnlocked ? 'tag-emerald' : ''}">${isUnlocked ? '✓ 已達成' : '未解鎖'}</span>
+                    </div>
+                    <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${a.desc}</p>
+                    <p style="font-size:12px;font-weight:700;color:var(--gold-dark);margin-top:4px;">
+                      獎勵：+${a.rewardGold}金 / +${a.rewardRenown}名望
+                    </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="1">返回大地圖</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 
 
 /* ===== src/ui/app.js ===== */
@@ -4887,9 +6335,10 @@ class MedievalHeroesApp {
     // Title creation draft
     this.draftName = '艾登';
     this.draftOrigin = 'serf';
+    this.draftDifficulty = 'normal';
 
     // Overworld modal & interaction state
-    this.activeModal = null; // { type: 'city'|'generals'|'save', cityId?, tab? }
+    this.activeModal = null; // { type: 'city'|'generals'|'save'|'diplomacy', cityId?, tab? }
     this.hoveredTarget = null;
     this.toastMsg = null;
     this.toastTimer = 0;
@@ -4916,6 +6365,19 @@ class MedievalHeroesApp {
     this.toastTimer = 3.2;
     const bar = this.root.querySelector('#status-toast');
     if (bar) bar.textContent = msg;
+  }
+
+  _checkAchievements() {
+    if (!this.state) return [];
+    const unlocked = checkAndUnlockAchievements(this.state);
+    for (const a of unlocked) {
+      addLog(this.state, `【成就解鎖】${a.icon} ${a.name}（+${a.rewardGold}金 / +${a.rewardRenown}名望）`, true);
+      this._showToast(`🏆 成就解鎖：${a.name} (+${a.rewardGold}金/+${a.rewardRenown}名望)`);
+    }
+    if (unlocked.length > 0) {
+      audioEngine.playLevelUp();
+    }
+    return unlocked;
   }
 
   _startLoop() {
@@ -4959,6 +6421,7 @@ class MedievalHeroesApp {
         const res = tickOverworldDay(this.state);
 
         if (this.state.victory) {
+          this._checkAchievements();
           audioEngine.playVictory();
           this.screen = 'victory';
           this.render();
@@ -4979,6 +6442,7 @@ class MedievalHeroesApp {
           return;
         }
         if (this.state.month !== prevMonth) {
+          this._checkAchievements();
           saveGame('autosave', this.state);
         }
         // Lightweight HUD update without destroying canvas
@@ -5016,7 +6480,12 @@ class MedievalHeroesApp {
   }
 
   _enterBattle(battleCtx) {
-    audioEngine.playHorn();
+    const isSiege = battleCtx.kind === 'siege';
+    if (isSiege) {
+      audioEngine.playWarDrum();
+    } else {
+      audioEngine.playHorn();
+    }
     this.battleContext = battleCtx;
     this.postBattleReport = null;
     const playerGens = getPlayerArmyGenerals(this.state);
@@ -5025,6 +6494,7 @@ class MedievalHeroesApp {
       enemyGenerals: battleCtx.enemyGenerals,
       biome: battleCtx.biome || 'plains',
       initialFormation: this.state.playerArmy.formation || 'square',
+      isSiege,
       onSfx: (type) => {
         if (type === 'sword') audioEngine.playSword();
         else if (type === 'arrow') audioEngine.playArrow();
@@ -5094,6 +6564,11 @@ class MedievalHeroesApp {
       });
     }
 
+    const duelBtn = this.root.querySelector('#btn-battle-duel');
+    if (duelBtn) duelBtn.disabled = !eng.canTriggerDuel();
+    const comboBtn = this.root.querySelector('#btn-battle-combo');
+    if (comboBtn) comboBtn.disabled = !eng.canCastComboSkill();
+
     if (eLead) {
       const ehpBar = this.root.querySelector('#hud-e-hp');
       if (ehpBar) ehpBar.style.width = `${Math.max(0, (eLead.hp / eLead.maxHp) * 100)}%`;
@@ -5132,11 +6607,13 @@ class MedievalHeroesApp {
     }
 
     const won = summary.winner === 'player';
+    const maxEnemyLv = Math.max(...ctx.enemyGenerals.map((e) => e.level || 1));
     let goldGained = 0;
     let renownGained = 0;
     let headline = '';
     let capturedGeneral = null;
     let persuadeChance = 0;
+    let lootItem = null;
 
     if (won) {
       audioEngine.playVictory();
@@ -5145,6 +6622,13 @@ class MedievalHeroesApp {
       renownGained = ctx.rewardRenown;
       state.gold += goldGained;
       state.renown += renownGained;
+
+      lootItem = rollLootDrop(maxEnemyLv, !!ctx.enemyGenerals[0]?.isMonarch);
+      if (lootItem) {
+        if (!Array.isArray(state.inventory)) state.inventory = [];
+        state.inventory.push(lootItem.id);
+        addLog(state, `【戰利品掉落】繳獲神兵裝備【${lootItem.name}】，已收入神兵裝備庫！`, true);
+      }
 
       if (ctx.kind === 'bandit') {
         state.bandits = state.bandits.filter((b) => b.id !== ctx.banditId);
@@ -5188,7 +6672,6 @@ class MedievalHeroesApp {
     }
 
     // Apply Sango Heroes XP & Level-Up to all participating player generals
-    const maxEnemyLv = Math.max(...ctx.enemyGenerals.map((e) => e.level || 1));
     const xpLogs = [];
     for (const g of playerGens) {
       const xp = calcBattleXp({
@@ -5216,12 +6699,14 @@ class MedievalHeroesApp {
       goldGained,
       renownGained,
       xpLogs,
+      lootItem,
       capturedGeneral,
       persuadeChance,
       captureResolved: !capturedGeneral,
       captureResultMsg: '',
     };
 
+    this._checkAchievements();
     saveGame('autosave', state);
     this.render();
   }
@@ -5241,12 +6726,26 @@ class MedievalHeroesApp {
         return;
       }
 
+      // Difficulty selection on Title Screen
+      if (target.hasAttribute('data-difficulty')) {
+        audioEngine.playClick();
+        this.draftDifficulty = target.getAttribute('data-difficulty');
+        const nameInput = this.root.querySelector('#hero-name-input');
+        if (nameInput) this.draftName = nameInput.value;
+        this.render();
+        return;
+      }
+
       // Start new game
       if (target.id === 'btn-start-game') {
         audioEngine.playHorn();
         const nameInput = this.root.querySelector('#hero-name-input');
         this.draftName = nameInput ? nameInput.value.trim() || '艾登' : this.draftName;
-        this.state = createNewGameState({ heroName: this.draftName, originId: this.draftOrigin });
+        this.state = createNewGameState({
+          heroName: this.draftName,
+          originId: this.draftOrigin,
+          difficulty: this.draftDifficulty,
+        });
         saveGame('autosave', this.state);
         this.screen = 'overworld';
         this.activeModal = null;
@@ -5308,6 +6807,18 @@ class MedievalHeroesApp {
         this.render();
         return;
       }
+      if (target.id === 'btn-open-diplomacy') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'diplomacy' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-open-chronicle') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'chronicle' };
+        this.render();
+        return;
+      }
       if (target.id === 'btn-open-save') {
         audioEngine.playClick();
         this.activeModal = { type: 'save' };
@@ -5320,11 +6831,92 @@ class MedievalHeroesApp {
         return;
       }
 
+      // Diplomacy actions
+      if (target.hasAttribute('data-diplo-gift')) {
+        const fid = target.getAttribute('data-diplo-gift');
+        const res = sendDiplomaticGift(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-diplo-truce')) {
+        const fid = target.getAttribute('data-diplo-truce');
+        const res = proposeTruce(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playHorn();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-diplo-war')) {
+        const fid = target.getAttribute('data-diplo-war');
+        const res = declareWar(this.state, fid);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playWarDrum();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
       // Generals modal tabs
       if (target.hasAttribute('data-gen-tab')) {
         audioEngine.playClick();
         this.activeModal = { type: 'generals', tab: target.getAttribute('data-gen-tab') };
         this.render();
+        return;
+      }
+
+      // Buy item from City Armory
+      if (target.hasAttribute('data-buy-item')) {
+        const itemId = target.getAttribute('data-buy-item');
+        const res = buyEquipment(this.state, itemId);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
+      // Equip item from armory
+      if (target.hasAttribute('data-equip-item')) {
+        const [gid, itemId] = target.getAttribute('data-equip-item').split(':');
+        const gen = this.state.generals.find((g) => g.id === gid && g.factionId === 'player');
+        if (!Array.isArray(this.state.inventory)) this.state.inventory = [];
+        const invIdx = this.state.inventory.indexOf(itemId);
+        if (gen && invIdx !== -1 && EQUIPMENT_ITEMS[itemId]) {
+          const prevItemId = equipItem(gen, itemId);
+          this.state.inventory.splice(invIdx, 1);
+          if (prevItemId) {
+            this.state.inventory.push(prevItemId);
+          }
+          audioEngine.playClick();
+          this._showToast(`已為「${gen.name}」裝備【${EQUIPMENT_ITEMS[itemId].name}】！`);
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+          this.render();
+        }
         return;
       }
 
@@ -5335,6 +6927,7 @@ class MedievalHeroesApp {
         if (res.ok) {
           audioEngine.playLevelUp();
           this._showToast(`晉升成功！解鎖兵種：${res.unlockedTroops.join('、')}，武將技：${res.unlockedSkill}`);
+          this._checkAchievements();
           saveGame('autosave', this.state);
           this.render();
         }
@@ -5349,6 +6942,7 @@ class MedievalHeroesApp {
         const cid = target.getAttribute('data-city-id') || null;
         const res = recruitForGeneral(this.state, gid, amt, cid);
         this._showToast(res.msg);
+        if (res.ok) this._checkAchievements();
         this.render();
         return;
       }
@@ -5383,8 +6977,11 @@ class MedievalHeroesApp {
       if (target.hasAttribute('data-hire-comp')) {
         const cid = target.getAttribute('data-hire-comp');
         const res = hireCompanion(this.state, cid);
-        if (res.ok) audioEngine.playLevelUp();
         this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+        }
         this.render();
         return;
       }
@@ -5399,11 +6996,28 @@ class MedievalHeroesApp {
 
       // City internal affairs
       if (target.hasAttribute('data-city-action')) {
-        audioEngine.playClick();
         const act = target.getAttribute('data-city-action');
         const cid = target.getAttribute('data-city-id');
-        const res = act === 'develop' ? developCity(this.state, cid) : fortifyCity(this.state, cid);
+        let res;
+        if (act === 'develop') {
+          res = developCity(this.state, cid);
+        } else if (act === 'fortify') {
+          res = fortifyCity(this.state, cid);
+        } else if (act === 'search') {
+          res = searchCity(this.state, cid);
+        } else {
+          return;
+        }
+        if (res.ok && act === 'search' && res.lootItem) {
+          audioEngine.playLevelUp();
+        } else {
+          audioEngine.playClick();
+        }
         this._showToast(res.msg);
+        if (res.ok) {
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        }
         this.render();
         return;
       }
@@ -5432,9 +7046,10 @@ class MedievalHeroesApp {
           const outcome = evt.choices[idx].effect(this.state);
           addLog(this.state, `【劇本】${evt.title}：${outcome}`, true);
           this.state.pendingEvent = null;
+          this._showToast(outcome);
+          this._checkAchievements();
           saveGame('autosave', this.state);
           this.render();
-          this._showToast(outcome);
         }
         return;
       }
@@ -5473,6 +7088,16 @@ class MedievalHeroesApp {
       if (target.hasAttribute('data-cast-skill') && this.battleEngine) {
         const skId = target.getAttribute('data-cast-skill');
         this.battleEngine.castSkill('player', skId);
+        return;
+      }
+      if (target.hasAttribute('data-battle-duel') && this.battleEngine) {
+        this.battleEngine.triggerDuel();
+        this._syncBattleHud();
+        return;
+      }
+      if (target.hasAttribute('data-battle-combo') && this.battleEngine) {
+        this.battleEngine.castComboSkill();
+        this._syncBattleHud();
         return;
       }
 
@@ -5518,6 +7143,7 @@ class MedievalHeroesApp {
           this.state.generals = this.state.generals.filter((g) => g.id !== enemy.id);
         }
         this.postBattleReport.captureResolved = true;
+        this._checkAchievements();
         saveGame('autosave', this.state);
         this.render();
         return;
@@ -5530,6 +7156,7 @@ class MedievalHeroesApp {
         this.battleContext = null;
         this.postBattleReport = null;
         checkVictory(this.state);
+        this._checkAchievements();
         checkStoryEvents(this.state);
         this.screen = this.state.victory ? 'victory' : 'overworld';
         this.render();
@@ -5638,6 +7265,21 @@ class MedievalHeroesApp {
                   `).join('')}
                 </div>
               </div>
+              <div class="form-group">
+                <label>選擇戰役難度</label>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'easy' ? 'btn-active' : ''}" data-difficulty="easy">🛡 簡單</button>
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'normal' ? 'btn-active' : ''}" data-difficulty="normal">⚔ 標準</button>
+                  <button type="button" class="btn btn-sm ${this.draftDifficulty === 'hard' ? 'btn-active' : ''}" data-difficulty="hard">🔥 硬核</button>
+                  <span style="font-size:12px;color:var(--ink-secondary);">
+                    ${this.draftDifficulty === 'easy'
+                      ? '初始 +150 金幣・每月稅收 +25%'
+                      : this.draftDifficulty === 'hard'
+                        ? '初始 -40 金幣・敵國城防徵兵速度 +50%'
+                        : '經典平衡體驗，適合多數統帥'}
+                  </span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -5675,6 +7317,10 @@ class MedievalHeroesApp {
       modalHtml = renderCityModal(s, this.activeModal.cityId);
     } else if (this.activeModal?.type === 'generals') {
       modalHtml = renderGeneralsModal(s, this.activeModal.tab || 'roster');
+    } else if (this.activeModal?.type === 'diplomacy') {
+      modalHtml = renderDiplomacyModal(s);
+    } else if (this.activeModal?.type === 'chronicle') {
+      modalHtml = renderChronicleModal(s);
     } else if (this.activeModal?.type === 'save') {
       modalHtml = renderSaveModal();
     }
@@ -5700,6 +7346,8 @@ class MedievalHeroesApp {
               ⚔ 軍團與爵位 ${nextRank?.canPromote ? '🔴' : ''}
             </button>
             <button id="btn-open-tavern" class="btn btn-sm">🍺 酒館 (${s.tavernPool.length})</button>
+            <button id="btn-open-diplomacy" class="btn btn-sm">🤝 外交</button>
+            <button id="btn-open-chronicle" class="btn btn-sm">🏆 霸業</button>
             <button id="btn-open-save" class="btn btn-sm">💾 存檔</button>
             <button id="btn-toggle-mute" class="btn btn-sm">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
           </div>
@@ -5880,6 +7528,12 @@ class MedievalHeroesApp {
                   </button>
                 `;
               }).join('')}
+              <button id="btn-battle-duel" class="btn btn-sm btn-primary" ${eng.canTriggerDuel() ? '' : 'disabled'} data-battle-duel="1" title="與敵軍主將進行一騎討單挑（每場限用一次）">
+                ⚔ 武將單挑
+              </button>
+              <button id="btn-battle-combo" class="btn btn-sm btn-emerald" ${eng.canCastComboSkill() ? '' : 'disabled'} data-battle-combo="1" title="需至少 2 名存活我方武將與 60 MP（每場限用一次）">
+                🔥 雙將合擊 (60MP)
+              </button>
             </div>
           </div>
         </footer>

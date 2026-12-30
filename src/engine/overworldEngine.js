@@ -5,7 +5,8 @@
 import { ORIGINS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { FACTIONS, INITIAL_CITIES, INITIAL_GENERALS, TAVERN_COMPANIONS } from '../data/worldData.js';
 import { RANDOM_EVENTS, STORY_EVENTS } from '../data/storyEvents.js';
-import { calcMaxTroops, hydrateGeneral, promoteGeneral } from './progression.js';
+import { EQUIPMENT_ITEMS } from '../data/equipment.js';
+import { applyXpAndLevelUp, calcMaxTroops, hydrateGeneral, promoteGeneral } from './progression.js';
 
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -37,8 +38,20 @@ export function createBanditEncounter(id, name, x, y, level, troops, troopType =
   };
 }
 
-export function createNewGameState({ heroName = '艾登', originId = 'serf' } = {}) {
+const AI_KINGDOM_IDS = ['iron_lion', 'frostwolf', 'sunspire', 'emerald_vale', 'silver_eagle'];
+
+function createInitialDiplomacy() {
+  const diplomacy = {};
+  for (const id of AI_KINGDOM_IDS) {
+    diplomacy[id] = { relation: 0, status: 'neutral', truceMonths: 0 };
+  }
+  return diplomacy;
+}
+
+export function createNewGameState({ heroName = '艾登', originId = 'serf', difficulty = 'normal' } = {}) {
   const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const validDifficulty = ['easy', 'normal', 'hard'].includes(difficulty) ? difficulty : 'normal';
+  const startingGoldDelta = validDifficulty === 'easy' ? 150 : validDifficulty === 'hard' ? -40 : 0;
   const cities = deepClone(INITIAL_CITIES);
   const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
 
@@ -70,10 +83,13 @@ export function createNewGameState({ heroName = '艾登', originId = 'serf' } = 
     month: 3,
     day: 1,
     speed: 1, // 0 = paused, 1 = normal, 3 = fast
-    gold: origin.stats.gold,
+    difficulty: validDifficulty,
+    gold: Math.max(0, origin.stats.gold + startingGoldDelta),
     renown: origin.stats.renown,
     stage: 1,
     alliedFactionId: null,
+    inventory: [],
+    diplomacy: createInitialDiplomacy(),
     victory: false,
     battlesWon: 0,
     battlesLost: 0,
@@ -171,6 +187,9 @@ export function runMonthlySettlement(state) {
     city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
     city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
   }
+  if (state.difficulty === 'easy') {
+    taxIncome = Math.floor(taxIncome * 1.25);
+  }
 
   // Upkeep for player troops
   const playerGenerals = state.generals.filter((g) => g.factionId === 'player');
@@ -186,18 +205,34 @@ export function runMonthlySettlement(state) {
     g.mp = Math.min(g.maxMp, g.mp + Math.ceil(g.maxMp * 0.35));
   }
 
-  // AI Cities replenish garrisons slowly
+  // AI Cities replenish garrisons slowly (+50% faster on hard difficulty)
+  const aiManpowerGain = state.difficulty === 'hard' ? 21 : 14;
+  const aiTroopGain = state.difficulty === 'hard' ? 12 : 8;
   for (const city of state.cities) {
     if (city.factionId !== 'player') {
-      city.manpower = Math.min(600, city.manpower + 14);
+      city.manpower = Math.min(600, city.manpower + aiManpowerGain);
       const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
       for (const d of defenders) {
         d.hp = d.maxHp;
         d.mp = d.maxMp;
         if (d.troops < d.maxTroops && city.manpower > 10) {
-          const add = Math.min(d.maxTroops - d.troops, 8, city.manpower);
+          const add = Math.min(d.maxTroops - d.troops, aiTroopGain, city.manpower);
           d.troops += add;
           city.manpower -= add;
+        }
+      }
+    }
+  }
+
+  // Diplomacy truce countdown
+  if (state.diplomacy) {
+    for (const [factionId, dip] of Object.entries(state.diplomacy)) {
+      if (dip && dip.truceMonths > 0) {
+        dip.truceMonths -= 1;
+        if (dip.truceMonths === 0 && dip.status === 'truce') {
+          dip.status = 'neutral';
+          const factionName = FACTIONS[factionId]?.name || factionId;
+          addLog(state, `【外交】與${factionName}的停戰協議已到期，雙方關係恢復中立。`, false);
         }
       }
     }
@@ -478,3 +513,219 @@ export function promotePlayerGeneral(state, generalId) {
   }
   return res;
 }
+
+/* ==========================================================================
+   5-Kingdom Diplomacy System
+   ========================================================================== */
+
+function ensureFactionDiplomacy(state, factionId) {
+  if (!state.diplomacy || typeof state.diplomacy !== 'object') {
+    state.diplomacy = createInitialDiplomacy();
+  }
+  if (!state.diplomacy[factionId]) {
+    state.diplomacy[factionId] = { relation: 0, status: 'neutral', truceMonths: 0 };
+  }
+  return state.diplomacy[factionId];
+}
+
+export function getFactionDiplomacy(state, factionId) {
+  if (state?.diplomacy && state.diplomacy[factionId]) {
+    return state.diplomacy[factionId];
+  }
+  return { relation: 0, status: 'neutral', truceMonths: 0 };
+}
+
+export function sendDiplomaticGift(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const cost = 150;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（贈禮需要 ${cost} 金幣）。` };
+  }
+  state.gold -= cost;
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.relation = Math.min(100, entry.relation + 25);
+  let upgradedToAlly = false;
+  if (entry.relation >= 50 && entry.status !== 'ally') {
+    entry.status = 'ally';
+    entry.truceMonths = 0;
+    upgradedToAlly = true;
+  }
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】向${factionName}贈送厚禮（-${cost}金），關係提升至 ${entry.relation}${upgradedToAlly ? '，雙方正式締結同盟！' : '。'}`,
+    upgradedToAlly,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: upgradedToAlly ? `與${factionName}正式締結同盟！` : `${factionName}對我軍好感提升！`,
+  };
+}
+
+export function proposeTruce(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const cost = 220;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（停戰協議需要 ${cost} 金幣）。` };
+  }
+  state.gold -= cost;
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.status = 'truce';
+  entry.truceMonths = 6;
+  entry.relation = Math.min(100, entry.relation + 15);
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】與${factionName}簽署 6 個月停戰協議（-${cost}金），關係提升至 ${entry.relation}。`,
+    true,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: `已與${factionName}簽署 6 個月停戰協議！`,
+  };
+}
+
+export function declareWar(state, factionId) {
+  if (!AI_KINGDOM_IDS.includes(factionId)) {
+    return { ok: false, msg: '無效的王國對象。' };
+  }
+  const entry = ensureFactionDiplomacy(state, factionId);
+  entry.status = 'war';
+  entry.truceMonths = 0;
+  entry.relation = Math.max(-100, entry.relation - 45);
+  if (state.alliedFactionId === factionId) {
+    state.alliedFactionId = null;
+  }
+  const factionName = FACTIONS[factionId]?.name || factionId;
+  addLog(
+    state,
+    `【外交】正式向${factionName}宣戰！雙方關係驟降至 ${entry.relation}。`,
+    true,
+  );
+  return {
+    ok: true,
+    diplomacy: entry,
+    msg: `已向${factionName}正式宣戰！`,
+  };
+}
+
+/* ==========================================================================
+   City Search, Armory & Kingdom Power Rankings
+   ========================================================================== */
+
+export function searchCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能於我方城池進行搜索。' };
+
+  const searchKey = `${state.year}-${state.month}`;
+  if (city.lastSearchKey === searchKey) {
+    return { ok: false, msg: `「${city.name}」本月已搜索完畢，請待下月再探。` };
+  }
+
+  const cost = 40;
+  if (state.gold < cost) {
+    return { ok: false, msg: `金幣不足（搜索需要 ${cost} 金幣）。` };
+  }
+
+  state.gold -= cost;
+  city.lastSearchKey = searchKey;
+
+  const roll = Math.random();
+  if (roll < 0.25) {
+    // 25%: Rare/Common equipment added to state.inventory
+    const allItems = Object.values(EQUIPMENT_ITEMS);
+    const pool = allItems.filter((item) => item.rarity === 'common' || item.rarity === 'rare');
+    const candidates = pool.length > 0 ? pool : allItems;
+    const lootItem = candidates[Math.floor(Math.random() * candidates.length)];
+    if (!Array.isArray(state.inventory)) state.inventory = [];
+    state.inventory.push(lootItem.id);
+    const msg = `在「${city.name}」古坊尋獲神兵裝備【${lootItem.name}】，已收入行囊！`;
+    addLog(state, `【城池搜索】${msg}`, true);
+    return { ok: true, msg, lootItem };
+  }
+
+  if (roll < 0.55) {
+    // 30%: Hidden treasury +130~240 gold
+    const foundGold = 130 + Math.floor(Math.random() * 111);
+    state.gold += foundGold;
+    const msg = `在「${city.name}」密室發現無主密藏，獲得 +${foundGold} 金幣！`;
+    addLog(state, `【城池搜索】${msg}`, false);
+    return { ok: true, msg };
+  }
+
+  if (roll < 0.8) {
+    // 25%: Wandering recruits +25 city.manpower & +10 renown
+    city.manpower = Math.min(999, (city.manpower || 0) + 25);
+    state.renown = (state.renown || 0) + 10;
+    const msg = `於「${city.name}」郊野招攬流散壯丁，城池預備兵 +25、聲望 +10！`;
+    addLog(state, `【城池搜索】${msg}`, false);
+    return { ok: true, msg };
+  }
+
+  // 20%: Ancient tactics scroll +90 xp to protagonist & +15 renown
+  const hero = state.generals.find((g) => g.isProtagonist);
+  let lvRes = null;
+  if (hero) {
+    lvRes = applyXpAndLevelUp(hero, 90);
+  }
+  state.renown = (state.renown || 0) + 15;
+  const lvNote = lvRes?.leveledUp ? `（升級至 Lv.${lvRes.newLevel}！）` : '';
+  const msg = `在「${city.name}」藏書閣發現古兵法殘卷，主角獲得 +90 經驗${lvNote}、聲望 +15！`;
+  addLog(state, `【城池搜索】${msg}`, Boolean(lvRes?.leveledUp));
+  return { ok: true, msg };
+}
+
+export function buyEquipment(state, itemId) {
+  const item = EQUIPMENT_ITEMS[itemId];
+  if (!item) {
+    return { ok: false, msg: '找不到該項裝備。' };
+  }
+  if (state.gold < item.cost) {
+    return { ok: false, msg: `金幣不足（購買「${item.name}」需要 ${item.cost} 金幣）。` };
+  }
+  state.gold -= item.cost;
+  if (!Array.isArray(state.inventory)) {
+    state.inventory = [];
+  }
+  state.inventory.push(itemId);
+  addLog(state, `【軍械庫】花費 ${item.cost} 金幣購入裝備【${item.name}】，已收入行囊。`, item.rarity === 'legendary');
+  return { ok: true, item, msg: `已購入【${item.name}】並收入行囊！` };
+}
+
+export function getKingdomRankings(state) {
+  const factionIds = ['player', ...AI_KINGDOM_IDS];
+  const allCities = state?.cities || [];
+  const allGenerals = state?.generals || [];
+
+  return factionIds
+    .map((factionId) => {
+      const faction = FACTIONS[factionId] || {};
+      const factionCities = allCities.filter((c) => c.factionId === factionId);
+      const factionGenerals = allGenerals.filter((g) => g.factionId === factionId);
+      const cities = factionCities.length;
+      const generals = factionGenerals.length;
+      const troops = factionGenerals.reduce((sum, g) => sum + (g.troops || 0), 0);
+      const economy = factionCities.reduce((sum, c) => sum + (c.economy || 0), 0);
+      const power = cities * 120 + troops * 2 + economy + generals * 45;
+
+      return {
+        factionId,
+        name: faction.name || factionId,
+        color: faction.color || '#888888',
+        cities,
+        generals,
+        troops,
+        economy,
+        power,
+      };
+    })
+    .sort((a, b) => b.power - a.power);
+}
+
+

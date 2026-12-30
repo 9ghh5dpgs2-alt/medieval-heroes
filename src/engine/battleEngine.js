@@ -19,8 +19,9 @@ const BIOME_PALETTES = {
 };
 
 export class BattleEngine {
-  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', onSkillCast = null, onSfx = null }) {
+  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', isSiege = false, onSkillCast = null, onSfx = null }) {
     this.biome = biome;
+    this.isSiege = Boolean(isSiege);
     this.onSkillCast = onSkillCast;
     this.onSfx = onSfx;
 
@@ -36,11 +37,20 @@ export class BattleEngine {
     this.playerFormation = initialFormation;
     this.enemyFormation = 'square';
 
+    this.playerMorale = 75;
+    this.enemyMorale = 75;
+
+    this.trebuchet = this.isSiege
+      ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
+      : null;
+
     this.projectiles = [];
     this.particles = [];
     this.floatingTexts = [];
     this.activeCutIn = null; // { name, skillName, side, timer }
     this.screenShake = 0;
+    this.duelUsed = false;
+    this.comboUsed = false;
 
     this.playerSoldiersKilled = 0;
     this.enemySoldiersKilled = 0;
@@ -176,6 +186,28 @@ export class BattleEngine {
     }
   }
 
+  getMorale() {
+    return {
+      player: Math.round(this.playerMorale),
+      enemy: Math.round(this.enemyMorale),
+    };
+  }
+
+  _adjustMorale(side, delta) {
+    if (side === 'player') {
+      this.playerMorale = Math.max(0, Math.min(100, this.playerMorale + delta));
+    } else if (side === 'enemy') {
+      this.enemyMorale = Math.max(0, Math.min(100, this.enemyMorale + delta));
+    }
+  }
+
+  _getMoraleAttackMult(side) {
+    const morale = side === 'player' ? this.playerMorale : this.enemyMorale;
+    if (morale >= 85) return 1.12;
+    if (morale <= 25) return 0.85;
+    return 1.0;
+  }
+
   castSkill(side, skillId) {
     const caster = this.getLeadGeneral(side);
     const skill = SKILLS[skillId];
@@ -184,6 +216,7 @@ export class BattleEngine {
 
     caster.mp -= skill.mpCost;
     caster.cooldowns[skillId] = skill.cooldown;
+    this._adjustMorale(side, 10);
     this.activeCutIn = { name: caster.name, skillName: skill.name, side, timer: 1.55 };
     this.screenShake = 0.45;
     if (this.onSkillCast) this.onSkillCast(caster, skill);
@@ -242,6 +275,155 @@ export class BattleEngine {
     return true;
   }
 
+  canTriggerDuel() {
+    if (this.finished || this.duelUsed) return false;
+    const pGen = this.getLeadGeneral('player');
+    const eGen = this.getLeadGeneral('enemy');
+    return Boolean(pGen && pGen.alive && eGen && eGen.alive);
+  }
+
+  triggerDuel() {
+    if (!this.canTriggerDuel()) return { ok: false };
+    const pGen = this.getLeadGeneral('player');
+    const eGen = this.getLeadGeneral('enemy');
+    if (!pGen || !eGen || !pGen.alive || !eGen.alive) return { ok: false };
+
+    this.duelUsed = true;
+
+    const moraleBonus = (this.playerMorale - 50) * 0.2;
+    const pScore = (pGen.might || 0) + (pGen.level || 1) * 2.5 + moraleBonus + (Math.random() - 0.5) * 10;
+    const eScore = (eGen.might || 0) + (eGen.level || 1) * 2.5 + (Math.random() - 0.5) * 10;
+    const playerWins = pScore >= eScore;
+    const winner = playerWins ? pGen : eGen;
+    const loser = playerWins ? eGen : pGen;
+
+    // Both generals lunge toward center and clash with sparks
+    const midX = Math.max(120, Math.min(BATTLE_WIDTH - 120, (pGen.x + eGen.x) * 0.5));
+    const midY = Math.max(GROUND_TOP + 20, Math.min(GROUND_BOTTOM - 20, (pGen.y + eGen.y) * 0.5));
+    pGen.x = Math.max(25, midX - 24);
+    pGen.y = midY;
+    eGen.x = Math.min(BATTLE_WIDTH - 25, midX + 24);
+    eGen.y = midY;
+    pGen.swingAnim = 0.45;
+    eGen.swingAnim = 0.45;
+
+    const sparkColors = ['#fff2a6', '#ffd24c', '#ff9b30', '#ffffff'];
+    for (let i = 0; i < 28; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = Math.random() * 28;
+      this._spawnParticle(
+        midX + Math.cos(ang) * rad,
+        midY - 14 + Math.sin(ang) * rad * 0.6,
+        sparkColors[i % sparkColors.length],
+        3 + Math.random() * 4,
+        0.45 + Math.random() * 0.35
+      );
+    }
+
+    const dmgDealt = Math.floor(loser.maxHp * 0.38);
+    const counterDmg = Math.floor(winner.maxHp * 0.12);
+    this._applyDamage(winner, loser, dmgDealt, true);
+    this._applyDamage(loser, winner, counterDmg, false);
+
+    this._adjustMorale(winner.side, 18);
+    this._adjustMorale(loser.side, -18);
+
+    this.activeCutIn = {
+      name: winner.name,
+      skillName: '武將單挑・一騎討！',
+      side: winner.side,
+      timer: 1.8,
+    };
+    this.screenShake = Math.max(this.screenShake, 0.55);
+    this._spawnFloatingText(midX, midY - 42, '一騎討！', '#ffe27a');
+    if (this.onSfx) this.onSfx('skill');
+
+    return {
+      ok: true,
+      winnerSide: winner.side,
+      winnerName: winner.name,
+      loserName: loser.name,
+      dmgDealt,
+    };
+  }
+
+  canCastComboSkill() {
+    if (this.finished || this.comboUsed) return false;
+    const alivePlayerGens = this.generals.player.filter((g) => g.alive);
+    if (alivePlayerGens.length < 2) return false;
+    const lead = this.getLeadGeneral('player');
+    return Boolean(lead && lead.alive && lead.mp >= 60);
+  }
+
+  castComboSkill() {
+    if (!this.canCastComboSkill()) return false;
+    const alivePlayerGens = this.generals.player.filter((g) => g.alive);
+    const lead = this.getLeadGeneral('player');
+    const partner = alivePlayerGens.find((g) => g !== lead) || alivePlayerGens[1];
+    if (!lead || !lead.alive || lead.mp < 60) return false;
+
+    lead.mp -= 60;
+    this.comboUsed = true;
+
+    const enemies = this.units.filter((u) => u.alive && u.side === 'enemy');
+    const allies = this.units.filter((u) => u.alive && u.side === 'player');
+    const enemyForm = FORMATIONS[this.enemyFormation];
+    const skillResist = enemyForm?.skillResist || 1.0;
+
+    // Battlefield-wide heavy AOE damage to all alive enemies
+    const combinedStat =
+      (lead.might || 0) +
+      (lead.intellect || 0) +
+      (partner ? (partner.might || 0) + (partner.intellect || 0) : 0);
+    const combinedLevel = (lead.level || 1) + (partner ? (partner.level || 1) : 0);
+    const baseDmg = (70 + combinedStat * 0.55 + combinedLevel * 3.5) * skillResist;
+    for (const e of enemies) {
+      const dmg = Math.max(30, Math.floor(baseDmg * (e.isGeneral ? 0.95 : 1.5)));
+      this._applyDamage(lead, e, dmg, true);
+    }
+
+    // Heal all alive player units by 15% maxHp
+    for (const a of allies) {
+      const heal = Math.floor(a.maxHp * 0.15);
+      a.hp = Math.min(a.maxHp, a.hp + heal);
+      if (a.isGeneral) a.buffTimer = Math.max(a.buffTimer, 6);
+    }
+
+    this._adjustMorale('player', 15);
+
+    // Spawn 50 golden shockwave particles across the battlefield
+    const goldColors = ['#fff4b8', '#ffd94a', '#ffb703', '#ffe57f', '#f59e0b'];
+    const centerX = enemies.length > 0
+      ? enemies.reduce((s, e) => s + e.x, 0) / enemies.length
+      : BATTLE_WIDTH * 0.55;
+    const centerY = enemies.length > 0
+      ? enemies.reduce((s, e) => s + e.y, 0) / enemies.length
+      : (GROUND_TOP + GROUND_BOTTOM) * 0.5;
+    for (let i = 0; i < 50; i++) {
+      const ang = (i / 50) * Math.PI * 2 + Math.random() * 0.15;
+      const rad = 25 + Math.random() * 240;
+      this._spawnParticle(
+        Math.max(20, Math.min(BATTLE_WIDTH - 20, centerX + Math.cos(ang) * rad)),
+        Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, centerY + Math.sin(ang) * rad * 0.45)),
+        goldColors[i % goldColors.length],
+        5 + Math.random() * 5,
+        0.9 + Math.random() * 0.35
+      );
+    }
+
+    this.activeCutIn = {
+      name: '雙將合擊',
+      skillName: '鐵血合擊・破軍天翔',
+      side: 'player',
+      timer: 2.0,
+    };
+    this.screenShake = Math.max(this.screenShake, 0.7);
+    this._spawnFloatingText(lead.x, lead.y - 45, '鐵血合擊！', '#ffd94a');
+    if (this.onSfx) this.onSfx('skill');
+
+    return true;
+  }
+
   _applyDamage(attacker, target, rawDmg, isSkill = false) {
     if (!target.alive) return;
     target.hp -= rawDmg;
@@ -254,9 +436,15 @@ export class BattleEngine {
     if (target.hp <= 0) {
       target.hp = 0;
       target.alive = false;
-      if (!target.isGeneral) {
+      const killerSide = target.side === 'player' ? 'enemy' : 'player';
+      if (target.isGeneral) {
+        this._adjustMorale(killerSide, 15);
+        this._adjustMorale(target.side, -15);
+      } else {
         if (target.side === 'enemy') this.enemySoldiersKilled += target.soldiersPerSprite;
         else this.playerSoldiersKilled += target.soldiersPerSprite;
+        this._adjustMorale(killerSide, 1.5);
+        this._adjustMorale(target.side, -1.5);
       }
       for (let i = 0; i < (target.isGeneral ? 20 : 6); i++) {
         this._spawnParticle(target.x, target.y, target.side === 'player' ? '#d9534f' : '#5bc0de', 3 + Math.random() * 3, 0.55);
@@ -360,6 +548,20 @@ export class BattleEngine {
       return;
     }
 
+    // Siege trebuchet auto-fire (~every 6.5s while player has alive units and enemies remain)
+    if (this.isSiege && this.trebuchet) {
+      if (this.trebuchet.armAnim > 0) {
+        this.trebuchet.armAnim = Math.max(0, this.trebuchet.armAnim - dt);
+      }
+      if (playerAlive.length > 0 && enemyAlive.length > 0) {
+        this.trebuchet.cooldown -= dt;
+        if (this.trebuchet.cooldown <= 0) {
+          this.trebuchet.cooldown = this.trebuchet.interval;
+          this._fireTrebuchet(playerAlive, enemyAlive);
+        }
+      }
+    }
+
     // Update all units
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -414,7 +616,8 @@ export class BattleEngine {
           u.swingAnim = 0.22;
           const counter = getCounterMultiplier(u.category, nearest.category);
           const defForm = FORMATIONS[nearest.side === 'player' ? this.playerFormation : this.enemyFormation];
-          const atkMult = u.category === 'ranged' ? form.rangeMult : form.atkMult;
+          const moraleMult = this._getMoraleAttackMult(u.side);
+          const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult;
           const defBonus = (nearest.buffTimer > 0 ? 1.3 : 1.0) * defForm.defMult;
           const raw = Math.max(4, (u.atk * atkMult * counter) - nearest.def * 0.35 * defBonus);
           const dmg = raw * (0.9 + Math.random() * 0.2);
@@ -463,14 +666,48 @@ export class BattleEngine {
       const p = this.projectiles[i];
       p.t += dt / p.duration;
       if (p.t >= 1) {
-        if (p.target && p.target.alive) {
+        if (p.isBoulder) {
+          const radius = p.splashRadius || 85;
+          for (const e of this.units) {
+            if (!e.alive || e.side !== 'enemy') continue;
+            const d = Math.hypot(e.x - p.tx, (e.y - p.ty) * 1.25);
+            if (d <= radius) {
+              const falloff = Math.max(0.55, 1 - d / (radius * 1.45));
+              const splashDmg = Math.max(12, Math.round(p.dmg * falloff * (e.isGeneral ? 0.75 : 1.15)));
+              this._applyDamage(p.attacker, e, splashDmg, true);
+            }
+          }
+          const flameColors = ['#ff3b00', '#ff6a1a', '#ff9d2e', '#ffd44d', '#4a3d36'];
+          for (let k = 0; k < 28; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const rad = Math.random() * (radius * 0.65);
+            this._spawnParticle(
+              p.tx + Math.cos(ang) * rad,
+              p.ty + Math.sin(ang) * rad * 0.55,
+              flameColors[k % flameColors.length],
+              3.5 + Math.random() * 5.5,
+              0.55 + Math.random() * 0.45
+            );
+          }
+          this.screenShake = Math.max(this.screenShake, 0.3);
+          this._spawnFloatingText(p.tx, p.ty - 26, '投石轟擊!', '#ff9642');
+        } else if (p.target && p.target.alive) {
           this._applyDamage(p.attacker, p.target, p.dmg, false);
         }
         this.projectiles.splice(i, 1);
       } else {
-        const arc = Math.sin(p.t * Math.PI) * 52;
+        const arc = Math.sin(p.t * Math.PI) * (p.isBoulder ? (p.arcHeight || 168) : 52);
         p.x = p.sx + (p.tx - p.sx) * p.t;
         p.y = p.sy + (p.ty - p.sy) * p.t - arc;
+        if (p.isBoulder && Math.random() < dt * 32) {
+          this._spawnParticle(
+            p.x + (Math.random() - 0.5) * 6,
+            p.y + (Math.random() - 0.5) * 6,
+            Math.random() < 0.5 ? '#ff6a1a' : '#ffd147',
+            2.5 + Math.random() * 2.8,
+            0.32 + Math.random() * 0.16
+          );
+        }
       }
     }
 
@@ -495,6 +732,40 @@ export class BattleEngine {
       ft.life -= dt;
       ft.y -= 32 * dt;
       if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+    }
+  }
+
+  _fireTrebuchet(playerAlive, enemyAlive) {
+    if (!this.trebuchet || enemyAlive.length === 0) return;
+    const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
+    const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
+    const tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
+    const ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    const sx = this.trebuchet.x + 8;
+    const sy = this.trebuchet.y - 36;
+    const dist = Math.hypot(tx - sx, ty - sy);
+
+    this.trebuchet.armAnim = 0.65;
+    this.projectiles.push({
+      x: sx,
+      y: sy,
+      sx,
+      sy,
+      tx,
+      ty,
+      t: 0,
+      duration: Math.max(0.95, dist / 500),
+      isBoulder: true,
+      arcHeight: 168,
+      splashRadius: 85,
+      dmg: 58,
+      attacker: this.getLeadGeneral('player') || playerAlive[0] || null,
+      target: null,
+      color: '#ff6e1a',
+    });
+
+    for (let i = 0; i < 6; i++) {
+      this._spawnParticle(sx, sy, i % 2 === 0 ? '#ff9632' : '#d4c3a3', 3 + Math.random() * 2.5, 0.45);
     }
   }
 
@@ -573,21 +844,49 @@ export class BattleEngine {
     ctx.lineTo(BATTLE_WIDTH, GROUND_TOP);
     ctx.stroke();
 
+    // Medieval siege trebuchet behind the attacking player army
+    if (this.isSiege && this.trebuchet) {
+      this._drawTrebuchet(ctx);
+    }
+
     // Sort units by Y for pseudo-3D depth
     const sorted = this.units.filter((u) => u.alive).sort((a, b) => a.y - b.y);
     for (const u of sorted) {
       this._drawUnit(ctx, u);
     }
 
-    // Projectiles (arrows/bolts)
+    // Projectiles (flaming boulders & arrows/bolts)
     for (const p of this.projectiles) {
-      ctx.strokeStyle = p.color;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      const angle = Math.atan2(p.ty - p.sy, p.tx - p.sx);
-      ctx.moveTo(p.x - Math.cos(angle) * 9, p.y - Math.sin(angle) * 9);
-      ctx.lineTo(p.x + Math.cos(angle) * 9, p.y + Math.sin(angle) * 9);
-      ctx.stroke();
+      if (p.isBoulder) {
+        // Outer fiery glow
+        ctx.fillStyle = 'rgba(255, 110, 26, 0.42)';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        // Bright inner flame halo
+        ctx.fillStyle = 'rgba(255, 206, 74, 0.72)';
+        ctx.beginPath();
+        ctx.arc(p.x - 2, p.y - 1, 9, 0, Math.PI * 2);
+        ctx.fill();
+        // Charred stone boulder core
+        ctx.fillStyle = '#3b332e';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+        // Glowing ember highlight
+        ctx.fillStyle = '#ff8c2b';
+        ctx.beginPath();
+        ctx.arc(p.x + 1.5, p.y - 1.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        const angle = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+        ctx.moveTo(p.x - Math.cos(angle) * 9, p.y - Math.sin(angle) * 9);
+        ctx.lineTo(p.x + Math.cos(angle) * 9, p.y + Math.sin(angle) * 9);
+        ctx.stroke();
+      }
     }
 
     // Particles (including soft cavalry dust puffs)
@@ -612,6 +911,186 @@ export class BattleEngine {
       ctx.fillText(ft.text, ft.x, ft.y);
     }
     ctx.globalAlpha = 1;
+
+    ctx.restore();
+
+    // Unshaken top-center morale tug-of-war HUD indicator
+    this._drawMoraleBar(ctx);
+  }
+
+  _drawTrebuchet(ctx) {
+    const { x, y, armAnim, cooldown } = this.trebuchet;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, 30, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heavy wooden base sled/frame
+    ctx.fillStyle = '#5a3a1e';
+    ctx.fillRect(x - 26, y - 3, 52, 7);
+    ctx.strokeStyle = '#36210f';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 26, y - 3, 52, 7);
+
+    // Wooden wheels
+    for (const wx of [x - 18, x + 18]) {
+      ctx.fillStyle = '#4a2e16';
+      ctx.beginPath();
+      ctx.arc(wx, y + 3, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#8b939c';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // A-frame wooden trestle & diagonal support struts
+    ctx.strokeStyle = '#6d4726';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 2);
+    ctx.lineTo(x, y - 34);
+    ctx.lineTo(x + 18, y - 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#4d3119';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(x - 12, y - 14);
+    ctx.lineTo(x + 12, y - 14);
+    ctx.stroke();
+
+    // Throwing arm pivot at (x, y - 32)
+    const pivotX = x;
+    const pivotY = y - 32;
+    // Animate arm whipping forward when firing, otherwise cocked back
+    const fireProgress = armAnim > 0 ? Math.sin((armAnim / 0.65) * Math.PI) : 0;
+    const armAngle = -0.58 + fireProgress * 1.45;
+    const shortEndX = pivotX + Math.cos(armAngle) * 14;
+    const shortEndY = pivotY + Math.sin(armAngle) * 14;
+    const longEndX = pivotX - Math.cos(armAngle) * 32;
+    const longEndY = pivotY - Math.sin(armAngle) * 32;
+
+    // Long timber throwing beam
+    ctx.strokeStyle = '#84572f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(longEndX, longEndY);
+    ctx.lineTo(shortEndX, shortEndY);
+    ctx.stroke();
+
+    // Iron pivot axle
+    ctx.fillStyle = '#aeb6bf';
+    ctx.beginPath();
+    ctx.arc(pivotX, pivotY, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hanging counterweight box at short end
+    ctx.strokeStyle = '#3d2817';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(shortEndX, shortEndY);
+    ctx.lineTo(shortEndX, shortEndY + 8);
+    ctx.stroke();
+    ctx.fillStyle = '#4e331c';
+    ctx.fillRect(shortEndX - 6, shortEndY + 8, 12, 11);
+    ctx.strokeStyle = '#8a94a0';
+    ctx.lineWidth = 1.1;
+    ctx.strokeRect(shortEndX - 6, shortEndY + 8, 12, 11);
+
+    // Rope sling & glowing loaded boulder when nearing launch
+    ctx.strokeStyle = '#c8b898';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(longEndX, longEndY);
+    ctx.lineTo(longEndX - 5, longEndY + 9);
+    ctx.stroke();
+
+    if (armAnim <= 0 && cooldown < 2.0) {
+      ctx.fillStyle = 'rgba(255, 110, 26, 0.55)';
+      ctx.beginPath();
+      ctx.arc(longEndX - 5, longEndY + 10, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#3d332d';
+      ctx.beginPath();
+      ctx.arc(longEndX - 5, longEndY + 10, 3.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  _drawMoraleBar(ctx) {
+    const pMorale = Math.round(this.playerMorale);
+    const eMorale = Math.round(this.enemyMorale);
+    const total = Math.max(1, pMorale + eMorale);
+    const playerRatio = pMorale + eMorale === 0 ? 0.5 : pMorale / total;
+
+    const panelW = 304;
+    const panelH = 34;
+    const panelX = (BATTLE_WIDTH - panelW) / 2;
+    const panelY = 10;
+
+    ctx.save();
+
+    // Compact dark medieval banner backing
+    ctx.fillStyle = 'rgba(18, 13, 10, 0.78)';
+    ctx.fillRect(panelX, panelY, panelW, panelH);
+    ctx.strokeStyle = 'rgba(204, 166, 94, 0.75)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+    // Labels row
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textBaseline = 'middle';
+
+    const pState = pMorale >= 85 ? ' ▲' : pMorale <= 25 ? ' ▼' : '';
+    const eState = eMorale >= 85 ? '▲ ' : eMorale <= 25 ? '▼ ' : '';
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = pMorale >= 85 ? '#ffd978' : pMorale <= 25 ? '#c77a7a' : '#f2c9a0';
+    ctx.fillText(`我軍士氣 ${pMorale}${pState}`, panelX + 10, panelY + 11);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#c9b38c';
+    ctx.font = 'bold 10px "PingFang TC", Georgia, serif';
+    ctx.fillText('士氣', BATTLE_WIDTH / 2, panelY + 11);
+
+    ctx.font = 'bold 11px "PingFang TC", Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = eMorale >= 85 ? '#9ce0ff' : eMorale <= 25 ? '#8899ad' : '#b2d4f5';
+    ctx.fillText(`${eState}${eMorale} 敵軍士氣`, panelX + panelW - 10, panelY + 11);
+
+    // Tug-of-war bar
+    const barX = panelX + 10;
+    const barY = panelY + 21;
+    const barW = panelW - 20;
+    const barH = 7;
+    const splitX = barX + barW * playerRatio;
+
+    ctx.fillStyle = '#120e0b';
+    ctx.fillRect(barX, barY, barW, barH);
+
+    const pGrad = ctx.createLinearGradient(barX, barY, splitX, barY);
+    pGrad.addColorStop(0, '#8c1d1d');
+    pGrad.addColorStop(1, pMorale >= 85 ? '#f59f3d' : '#de4848');
+    ctx.fillStyle = pGrad;
+    ctx.fillRect(barX, barY, Math.max(0, splitX - barX), barH);
+
+    const eGrad = ctx.createLinearGradient(splitX, barY, barX + barW, barY);
+    eGrad.addColorStop(0, eMorale >= 85 ? '#5cb8ff' : '#3a7fd5');
+    eGrad.addColorStop(1, '#1d4378');
+    ctx.fillStyle = eGrad;
+    ctx.fillRect(splitX, barY, Math.max(0, barX + barW - splitX), barH);
+
+    // Gold tug-of-war diamond marker at the split point
+    ctx.fillStyle = '#f5d27a';
+    ctx.beginPath();
+    ctx.moveTo(splitX, barY - 2);
+    ctx.lineTo(splitX + 3.5, barY + barH / 2);
+    ctx.lineTo(splitX, barY + barH + 2);
+    ctx.lineTo(splitX - 3.5, barY + barH / 2);
+    ctx.closePath();
+    ctx.fill();
 
     ctx.restore();
   }

@@ -3,9 +3,12 @@
  */
 
 import { renderPortraitSVG } from '../art/portraits.js';
+import { ACHIEVEMENTS } from '../data/achievements.js';
+import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { FORMATIONS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
 import { FACTIONS } from '../data/worldData.js';
-import { getNextRank, getUnlockedTroops, xpToNextLevel } from '../engine/progression.js';
+import { getFactionDiplomacy, getKingdomRankings } from '../engine/overworldEngine.js';
+import { getEquipmentBonuses, getNextRank, getUnlockedTroops, xpToNextLevel } from '../engine/progression.js';
 import { listSaveSlots } from '../engine/saveSystem.js';
 
 export function renderStoryEventModal(evt) {
@@ -76,10 +79,11 @@ export function renderCityModal(state, cityId) {
 
           ${isOwned ? `
             <div class="parchment-card">
-              <h4>內政建設指令（每次消耗 100 金幣）</h4>
+              <h4>內政建設指令（開發/修築 100 金幣｜搜索 40 金幣）</h4>
               <div class="control-btn-row" style="margin-top:4px;">
                 <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
                 <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
+                <button class="btn btn-emerald" ${city.lastSearchKey === `${state.year}-${state.month}` ? 'disabled' : ''} data-city-action="search" data-city-id="${city.id}">🔍 搜索寶物/人才 (40金)</button>
               </div>
             </div>
             <div class="parchment-card">
@@ -141,6 +145,7 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
             <button class="btn btn-sm ${activeTab === 'roster' ? 'btn-active' : ''}" data-gen-tab="roster">我方武將 (${playerGens.length})</button>
             <button class="btn btn-sm ${activeTab === 'tavern' ? 'btn-active' : ''}" data-gen-tab="tavern">酒館招賢 (${state.tavernPool.length})</button>
             <button class="btn btn-sm ${activeTab === 'formation' ? 'btn-active' : ''}" data-gen-tab="formation">預設戰場陣型・爵位圖鑑</button>
+            <button class="btn btn-sm ${activeTab === 'equipment' ? 'btn-active' : ''}" data-gen-tab="equipment">🛡 神兵裝備庫 (${(state.inventory || []).length})</button>
           </div>
 
           ${activeTab === 'roster' ? `
@@ -155,6 +160,17 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
                 const tDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
                 const inArmy = activeIds.includes(g.id);
                 const xpNeed = xpToNextLevel(g.level);
+                const eq = g.equipment || {};
+                const eqBonus = getEquipmentBonuses(g);
+                const eqWeapon = eq.weapon ? EQUIPMENT_ITEMS[eq.weapon]?.name || eq.weapon : '無';
+                const eqArmor = eq.armor ? EQUIPMENT_ITEMS[eq.armor]?.name || eq.armor : '無';
+                const eqMount = eq.mount ? EQUIPMENT_ITEMS[eq.mount]?.name || eq.mount : '無';
+                const bonusParts = [];
+                if (eqBonus.might) bonusParts.push(`武+${eqBonus.might}`);
+                if (eqBonus.intellect) bonusParts.push(`智+${eqBonus.intellect}`);
+                if (eqBonus.leadership) bonusParts.push(`統+${eqBonus.leadership}`);
+                if (eqBonus.hpBonus) bonusParts.push(`體+${eqBonus.hpBonus}`);
+                if (eqBonus.troopBonus) bonusParts.push(`兵+${eqBonus.troopBonus}`);
                 return `
                   <div class="parchment-card">
                     <div style="display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;">
@@ -188,6 +204,13 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
                           <span>體力 <strong>${g.hp}/${g.maxHp}</strong></span>
                           <span>經驗 <strong>${g.xp}/${xpNeed}</strong></span>
                           <span>已學武將技：<strong>${(g.skills || []).map((s) => SKILLS[s]?.name).join('、')}</strong></span>
+                        </div>
+
+                        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:5px 8px;background:rgba(184,137,51,0.1);border-radius:4px;font-size:12px;color:var(--ink-primary);">
+                          <span>⚔ 武器：<strong>${eqWeapon}</strong></span>
+                          <span>🛡 防具：<strong>${eqArmor}</strong></span>
+                          <span>🐴 戰馬：<strong>${eqMount}</strong></span>
+                          ${bonusParts.length ? `<span class="tag tag-emerald">${bonusParts.join(' · ')}</span>` : ''}
                         </div>
 
                         ${nextInfo ? `
@@ -327,6 +350,169 @@ export function renderGeneralsModal(state, activeTab = 'roster') {
               </div>
             </div>
           ` : ''}
+
+          ${activeTab === 'equipment' ? (() => {
+            const inventory = state.inventory || [];
+            const slotLabels = { weapon: '武器', armor: '防具', mount: '戰馬' };
+            const rarityMeta = {
+              common: { label: '普通', tagClass: 'tag' },
+              rare: { label: '精良', tagClass: 'tag tag-emerald' },
+              legendary: { label: '傳說', tagClass: 'tag tag-crimson' },
+            };
+            const formatBonuses = (item) => {
+              const parts = [];
+              if (item.might) parts.push(`武力 +${item.might}`);
+              if (item.intellect) parts.push(`智力 +${item.intellect}`);
+              if (item.leadership) parts.push(`統御 +${item.leadership}`);
+              if (item.hpBonus) parts.push(`體力 +${item.hpBonus}`);
+              if (item.troopBonus) parts.push(`帶兵 +${item.troopBonus}`);
+              return parts.join(' ｜ ');
+            };
+            return `
+              <p style="font-size:12px;color:var(--ink-secondary);">
+                在戰場擊破盜匪與敵國名將所繳獲的神兵利器（目前行囊：<strong>${inventory.length}</strong> 件）。為武將裝備後立即生效，舊裝備將自動退回裝備庫。
+              </p>
+              ${inventory.length === 0 ? '<div class="parchment-card"><p>目前神兵裝備庫尚無閒置裝備，快率軍剿匪、攻城或至下方軍械商鋪採購吧！</p></div>' : `
+                <div class="grid-2">
+                  ${inventory.map((itemId) => {
+                    const item = EQUIPMENT_ITEMS[itemId];
+                    if (!item) return '';
+                    const rInfo = rarityMeta[item.rarity] || rarityMeta.common;
+                    const borderStyle = item.rarity === 'legendary'
+                      ? 'border:2px solid var(--gold-dark);background:rgba(214,165,64,0.12);'
+                      : '';
+                    return `
+                      <div class="parchment-card" style="${borderStyle}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                          <h4 style="margin:0;">${item.name}</h4>
+                          <div style="display:flex;gap:4px;">
+                            <span class="tag">${slotLabels[item.slot] || item.slot}</span>
+                            <span class="${rInfo.tagClass}">${rInfo.label}</span>
+                          </div>
+                        </div>
+                        <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${item.desc}</p>
+                        <p style="font-size:12px;font-weight:700;color:var(--crimson);margin-top:4px;">${formatBonuses(item)}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                          ${playerGens.map((g) => `
+                            <button class="btn btn-sm btn-gold" data-equip-item="${g.id}:${item.id}">
+                              裝備給 ${g.name}
+                            </button>
+                          `).join('')}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              `}
+
+              <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(90,65,40,0.28);">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <h4 style="margin:0;">🏪 軍械商鋪 (City Armory)</h4>
+                  <span style="font-size:12px;color:var(--ink-secondary);">目前金幣：<strong style="color:var(--gold-dark);">${state.gold}</strong> 金</span>
+                </div>
+                <div class="grid-2">
+                  ${Object.values(EQUIPMENT_ITEMS)
+                    .filter((item) => item.rarity === 'common' || item.rarity === 'rare')
+                    .map((item) => {
+                      const rInfo = rarityMeta[item.rarity] || rarityMeta.common;
+                      return `
+                        <div class="parchment-card">
+                          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <h4 style="margin:0;">${item.name}</h4>
+                            <div style="display:flex;gap:4px;">
+                              <span class="tag">${slotLabels[item.slot] || item.slot}</span>
+                              <span class="${rInfo.tagClass}">${rInfo.label}</span>
+                            </div>
+                          </div>
+                          <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${item.desc}</p>
+                          <p style="font-size:12px;font-weight:700;color:var(--crimson);margin-top:4px;">${formatBonuses(item)}</p>
+                          <div style="margin-top:8px;">
+                            <button class="btn btn-sm btn-gold" ${state.gold < item.cost ? 'disabled' : ''} data-buy-item="${item.id}">
+                              💰 購買 (${item.cost}金)
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                </div>
+              </div>
+            `;
+          })() : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function renderDiplomacyModal(state) {
+  const kingdomIds = ['iron_lion', 'frostwolf', 'sunspire', 'emerald_vale', 'silver_eagle'];
+  const statusDisplay = (dip) => {
+    if (dip.status === 'ally') return { text: '同盟', cls: 'tag tag-emerald' };
+    if (dip.status === 'truce') {
+      const m = dip.truceMonths || 0;
+      return { text: m > 0 ? `停戰（剩餘 ${m} 月）` : '停戰', cls: 'tag' };
+    }
+    if (dip.status === 'war') return { text: '交戰', cls: 'tag tag-crimson' };
+    return { text: '中立', cls: 'tag' };
+  };
+
+  return `
+    <div class="modal-backdrop" id="diplomacy-modal">
+      <div class="modal-box parchment-panel" style="max-width:780px;">
+        <div class="modal-header">
+          <h3>🤝 五大王國外交廳</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:12px;color:var(--ink-secondary);">
+            縱橫捭闔、遠交近攻。透過贈禮提升關係（達 +50 自動締結同盟）、簽署 6 個月停戰協議以穩固後方，或正式宣戰奪取天下（目前金幣：<strong>${state.gold}</strong>）。
+          </p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            ${kingdomIds.map((fid) => {
+              const fac = FACTIONS[fid];
+              if (!fac) return '';
+              const dip = getFactionDiplomacy(state, fid);
+              const st = statusDisplay(dip);
+              const cityCount = state.cities.filter((c) => c.factionId === fid).length;
+              const relColor = dip.relation >= 30 ? 'var(--emerald)' : dip.relation <= -30 ? 'var(--crimson)' : 'var(--ink-primary)';
+              return `
+                <div class="parchment-card">
+                  <div style="display:grid;grid-template-columns:72px 1fr;gap:12px;align-items:center;">
+                    <div class="portrait-frame" style="padding:3px;">
+                      ${renderPortraitSVG(fac.portrait, 4)}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:6px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <div>
+                          <strong style="font-size:15px;">${fac.bannerSymbol || ''} ${fac.name}</strong>
+                          <span class="${st.cls}">${st.text}</span>
+                          <span class="tag">領地 ${cityCount} 城</span>
+                        </div>
+                        <span style="font-size:13px;font-weight:700;color:${relColor};">
+                          外交關係：${dip.relation > 0 ? `+${dip.relation}` : dip.relation} / 100
+                        </span>
+                      </div>
+                      <p style="font-size:12px;color:var(--ink-secondary);margin:0;">${fac.desc}</p>
+                      <div class="control-btn-row" style="margin-top:4px;">
+                        <button class="btn btn-sm btn-gold" ${state.gold < 150 ? 'disabled' : ''} data-diplo-gift="${fid}">
+                          🎁 贈送厚禮 (+25關係 · 150金)
+                        </button>
+                        <button class="btn btn-sm btn-emerald" ${state.gold < 220 ? 'disabled' : ''} data-diplo-truce="${fid}">
+                          🕊 簽署停戰 (6個月 · 220金)
+                        </button>
+                        <button class="btn btn-sm btn-primary" ${dip.status === 'war' ? 'disabled' : ''} data-diplo-war="${fid}">
+                          ⚔ 正式宣戰
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="1">返回大地圖</button>
         </div>
       </div>
     </div>
@@ -365,6 +551,14 @@ export function renderSaveModal() {
 }
 
 export function renderPostBattleModal(report) {
+  const lootBonuses = [];
+  if (report.lootItem) {
+    if (report.lootItem.might) lootBonuses.push(`武力 +${report.lootItem.might}`);
+    if (report.lootItem.intellect) lootBonuses.push(`智力 +${report.lootItem.intellect}`);
+    if (report.lootItem.leadership) lootBonuses.push(`統御 +${report.lootItem.leadership}`);
+    if (report.lootItem.hpBonus) lootBonuses.push(`體力 +${report.lootItem.hpBonus}`);
+    if (report.lootItem.troopBonus) lootBonuses.push(`帶兵 +${report.lootItem.troopBonus}`);
+  }
   return `
     <div class="modal-backdrop" id="post-battle-modal">
       <div class="modal-box parchment-panel" style="max-width:660px;">
@@ -387,6 +581,14 @@ export function renderPostBattleModal(report) {
               <strong style="font-size:18px;color:var(--emerald);">+${report.renownGained}</strong>
             </div>
           </div>
+
+          ${report.lootItem ? `
+            <div class="parchment-card" style="border:2px solid var(--gold-dark);background:rgba(214,165,64,0.18);">
+              <h4 style="color:var(--gold-dark);">🎁 戰利品掉落：${report.lootItem.name}</h4>
+              <p style="font-size:12px;color:var(--ink-primary);font-weight:700;">${lootBonuses.join(' ｜ ')}</p>
+              <p style="font-size:12px;color:var(--ink-secondary);">${report.lootItem.desc}（已自動收入「軍團名冊 → 神兵裝備庫」）</p>
+            </div>
+          ` : ''}
 
           <div class="parchment-card">
             <h4>武將經驗與升級增兵</h4>
@@ -425,3 +627,83 @@ export function renderPostBattleModal(report) {
     </div>
   `;
 }
+
+export function renderChronicleModal(state) {
+  const rankings = getKingdomRankings(state);
+  const unlockedSet = new Set(Array.isArray(state?.unlockedAchievements) ? state.unlockedAchievements : []);
+  const unlockedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+
+  return `
+    <div class="modal-backdrop" id="chronicle-modal">
+      <div class="modal-box parchment-panel" style="max-width:860px;">
+        <div class="modal-header">
+          <h3>🏆 瓦羅利亞霸業編年史</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <div class="parchment-card">
+            <h4 style="margin-bottom:8px;">👑 瓦羅利亞天下大勢排行榜</h4>
+            <div class="rank-table-wrap">
+              <table class="medieval-table">
+                <thead>
+                  <tr>
+                    <th>排名</th>
+                    <th>勢力</th>
+                    <th>城池</th>
+                    <th>武將</th>
+                    <th>總兵力</th>
+                    <th>國力總評</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rankings.map((r, idx) => `
+                    <tr class="${r.factionId === 'player' ? 'rank-row-current' : ''}">
+                      <td><strong>#${idx + 1}</strong></td>
+                      <td>
+                        <span class="legend-dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${r.color};margin-right:6px;vertical-align:middle;"></span>
+                        <strong>${r.name}</strong>
+                        ${r.factionId === 'player' ? '<span class="wax-seal-pill">我方</span>' : ''}
+                      </td>
+                      <td>${r.cities} 城</td>
+                      <td>${r.generals} 將</td>
+                      <td>${r.troops} 兵</td>
+                      <td><strong style="color:var(--crimson);">${r.power}</strong></td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div style="margin-top:14px;">
+            <h4 style="margin-bottom:8px;">🏅 中世紀霸業成就 (${unlockedCount}/${ACHIEVEMENTS.length})</h4>
+            <div class="grid-2">
+              ${ACHIEVEMENTS.map((a) => {
+                const isUnlocked = unlockedSet.has(a.id);
+                const cardStyle = isUnlocked
+                  ? 'border:2px solid var(--gold-dark);background:rgba(214,165,64,0.14);'
+                  : 'opacity:0.82;';
+                return `
+                  <div class="parchment-card" style="${cardStyle}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                      <h4 style="margin:0;">${a.icon} ${a.name}</h4>
+                      <span class="tag ${isUnlocked ? 'tag-emerald' : ''}">${isUnlocked ? '✓ 已達成' : '未解鎖'}</span>
+                    </div>
+                    <p style="font-size:12px;color:var(--ink-secondary);margin-top:4px;">${a.desc}</p>
+                    <p style="font-size:12px;font-weight:700;color:var(--gold-dark);margin-top:4px;">
+                      獎勵：+${a.rewardGold}金 / +${a.rewardRenown}名望
+                    </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn" data-close-modal="1">返回大地圖</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+

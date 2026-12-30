@@ -13,8 +13,10 @@ const CSS_FILE = path.join(ROOT, 'src/styles/theme.css');
 const JS_MODULES = [
   'src/art/portraits.js',
   'src/data/ranksAndTroops.js',
+  'src/data/equipment.js',
   'src/data/worldData.js',
   'src/data/storyEvents.js',
+  'src/data/achievements.js',
   'src/engine/progression.js',
   'src/engine/audioEngine.js',
   'src/engine/saveSystem.js',
