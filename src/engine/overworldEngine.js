@@ -1,0 +1,480 @@
+/**
+ * 可暫停即時大地圖引擎：時間流逝、行軍遭遇、每月內政結算、AI 王國動態與劇本觸發
+ */
+
+import { ORIGINS, TROOP_TYPES } from '../data/ranksAndTroops.js';
+import { FACTIONS, INITIAL_CITIES, INITIAL_GENERALS, TAVERN_COMPANIONS } from '../data/worldData.js';
+import { RANDOM_EVENTS, STORY_EVENTS } from '../data/storyEvents.js';
+import { calcMaxTroops, hydrateGeneral, promoteGeneral } from './progression.js';
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+export function createBanditEncounter(id, name, x, y, level, troops, troopType = 'militia') {
+  return {
+    id,
+    name,
+    x,
+    y,
+    rewardGold: 95 + level * 40 + troops * 4,
+    rewardRenown: 14 + level * 5,
+    general: hydrateGeneral({
+      id: `gen_${id}`,
+      name,
+      title: '盜匪頭目',
+      portrait: 'bandit',
+      factionId: 'bandit',
+      level,
+      rankIndex: Math.min(3, Math.floor(level / 4)),
+      might: 44 + level * 4,
+      intellect: 36 + level * 2,
+      leadership: 42 + level * 3,
+      troopType,
+      troops,
+      loyalty: 40,
+    }),
+  };
+}
+
+export function createNewGameState({ heroName = '艾登', originId = 'serf' } = {}) {
+  const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const cities = deepClone(INITIAL_CITIES);
+  const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
+
+  const protagonist = hydrateGeneral({
+    id: 'player_hero',
+    name: heroName.trim() || '艾登',
+    title: '無名小卒',
+    portrait: 'protagonist',
+    factionId: 'player',
+    cityId: null,
+    level: 1,
+    rankIndex: 0,
+    might: origin.stats.might,
+    intellect: origin.stats.intellect,
+    leadership: origin.stats.leadership,
+    troopType: 'militia',
+    troops: 5,
+    isProtagonist: true,
+    loyalty: 100,
+  });
+  generals.unshift(protagonist);
+
+  // Start near Redcliff frontier village
+  const startX = 535;
+  const startY = 398;
+
+  return {
+    year: 1184,
+    month: 3,
+    day: 1,
+    speed: 1, // 0 = paused, 1 = normal, 3 = fast
+    gold: origin.stats.gold,
+    renown: origin.stats.renown,
+    stage: 1,
+    alliedFactionId: null,
+    victory: false,
+    battlesWon: 0,
+    battlesLost: 0,
+    generalsCaptured: 0,
+    generalsRecruited: 0,
+    cities,
+    generals,
+    tavernPool: deepClone(TAVERN_COMPANIONS),
+    playerArmy: {
+      x: startX,
+      y: startY,
+      targetX: startX,
+      targetY: startY,
+      targetType: null, // 'city' | 'bandit' | 'refugee' | 'point'
+      targetId: null,
+      generalIds: ['player_hero'],
+      formation: 'square',
+      stationedCityId: null,
+    },
+    bandits: [
+      createBanditEncounter('bandit_1', '紅巾斥候隊', 595, 415, 1, 6, 'militia'),
+      createBanditEncounter('bandit_2', '荒原劫匪團', 478, 392, 2, 10, 'militia'),
+      createBanditEncounter('bandit_3', '黑狼山賊營', 330, 412, 4, 18, 'spearman'),
+    ],
+    refugees: [
+      { id: 'ref_1', name: '邊境流民隊', x: 510, y: 345, troops: 5, gold: 35 },
+    ],
+    flags: {},
+    logs: [
+      { date: '1184年3月1日', text: `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`, important: true },
+    ],
+    pendingEvent: null,
+    pendingBattle: null,
+  };
+}
+
+export function addLog(state, text, important = false) {
+  const date = `${state.year}年${state.month}月${state.day}日`;
+  state.logs.unshift({ date, text, important });
+  if (state.logs.length > 60) state.logs.length = 60;
+}
+
+export function getPlayerArmyGenerals(state) {
+  return state.playerArmy.generalIds
+    .map((id) => state.generals.find((g) => g.id === id && g.factionId === 'player'))
+    .filter(Boolean);
+}
+
+export function orderMarch(state, targetType, targetId, x, y) {
+  state.playerArmy.targetType = targetType;
+  state.playerArmy.targetId = targetId;
+  state.playerArmy.targetX = x;
+  state.playerArmy.targetY = y;
+  state.playerArmy.stationedCityId = null;
+}
+
+export function spawnWorldEncounters(state) {
+  const hero = state.generals.find((g) => g.isProtagonist);
+  const heroLv = hero ? hero.level : 1;
+
+  if (state.bandits.length < 3) {
+    const spots = [
+      { x: 590, y: 420 }, { x: 425, y: 345 }, { x: 640, y: 315 },
+      { x: 325, y: 270 }, { x: 535, y: 175 }, { x: 700, y: 435 },
+    ];
+    const spot = spots[Math.floor(Math.random() * spots.length)];
+    const lv = Math.max(1, Math.min(16, heroLv + Math.floor(Math.random() * 3) - 1));
+    const troopCount = Math.min(90, 5 + lv * 5 + Math.floor(Math.random() * 6));
+    const pool = lv >= 6 ? ['spearman', 'light_cavalry', 'archer'] : lv >= 3 ? ['shield_infantry', 'spearman'] : ['militia'];
+    const tType = pool[Math.floor(Math.random() * pool.length)];
+    const names = ['紅巾盜匪', '鐵爪山賊', '黑脊劫掠者', '荒野逃兵團', '血斧流寇'];
+    const bName = names[Math.floor(Math.random() * names.length)];
+    state.bandits.push(createBanditEncounter(`bandit_${Date.now()}_${Math.floor(Math.random() * 999)}`, bName, spot.x, spot.y, lv, troopCount, tType));
+  }
+
+  if (state.refugees.length < 2 && Math.random() < 0.65) {
+    const rx = 250 + Math.floor(Math.random() * 520);
+    const ry = 160 + Math.floor(Math.random() * 310);
+    state.refugees.push({
+      id: `ref_${Date.now()}`,
+      name: '流亡農民隊',
+      x: rx,
+      y: ry,
+      troops: 4 + Math.min(16, heroLv * 2),
+      gold: 30 + heroLv * 12,
+    });
+  }
+}
+
+export function runMonthlySettlement(state) {
+  const playerCities = state.cities.filter((c) => c.factionId === 'player');
+  let taxIncome = 45; // Base mercenary stipend
+  for (const city of playerCities) {
+    taxIncome += Math.floor(city.economy * 2.6 + city.population * 0.008);
+    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
+    city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
+  }
+
+  // Upkeep for player troops
+  const playerGenerals = state.generals.filter((g) => g.factionId === 'player');
+  const totalTroops = playerGenerals.reduce((acc, g) => acc + g.troops, 0);
+  const upkeep = Math.floor(totalTroops * 0.8);
+  const net = taxIncome - upkeep;
+  state.gold = Math.max(0, state.gold + net);
+
+  // Heal player generals slightly every month
+  for (const g of playerGenerals) {
+    const healMult = state.playerArmy.stationedCityId || g.cityId ? 0.35 : 0.15;
+    g.hp = Math.min(g.maxHp, g.hp + Math.ceil(g.maxHp * healMult));
+    g.mp = Math.min(g.maxMp, g.mp + Math.ceil(g.maxMp * 0.35));
+  }
+
+  // AI Cities replenish garrisons slowly
+  for (const city of state.cities) {
+    if (city.factionId !== 'player') {
+      city.manpower = Math.min(600, city.manpower + 14);
+      const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
+      for (const d of defenders) {
+        d.hp = d.maxHp;
+        d.mp = d.maxMp;
+        if (d.troops < d.maxTroops && city.manpower > 10) {
+          const add = Math.min(d.maxTroops - d.troops, 8, city.manpower);
+          d.troops += add;
+          city.manpower -= add;
+        }
+      }
+    }
+  }
+
+  // Dynamic AI Kingdom skirmish (adds living-world feel!)
+  if (Math.random() < 0.35) {
+    const aiCities = state.cities.filter((c) => c.factionId !== 'player');
+    if (aiCities.length >= 2) {
+      const attackerCity = aiCities[Math.floor(Math.random() * aiCities.length)];
+      const enemyNeighborIds = attackerCity.neighbors.filter((nid) => {
+        const nc = state.cities.find((c) => c.id === nid);
+        return nc && nc.factionId !== attackerCity.factionId && nc.factionId !== 'player';
+      });
+      if (enemyNeighborIds.length > 0) {
+        const targetCity = state.cities.find((c) => c.id === enemyNeighborIds[Math.floor(Math.random() * enemyNeighborIds.length)]);
+        if (targetCity && !targetCity.isCapital && Math.random() < 0.28) {
+          const oldFaction = FACTIONS[targetCity.factionId]?.name || targetCity.factionId;
+          const newFaction = FACTIONS[attackerCity.factionId]?.name || attackerCity.factionId;
+          targetCity.factionId = attackerCity.factionId;
+          addLog(state, `【天下大勢】${newFaction}出兵突襲，從${oldFaction}手中奪取了「${targetCity.name}」！`, false);
+        }
+      }
+    }
+  }
+
+  spawnWorldEncounters(state);
+  addLog(state, `【月度結算】稅收與軍餉淨額 ${net >= 0 ? '+' : ''}${net} 金幣（目前結餘 ${state.gold} 金幣）。`, false);
+
+  // Trigger periodic random event every 2-3 months
+  if (!state.pendingEvent && state.month % 2 === 0 && Math.random() < 0.55) {
+    const evt = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    state.pendingEvent = { ...evt, isRandom: true };
+  }
+}
+
+export function checkStoryEvents(state) {
+  if (state.pendingEvent) return;
+  for (const evt of STORY_EVENTS) {
+    if (evt.condition(state)) {
+      state.flags[evt.id] = true;
+      state.pendingEvent = evt;
+      return;
+    }
+  }
+}
+
+export function checkVictory(state) {
+  const owned = state.cities.filter((c) => c.factionId === 'player').length;
+  if (owned >= state.cities.length && !state.victory) {
+    state.victory = true;
+    state.speed = 0;
+    addLog(state, '【萬世基業】瓦羅利亞大陸全部 15 座城池已盡歸旗下！你正式登基稱帝！', true);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Advance overworld by 1 in-game day.
+ * Returns { triggerBattle, triggerEvent, arrivedCityId }
+ */
+export function tickOverworldDay(state) {
+  if (state.victory || state.pendingEvent || state.pendingBattle) {
+    return {};
+  }
+
+  state.day += 1;
+  if (state.day > 30) {
+    state.day = 1;
+    state.month += 1;
+    if (state.month > 12) {
+      state.month = 1;
+      state.year += 1;
+    }
+    runMonthlySettlement(state);
+  }
+
+  // Move player army
+  const army = state.playerArmy;
+  const dx = army.targetX - army.x;
+  const dy = army.targetY - army.y;
+  const dist = Math.hypot(dx, dy);
+  const moveSpeed = 24;
+
+  if (dist > 4) {
+    if (dist <= moveSpeed) {
+      army.x = army.targetX;
+      army.y = army.targetY;
+    } else {
+      army.x += (dx / dist) * moveSpeed;
+      army.y += (dy / dist) * moveSpeed;
+    }
+  }
+
+  // Check arrival
+  if (army.targetType && Math.hypot(army.targetX - army.x, army.targetY - army.y) <= 8) {
+    const tType = army.targetType;
+    const tId = army.targetId;
+    army.targetType = null;
+    army.targetId = null;
+
+    if (tType === 'refugee') {
+      const idx = state.refugees.findIndex((r) => r.id === tId);
+      if (idx !== -1) {
+        const ref = state.refugees.splice(idx, 1)[0];
+        const hero = state.generals.find((g) => g.isProtagonist);
+        if (hero) {
+          const added = Math.min(hero.maxTroops - hero.troops, ref.troops);
+          hero.troops += added;
+          state.gold += ref.gold;
+          state.renown += 8;
+          addLog(state, `收編「${ref.name}」：獲得 ${added} 名兵員與 ${ref.gold} 金幣補給！`, true);
+        }
+      }
+    } else if (tType === 'bandit') {
+      const bandit = state.bandits.find((b) => b.id === tId);
+      if (bandit) {
+        state.pendingBattle = {
+          kind: 'bandit',
+          banditId: bandit.id,
+          title: `剿滅 ${bandit.name}`,
+          biome: 'plains',
+          rewardGold: bandit.rewardGold,
+          rewardRenown: bandit.rewardRenown,
+          enemyFactionId: 'bandit',
+          enemyGenerals: [bandit.general],
+        };
+        return { triggerBattle: state.pendingBattle };
+      }
+    } else if (tType === 'city') {
+      const city = state.cities.find((c) => c.id === tId);
+      if (city) {
+        if (city.factionId === 'player') {
+          army.stationedCityId = city.id;
+          addLog(state, `大軍進駐我方城池「${city.name}」。`);
+          return { arrivedCityId: city.id };
+        }
+        // Enemy city — prepare siege!
+        let defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
+        if (defenders.length === 0) {
+          // Spawn a garrison captain
+          const cap = hydrateGeneral({
+            id: `garrison_${city.id}_${Date.now()}`,
+            name: `${city.name}守備官`,
+            title: '城防校尉',
+            portrait: FACTIONS[city.factionId]?.portrait || 'companion',
+            factionId: city.factionId,
+            cityId: city.id,
+            level: Math.max(3, Math.floor(city.defense / 9)),
+            rankIndex: Math.min(3, Math.floor(city.defense / 25)),
+            might: 55 + Math.floor(city.defense * 0.25),
+            intellect: 52 + Math.floor(city.defense * 0.2),
+            leadership: 58 + Math.floor(city.defense * 0.25),
+            troopType: city.defense > 70 ? 'heavy_swordsman' : 'shield_infantry',
+            troops: Math.min(80, Math.max(16, Math.floor(city.manpower * 0.22))),
+            loyalty: 75,
+          });
+          defenders = [cap];
+        }
+        state.pendingBattle = {
+          kind: 'siege',
+          cityId: city.id,
+          title: `攻城戰：${city.name}（${FACTIONS[city.factionId]?.name || ''}）`,
+          biome: city.biome || 'plains',
+          rewardGold: 220 + city.economy * 4,
+          rewardRenown: 45 + (city.isCapital ? 60 : 20),
+          enemyFactionId: city.factionId,
+          enemyGenerals: defenders.slice(0, 3),
+        };
+        return { triggerBattle: state.pendingBattle };
+      }
+    }
+  }
+
+  checkStoryEvents(state);
+  checkVictory(state);
+  return { triggerEvent: state.pendingEvent };
+}
+
+/* ==========================================================================
+   City Internal Affairs & Roster Actions
+   ========================================================================== */
+
+export function developCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能開發我方城池。' };
+  const cost = 100;
+  if (state.gold < cost) return { ok: false, msg: `金幣不足（需要 ${cost} 金幣）。` };
+  state.gold -= cost;
+  city.economy = Math.min(100, city.economy + 8);
+  city.population += 450;
+  addLog(state, `【內政】開發「${city.name}」商業，經濟提升至 ${city.economy}。`);
+  return { ok: true, msg: `${city.name} 商業繁榮度提升！` };
+}
+
+export function fortifyCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能修築我方城池。' };
+  const cost = 100;
+  if (state.gold < cost) return { ok: false, msg: `金幣不足（需要 ${cost} 金幣）。` };
+  state.gold -= cost;
+  city.defense = Math.min(100, city.defense + 8);
+  addLog(state, `【內政】加固「${city.name}」城防，城防提升至 ${city.defense}。`);
+  return { ok: true, msg: `${city.name} 城防更加堅固！` };
+}
+
+export function recruitForGeneral(state, generalId, count, cityId = null) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!gen) return { ok: false, msg: '找不到該武將。' };
+  gen.maxTroops = calcMaxTroops(gen);
+  const need = Math.max(0, gen.maxTroops - gen.troops);
+  if (need <= 0) return { ok: false, msg: '該武將已達帶兵上限！請先升級或晉升爵位。' };
+
+  const troopDef = TROOP_TYPES[gen.troopType] || TROOP_TYPES.militia;
+  const unitCost = Math.max(5, Math.floor(troopDef.cost * 0.45));
+  let actual = Math.min(need, count);
+
+  const city = cityId ? state.cities.find((c) => c.id === cityId && c.factionId === 'player') : null;
+  if (city) {
+    actual = Math.min(actual, city.manpower);
+    if (actual <= 0) return { ok: false, msg: '城池預備兵不足，請等待月度補充。' };
+  }
+
+  const maxAffordable = Math.floor(state.gold / unitCost);
+  actual = Math.min(actual, maxAffordable);
+  if (actual <= 0) return { ok: false, msg: `金幣不足（每名 ${troopDef.name} 需 ${unitCost} 金幣）。` };
+
+  state.gold -= actual * unitCost;
+  if (city) city.manpower -= actual;
+  gen.troops += actual;
+  addLog(state, `【徵兵】為「${gen.name}」補充了 ${actual} 名${troopDef.name}（現有 ${gen.troops}/${gen.maxTroops}）。`);
+  return { ok: true, added: actual, msg: `成功招募 ${actual} 名${troopDef.name}！` };
+}
+
+export function switchGeneralTroopType(state, generalId, newTroopId) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  const tDef = TROOP_TYPES[newTroopId];
+  if (!gen || !tDef) return { ok: false, msg: '無效兵種。' };
+  const cost = tDef.cost * 2;
+  if (state.gold < cost) return { ok: false, msg: `換裝軍費不足（需 ${cost} 金幣）。` };
+  state.gold -= cost;
+  gen.troopType = newTroopId;
+  addLog(state, `【轉職】「${gen.name}」麾下軍隊整編轉職為【${tDef.name}】！`, true);
+  return { ok: true, msg: `已轉職為 ${tDef.name}！` };
+}
+
+export function hireCompanion(state, companionId) {
+  const idx = state.tavernPool.findIndex((c) => c.id === companionId);
+  if (idx === -1) return { ok: false, msg: '該酒館同伴已被招募。' };
+  const comp = state.tavernPool[idx];
+  if (state.gold < comp.hireCost) return { ok: false, msg: `招募金幣不足（需 ${comp.hireCost} 金幣）。` };
+  state.gold -= comp.hireCost;
+  state.tavernPool.splice(idx, 1);
+
+  const hired = hydrateGeneral({
+    ...comp,
+    factionId: 'player',
+    cityId: null,
+    loyalty: 100,
+  });
+  state.generals.push(hired);
+  if (state.playerArmy.generalIds.length < 3) {
+    state.playerArmy.generalIds.push(hired.id);
+  }
+  state.generalsRecruited += 1;
+  addLog(state, `【酒館招將】草根豪傑「${hired.name}」率領 ${hired.troops} 名士兵加入你的麾下！`, true);
+  return { ok: true, general: hired, msg: `${hired.name} 已加入軍團！` };
+}
+
+export function promotePlayerGeneral(state, generalId) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!gen) return { ok: false, reason: '找不到武將' };
+  const res = promoteGeneral(gen, state.renown);
+  if (res.ok) {
+    gen.title = res.rank.name;
+    addLog(state, `【封爵晉升】「${gen.name}」晉升為【${res.rank.name}】！帶兵上限增至 ${gen.maxTroops}，解鎖武將技【${res.unlockedSkill}】！`, true);
+  }
+  return res;
+}

@@ -1,0 +1,5058 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>鐵血無名錄：中世紀群英傳 — Chronicles of the Nameless</title>
+  <style>
+/* ==========================================================================
+   《鐵血無名錄：中世紀群英傳》 — Medieval Parchment & Wrought-Iron Theme
+   ========================================================================== */
+
+:root {
+  --bg-obsidian: #15120e;
+  --bg-wood: #231c15;
+  --bg-wood-light: #31271e;
+  --parchment-base: #e8dcc4;
+  --parchment-warm: #dfd0b0;
+  --parchment-dark: #c9b58e;
+  --ink-primary: #261b12;
+  --ink-secondary: #544232;
+  --ink-muted: #7b6650;
+  --gold-bright: #e0b354;
+  --gold-mid: #b88933;
+  --gold-dark: #7a561a;
+  --crimson: #8f2424;
+  --crimson-bright: #b83232;
+  --emerald: #2c6b45;
+  --frost: #3b6f9c;
+  --silver: #7c8794;
+  --iron-border: #4a3b2c;
+  --shadow-deep: 0 12px 32px rgba(0, 0, 0, 0.58);
+  --shadow-card: 0 4px 14px rgba(0, 0, 0, 0.35);
+  --font-serif: "Noto Serif TC", "Songti TC", "PMingLiU", "Palatino Linotype", Georgia, serif;
+  --font-sans: "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: var(--bg-obsidian);
+  color: var(--parchment-base);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Custom Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(20, 15, 10, 0.35);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--gold-dark);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold-mid);
+}
+
+/* Typography */
+h1, h2, h3, h4, .serif {
+  font-family: var(--font-serif);
+  letter-spacing: 0.04em;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  border: 1px solid var(--gold-mid);
+  background: linear-gradient(180deg, #3b2d20 0%, #261c14 100%);
+  color: var(--parchment-base);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, filter 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 224, 150, 0.15);
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.16);
+  border-color: var(--gold-bright);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #9e2d2d 0%, #6d1919 100%);
+  border-color: var(--gold-bright);
+  color: #fff6e0;
+}
+
+.btn-gold {
+  background: linear-gradient(180deg, #c99a3e 0%, #8c631d 100%);
+  border-color: #f3d285;
+  color: #1a1209;
+  font-weight: 700;
+}
+
+.btn-emerald {
+  background: linear-gradient(180deg, #357d51 0%, #225436 100%);
+  border-color: #79b890;
+  color: #eef9f1;
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.btn-active {
+  background: linear-gradient(180deg, #b88933 0%, #7a561a 100%);
+  color: #140f0a;
+  border-color: #f7df9c;
+}
+
+/* Parchment Surface */
+.parchment-panel {
+  background:
+    radial-gradient(ellipse at top left, rgba(255, 250, 235, 0.55), transparent 65%),
+    linear-gradient(180deg, var(--parchment-base) 0%, var(--parchment-warm) 100%);
+  color: var(--ink-primary);
+  border: 2px solid var(--gold-dark);
+  border-radius: 6px;
+  box-shadow: var(--shadow-deep), inset 0 0 24px rgba(110, 82, 42, 0.25);
+}
+
+.iron-panel {
+  background: linear-gradient(180deg, #2a2119 0%, #1c1610 100%);
+  color: var(--parchment-base);
+  border: 1px solid var(--iron-border);
+  border-radius: 6px;
+  box-shadow: var(--shadow-card), inset 0 1px 0 rgba(224, 179, 84, 0.12);
+}
+
+/* ==========================================================================
+   Title Screen & Character Creation
+   ========================================================================== */
+.title-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 35%, #3a291a 0%, #19130d 62%, #0d0a07 100%);
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.title-bg-art {
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.title-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 820px;
+  padding: 32px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.title-header {
+  text-align: center;
+  border-bottom: 1px solid rgba(122, 86, 26, 0.45);
+  padding-bottom: 16px;
+}
+
+.title-crest {
+  display: inline-block;
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  color: var(--crimson);
+  font-weight: 700;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.title-header h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  color: var(--ink-primary);
+  text-shadow: 0 1px 0 rgba(255, 245, 220, 0.65);
+  margin-bottom: 6px;
+}
+
+.title-subtitle {
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.creation-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.portrait-frame {
+  background: #1d1610;
+  border: 3px solid var(--gold-dark);
+  border-radius: 6px;
+  padding: 8px;
+  box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+
+.portrait-frame svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 3px;
+}
+
+.portrait-caption {
+  margin-top: 8px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: var(--gold-bright);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.form-group label {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.input-parchment {
+  padding: 9px 12px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 4px;
+  background: rgba(255, 251, 242, 0.85);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.input-parchment:focus {
+  outline: 2px solid var(--crimson);
+}
+
+.origin-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.origin-card {
+  padding: 11px;
+  border: 2px solid rgba(122, 86, 26, 0.45);
+  border-radius: 5px;
+  background: rgba(255, 248, 232, 0.52);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+
+.origin-card:hover {
+  background: rgba(255, 248, 232, 0.88);
+  border-color: var(--gold-mid);
+}
+
+.origin-card.selected {
+  border-color: var(--crimson);
+  background: rgba(255, 246, 224, 0.95);
+  box-shadow: 0 0 0 2px rgba(143, 36, 36, 0.25);
+}
+
+.origin-card h4 {
+  font-size: 14px;
+  color: var(--ink-primary);
+  margin-bottom: 4px;
+}
+
+.origin-card p {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+
+.origin-stats {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(122, 86, 26, 0.35);
+}
+
+.save-slots-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Overworld Layout
+   ========================================================================== */
+.overworld-shell {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 54px 1fr 40px;
+  grid-template-columns: 1fr 330px;
+  background: var(--bg-obsidian);
+}
+
+.top-bar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: linear-gradient(180deg, #2d2218 0%, #1c150f 100%);
+  border-bottom: 2px solid var(--gold-dark);
+  gap: 12px;
+  z-index: 10;
+}
+
+.top-bar-group {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: nowrap;
+}
+
+.stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(12, 9, 6, 0.55);
+  border: 1px solid rgba(184, 137, 51, 0.45);
+  border-radius: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stat-pill strong {
+  color: var(--gold-bright);
+  font-family: var(--font-serif);
+}
+
+.stage-badge {
+  background: linear-gradient(90deg, rgba(143, 36, 36, 0.85), rgba(102, 24, 24, 0.85));
+  border: 1px solid var(--gold-mid);
+  padding: 4px 11px;
+  border-radius: 4px;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  color: #fff4d8;
+}
+
+.map-viewport {
+  position: relative;
+  overflow: hidden;
+  background: #1b150e;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.map-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#overworld-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.map-overlay-hint {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  padding: 7px 12px;
+  background: rgba(21, 17, 13, 0.82);
+  border: 1px solid var(--gold-dark);
+  border-radius: 4px;
+  font-size: 12px;
+  color: var(--parchment-warm);
+  pointer-events: none;
+}
+
+.map-legend {
+  position: absolute;
+  left: 14px;
+  top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  background: rgba(21, 17, 13, 0.8);
+  border: 1px solid rgba(184, 137, 51, 0.4);
+  border-radius: 4px;
+  font-size: 11px;
+  pointer-events: none;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+/* Right Sidebar */
+.sidebar {
+  background: linear-gradient(180deg, #241c14 0%, #19130d 100%);
+  border-left: 2px solid var(--gold-dark);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 14px;
+  gap: 12px;
+}
+
+.sidebar-section {
+  background: rgba(15, 11, 8, 0.52);
+  border: 1px solid var(--iron-border);
+  border-radius: 5px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-section h3 {
+  font-size: 14px;
+  color: var(--gold-bright);
+  border-bottom: 1px solid rgba(184, 137, 51, 0.25);
+  padding-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.hero-summary {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.hero-avatar-sm {
+  width: 64px;
+  height: 64px;
+  border: 2px solid var(--gold-mid);
+  border-radius: 4px;
+  overflow: hidden;
+  background: #140f0a;
+}
+
+.hero-avatar-sm svg {
+  width: 100%;
+  height: 100%;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: #120d09;
+  border: 1px solid rgba(224, 179, 84, 0.35);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+
+.progress-fill.hp { background: linear-gradient(90deg, #b83232, #df5353); }
+.progress-fill.mp { background: linear-gradient(90deg, #2d6ca8, #57a1e6); }
+.progress-fill.xp { background: linear-gradient(90deg, #b88933, #f0c966); }
+.progress-fill.troops { background: linear-gradient(90deg, #2f7a4c, #52b578); }
+
+.kv-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--parchment-warm);
+}
+
+.kv-row span:last-child {
+  font-weight: 600;
+  color: #fff6e0;
+}
+
+.log-feed {
+  max-height: 165px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.log-entry {
+  padding: 5px 7px;
+  background: rgba(38, 29, 21, 0.6);
+  border-left: 3px solid var(--gold-dark);
+  border-radius: 2px;
+  color: var(--parchment-base);
+}
+
+.log-entry.important {
+  border-left-color: var(--crimson-bright);
+  background: rgba(110, 26, 26, 0.28);
+}
+
+/* Bottom Status Ticker */
+.bottom-bar {
+  grid-column: 1 / -1;
+  background: #17120c;
+  border-top: 1px solid var(--iron-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 12px;
+  color: var(--parchment-dark);
+}
+
+/* ==========================================================================
+   Modals (City, Generals, Story Events, Save/Load)
+   ========================================================================== */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 8, 6, 0.74);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  padding: 20px;
+}
+
+.modal-box {
+  width: 100%;
+  max-width: 780px;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: linear-gradient(180deg, #33261a 0%, #241b12 100%);
+  color: var(--gold-bright);
+  border-bottom: 2px solid var(--gold-dark);
+}
+
+.modal-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-footer {
+  padding: 12px 20px;
+  background: rgba(42, 31, 21, 0.14);
+  border-top: 1px solid rgba(122, 86, 26, 0.35);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.tabs-row {
+  display: flex;
+  gap: 6px;
+  border-bottom: 1px solid rgba(122, 86, 26, 0.35);
+  padding-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.parchment-card {
+  background: rgba(255, 250, 236, 0.6);
+  border: 1px solid rgba(122, 86, 26, 0.45);
+  border-radius: 5px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parchment-card h4 {
+  font-size: 14px;
+  color: var(--ink-primary);
+}
+
+.parchment-card p {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  line-height: 1.45;
+}
+
+.tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(122, 86, 26, 0.18);
+  color: var(--ink-primary);
+}
+
+.tag-crimson {
+  background: rgba(143, 36, 36, 0.18);
+  color: var(--crimson);
+}
+
+.tag-emerald {
+  background: rgba(44, 107, 69, 0.18);
+  color: var(--emerald);
+}
+
+/* Story Event Layout */
+.event-layout {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+
+.event-text {
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--ink-primary);
+  white-space: pre-line;
+}
+
+.choice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.choice-btn {
+  text-align: left;
+  padding: 11px 14px;
+  border: 1px solid var(--gold-dark);
+  border-radius: 5px;
+  background: rgba(255, 249, 234, 0.85);
+  color: var(--ink-primary);
+  cursor: pointer;
+  transition: all 0.14s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.choice-btn:hover {
+  background: #fff9ea;
+  border-color: var(--crimson);
+  transform: translateX(3px);
+}
+
+.choice-btn strong {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  color: var(--crimson);
+}
+
+.choice-btn span {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+/* ==========================================================================
+   2D Horizontal Real-Time Battle Screen
+   ========================================================================== */
+.battle-screen {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 94px 1fr 122px;
+  background: #120e0a;
+}
+
+.battle-hud {
+  display: grid;
+  grid-template-columns: 1fr 170px 1fr;
+  align-items: center;
+  padding: 8px 16px;
+  background: linear-gradient(180deg, #2b2117 0%, #18120c 100%);
+  border-bottom: 2px solid var(--gold-dark);
+  gap: 14px;
+}
+
+.battle-side-hud {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 12px;
+  align-items: center;
+}
+
+.battle-side-hud.enemy {
+  grid-template-columns: 1fr 70px;
+  text-align: right;
+}
+
+.battle-center-hud {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.battle-timer {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.battle-canvas-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #231e16;
+}
+
+#battle-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.skill-cutin {
+  position: absolute;
+  top: 22%;
+  left: 0;
+  right: 0;
+  padding: 14px 28px;
+  background: linear-gradient(90deg, transparent, rgba(143, 36, 36, 0.92) 20%, rgba(45, 22, 14, 0.95) 50%, rgba(143, 36, 36, 0.92) 80%, transparent);
+  border-top: 2px solid var(--gold-bright);
+  border-bottom: 2px solid var(--gold-bright);
+  text-align: center;
+  pointer-events: none;
+  animation: cutinSlide 0.25s ease-out;
+  z-index: 12;
+}
+
+.skill-cutin h2 {
+  font-size: 28px;
+  color: #ffe699;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.skill-cutin p {
+  font-size: 13px;
+  color: #f8e9c8;
+}
+
+@keyframes cutinSlide {
+  from { transform: scaleY(0.2); opacity: 0; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+.battle-controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  gap: 12px;
+  padding: 10px 16px;
+  background: linear-gradient(180deg, #211912 0%, #140f0a 100%);
+  border-top: 2px solid var(--gold-dark);
+  align-items: center;
+}
+
+.control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.control-group-title {
+  font-family: var(--font-serif);
+  font-size: 11px;
+  color: var(--gold-bright);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.control-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Victory Screen */
+.victory-screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #4d3518 0%, #1c140c 65%, #0c0906 100%);
+  overflow-y: auto;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .overworld-shell {
+    grid-template-columns: 1fr 270px;
+  }
+  .creation-grid {
+    grid-template-columns: 1fr;
+  }
+  .origin-cards {
+    grid-template-columns: 1fr;
+  }
+  .battle-controls {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+(() => {
+'use strict';
+
+/* ===== src/art/portraits.js ===== */
+/**
+ * Bespoke multi-layered illustrated medieval portraits & heraldry (SVG)
+ * Zero external image dependencies — crisp at any resolution.
+ */
+
+const PORTRAIT_THEMES = {
+  protagonist: { bg1: '#4d321c', bg2: '#1b120b', cloak: '#6e2822', armor: '#6d737a', accent: '#d9a84e', skin: '#e2b892', hair: '#3b281c', style: 'mercenary' },
+  lion:        { bg1: '#6e241b', bg2: '#230d0a', cloak: '#9c2020', armor: '#b9bec4', accent: '#f0c451', skin: '#e4bc96', hair: '#593b22', style: 'king_crown' },
+  wolf:        { bg1: '#23425c', bg2: '#0f1c29', cloak: '#355c7d', armor: '#798591', accent: '#c9d7e3', skin: '#e6c1a2', hair: '#b8864b', style: 'viking' },
+  sultan:      { bg1: '#7d541d', bg2: '#291a08', cloak: '#b57b24', armor: '#d4af5e', accent: '#2c8a72', skin: '#c99366', hair: '#1f1612', style: 'sultan' },
+  ranger:      { bg1: '#1e4a32', bg2: '#0d2115', cloak: '#23613e', armor: '#4c6352', accent: '#d9c27a', skin: '#e8c5a5', hair: '#5a3420', style: 'hooded' },
+  eagle:       { bg1: '#3a4252', bg2: '#14171f', cloak: '#434d63', armor: '#c8cfd9', accent: '#e5c158', skin: '#dfc0a4', hair: '#cfd4dc', style: 'imperial' },
+  companion:   { bg1: '#4c3b24', bg2: '#1c150c', cloak: '#524334', armor: '#7e838a', accent: '#c79a4b', skin: '#dba980', hair: '#4a3525', style: 'kettle_helm' },
+  bandit:      { bg1: '#4a1d1d', bg2: '#170a0a', cloak: '#4a2121', armor: '#575350', accent: '#b83232', skin: '#d1a079', hair: '#211915', style: 'bandit' },
+};
+function renderPortraitSVG(portraitKey = 'protagonist', rankIndex = 0) {
+  const t = PORTRAIT_THEMES[portraitKey] || PORTRAIT_THEMES.protagonist;
+  const uid = `p_${portraitKey}_${rankIndex}_${Math.floor(Math.random() * 10000)}`;
+  const isProtagCrowned = portraitKey === 'protagonist' && rankIndex >= 6;
+  const isProtagKnight = portraitKey === 'protagonist' && rankIndex >= 3 && rankIndex < 6;
+
+  let headgear = '';
+  if (t.style === 'king_crown' || isProtagCrowned) {
+    headgear = `
+      <path d="M58 58 L64 36 L80 48 L96 32 L112 48 L128 36 L134 58 Z" fill="url(#${uid}_gold)" stroke="#5c3f0e" stroke-width="2"/>
+      <circle cx="96" cy="48" r="4" fill="#b82828"/>
+      <circle cx="72" cy="52" r="3" fill="#2c6b45"/>
+      <circle cx="120" cy="52" r="3" fill="#2c6b45"/>
+    `;
+  } else if (t.style === 'viking') {
+    headgear = `
+      <path d="M56 70 C58 38, 134 38, 136 70 L132 76 L60 76 Z" fill="url(#${uid}_steel)" stroke="#2e353d" stroke-width="2"/>
+      <path d="M58 60 Q36 46 42 26 Q48 44 64 52 Z" fill="#e6dec8" stroke="#6b5e4a" stroke-width="1.5"/>
+      <path d="M134 60 Q156 46 150 26 Q144 44 128 52 Z" fill="#e6dec8" stroke="#6b5e4a" stroke-width="1.5"/>
+      <rect x="92" y="42" width="8" height="36" rx="2" fill="#46505c"/>
+    `;
+  } else if (t.style === 'sultan') {
+    headgear = `
+      <path d="M54 68 C50 34, 142 34, 138 68 C132 58, 60 58, 54 68 Z" fill="#efe4c6" stroke="#9e824c" stroke-width="2"/>
+      <path d="M64 46 Q96 34 128 46" fill="none" stroke="${t.accent}" stroke-width="4"/>
+      <polygon points="96,34 102,46 96,54 90,46" fill="${t.accent}" stroke="#f0c451" stroke-width="1.5"/>
+    `;
+  } else if (t.style === 'hooded') {
+    headgear = `
+      <path d="M44 122 C42 40, 70 26, 96 26 C122 26, 150 40, 148 122 C138 82, 134 54, 96 50 C58 54, 54 82, 44 122 Z" fill="${t.cloak}" stroke="#123822" stroke-width="2"/>
+      <path d="M96 26 L96 50" stroke="#123822" stroke-width="1.5" opacity="0.45"/>
+    `;
+  } else if (t.style === 'imperial') {
+    headgear = `
+      <path d="M60 62 C64 42, 128 42, 132 62" fill="none" stroke="url(#${uid}_gold)" stroke-width="5"/>
+      <path d="M88 45 L96 32 L104 45 Z" fill="url(#${uid}_gold)"/>
+    `;
+  } else if (t.style === 'kettle_helm' || isProtagKnight) {
+    headgear = `
+      <path d="M56 68 C60 36, 132 36, 136 68 Z" fill="url(#${uid}_steel)" stroke="#2c3138" stroke-width="2"/>
+      <path d="M44 68 Q96 80 148 68 Q96 60 44 68 Z" fill="url(#${uid}_steel)" stroke="#2c3138" stroke-width="2"/>
+    `;
+  } else if (t.style === 'bandit') {
+    headgear = `
+      <path d="M58 68 C60 46, 132 46, 134 68 L130 74 Q96 66 62 74 Z" fill="#9c2222" stroke="#4f1010" stroke-width="2"/>
+      <path d="M128 66 L146 78 L136 84 L124 72 Z" fill="#7a1919"/>
+    `;
+  } else {
+    // Nameless mercenary hair + worn iron browband
+    headgear = `
+      <path d="M60 72 C58 44, 134 44, 132 72 C122 58, 70 58, 60 72 Z" fill="${t.hair}"/>
+      <rect x="61" y="61" width="70" height="7" rx="2" fill="#5e5144" stroke="#2e241b" stroke-width="1"/>
+    `;
+  }
+
+  let facialHair = '';
+  if (t.style === 'king_crown' || t.style === 'viking' || t.style === 'sultan') {
+    facialHair = `
+      <path d="M68 100 Q96 138 124 100 Q116 116 96 118 Q76 116 68 100 Z" fill="${t.hair}"/>
+      <path d="M80 104 Q96 100 112 104 Q96 110 80 104 Z" fill="${t.hair}"/>
+    `;
+  } else if (t.style === 'companion' || t.style === 'imperial') {
+    facialHair = `
+      <path d="M78 105 Q96 98 114 105 Q104 111 96 108 Q88 111 78 105 Z" fill="${t.hair}"/>
+    `;
+  }
+
+  const scar = (portraitKey === 'protagonist' || portraitKey === 'bandit')
+    ? `<path d="M108 78 L118 96" stroke="#8f362c" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>`
+    : '';
+
+  return `
+  <svg viewBox="0 0 192 192" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${portraitKey}">
+    <defs>
+      <radialGradient id="${uid}_bg" cx="50%" cy="35%" r="70%">
+        <stop offset="0%" stop-color="${t.bg1}"/>
+        <stop offset="100%" stop-color="${t.bg2}"/>
+      </radialGradient>
+      <linearGradient id="${uid}_steel" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#dfe5ec"/>
+        <stop offset="50%" stop-color="${t.armor}"/>
+        <stop offset="100%" stop-color="#2c3138"/>
+      </linearGradient>
+      <linearGradient id="${uid}_gold" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fbe192"/>
+        <stop offset="55%" stop-color="${t.accent}"/>
+        <stop offset="100%" stop-color="#704d13"/>
+      </linearGradient>
+    </defs>
+    <!-- Canvas Background -->
+    <rect width="192" height="192" fill="url(#${uid}_bg)"/>
+    <circle cx="96" cy="76" r="68" fill="${t.accent}" opacity="0.09"/>
+    <!-- Cloak & Shoulders -->
+    <path d="M20 192 C24 142, 54 128, 96 128 C138 128, 168 142, 172 192 Z" fill="${t.cloak}"/>
+    <!-- Armor Torso -->
+    <path d="M46 192 C48 148, 68 134, 96 134 C124 134, 144 148, 146 192 Z" fill="url(#${uid}_steel)" stroke="#1e1b18" stroke-width="2"/>
+    <!-- Pauldrons -->
+    <ellipse cx="52" cy="154" rx="24" ry="18" fill="url(#${uid}_steel)" stroke="#24201c" stroke-width="2"/>
+    <ellipse cx="140" cy="154" rx="24" ry="18" fill="url(#${uid}_steel)" stroke="#24201c" stroke-width="2"/>
+    <!-- Crest Emblem -->
+    <polygon points="96,148 106,162 96,178 86,162" fill="url(#${uid}_gold)" stroke="#3d290c" stroke-width="1.5"/>
+    <!-- Neck -->
+    <rect x="82" y="114" width="28" height="24" rx="6" fill="#c79772"/>
+    <!-- Face -->
+    <path d="M66 72 C66 52, 126 52, 126 72 L124 102 C122 118, 108 126, 96 126 C84 126, 70 118, 68 102 Z" fill="${t.skin}" stroke="#875d3e" stroke-width="1.5"/>
+    <!-- Eyes & Brows -->
+    <path d="M74 82 L88 85" stroke="#2e1f14" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M118 82 L104 85" stroke="#2e1f14" stroke-width="2.6" stroke-linecap="round"/>
+    <ellipse cx="82" cy="89" rx="3.4" ry="2.6" fill="#211811"/>
+    <ellipse cx="110" cy="89" rx="3.4" ry="2.6" fill="#211811"/>
+    <circle cx="83" cy="88" r="1" fill="#ffffff"/>
+    <circle cx="111" cy="88" r="1" fill="#ffffff"/>
+    <!-- Nose & Mouth -->
+    <path d="M96 86 L94 99 L99 100" fill="none" stroke="#a67551" stroke-width="1.8" stroke-linecap="round"/>
+    <path d="M88 109 Q96 112 104 109" fill="none" stroke="#7a4834" stroke-width="2" stroke-linecap="round"/>
+    ${scar}
+    ${facialHair}
+    ${headgear}
+    <!-- Vintage Vignette Frame -->
+    <rect x="3" y="3" width="186" height="186" fill="none" stroke="${t.accent}" stroke-width="2" opacity="0.45"/>
+  </svg>`;
+}
+function renderTitleBackdropSVG() {
+  return `
+  <svg viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:100%">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#2a1d14"/>
+        <stop offset="45%" stop-color="#6e3f21"/>
+        <stop offset="78%" stop-color="#b56c35"/>
+        <stop offset="100%" stop-color="#1b130d"/>
+      </linearGradient>
+    </defs>
+    <rect width="1200" height="675" fill="url(#skyGrad)"/>
+    <circle cx="600" cy="360" r="180" fill="#f7c873" opacity="0.24"/>
+    <!-- Distant Fortress Silhouette -->
+    <path d="M0 490 L140 430 L260 455 L420 390 L480 390 L480 310 L515 310 L515 340 L545 340 L545 260 L600 230 L655 260 L655 340 L685 340 L685 310 L720 310 L720 390 L820 430 L980 400 L1200 475 L1200 675 L0 675 Z" fill="#18110c" opacity="0.88"/>
+    <!-- Marching Spears & Banners -->
+    <g stroke="#0e0a07" stroke-width="3" opacity="0.8">
+      <line x1="210" y1="560" x2="225" y2="410"/>
+      <line x1="245" y1="565" x2="262" y2="420"/>
+      <line x1="280" y1="570" x2="295" y2="430"/>
+      <line x1="890" y1="570" x2="875" y2="425"/>
+      <line x1="930" y1="565" x2="915" y2="415"/>
+      <line x1="970" y1="560" x2="955" y2="405"/>
+    </g>
+    <polygon points="225,412 275,428 228,448" fill="#8f2424" opacity="0.85"/>
+    <polygon points="955,407 905,422 952,442" fill="#3b6f9c" opacity="0.85"/>
+  </svg>`;
+}
+
+
+/* ===== src/data/ranksAndTroops.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》
+ * 仿《三國群英傳》8 階中世紀爵位、12 種兵種進階樹、相剋倍率、陣型與 8 大武將技
+ */
+const RANKS = [
+  {
+    id: 'peasant',
+    name: '無名小卒',
+    minLevel: 1,
+    minRenown: 0,
+    baseTroops: 5,
+    mightBonus: 0,
+    intellectBonus: 0,
+    leadershipBonus: 0,
+    unlockTroops: ['militia'],
+    unlockSkill: 'power_strike',
+    desc: '身無長物的邊境流民，僅能勉強聚攏五名鄉勇自保。',
+  },
+  {
+    id: 'corporal',
+    name: '傭兵什長',
+    minLevel: 3,
+    minRenown: 30,
+    baseTroops: 15,
+    mightBonus: 3,
+    intellectBonus: 2,
+    leadershipBonus: 5,
+    unlockTroops: ['shield_infantry', 'spearman', 'archer'],
+    unlockSkill: 'iron_wall',
+    desc: '在血火中存活下來的基層軍頭，可指揮正規步弓槍兵。',
+  },
+  {
+    id: 'squire',
+    name: '見習騎士',
+    minLevel: 6,
+    minRenown: 90,
+    baseTroops: 30,
+    mightBonus: 6,
+    intellectBonus: 4,
+    leadershipBonus: 10,
+    unlockTroops: ['light_cavalry', 'crossbowman'],
+    unlockSkill: 'arrow_rain',
+    desc: '獲得騎乘戰馬的資格，開始在諸王國間建立傭兵聲望。',
+  },
+  {
+    id: 'knight',
+    name: '勳爵騎士',
+    minLevel: 10,
+    minRenown: 180,
+    baseTroops: 50,
+    mightBonus: 10,
+    intellectBonus: 6,
+    leadershipBonus: 16,
+    unlockTroops: ['heavy_swordsman', 'heavy_pikeman'],
+    unlockSkill: 'whirlwind',
+    desc: '正式受封騎士徽章，能率領重甲步兵與長槍方陣衝鋒陷陣。',
+  },
+  {
+    id: 'baron',
+    name: '邊境男爵',
+    minLevel: 14,
+    minRenown: 320,
+    baseTroops: 75,
+    mightBonus: 14,
+    intellectBonus: 9,
+    leadershipBonus: 22,
+    unlockTroops: ['longbowman', 'templar_knight'],
+    unlockSkill: 'holy_charge',
+    desc: '坐擁領地與城堡的貴族領主，麾下騎士與長弓威震一方。',
+  },
+  {
+    id: 'earl',
+    name: '領地伯爵',
+    minLevel: 18,
+    minRenown: 520,
+    baseTroops: 105,
+    mightBonus: 18,
+    intellectBonus: 12,
+    leadershipBonus: 30,
+    unlockTroops: ['royal_halberdier', 'viking_berserker'],
+    unlockSkill: 'hellfire',
+    desc: '手握重兵的一方諸侯，足以左右瓦羅利亞大陸的局勢。',
+  },
+  {
+    id: 'duke',
+    name: '王國公爵',
+    minLevel: 22,
+    minRenown: 800,
+    baseTroops: 140,
+    mightBonus: 23,
+    intellectBonus: 16,
+    leadershipBonus: 40,
+    unlockTroops: ['imperial_cataphract', 'repeating_crossbow'],
+    unlockSkill: 'thunder_judgment',
+    desc: '權傾朝野的大公爵，坐擁鋼鐵洪流，距王座僅一步之遙。',
+  },
+  {
+    id: 'emperor',
+    name: '大陸皇帝',
+    minLevel: 26,
+    minRenown: 1200,
+    baseTroops: 180,
+    mightBonus: 30,
+    intellectBonus: 22,
+    leadershipBonus: 50,
+    unlockTroops: ['royal_guard'],
+    unlockSkill: 'sovereign_wrath',
+    desc: '君臨瓦羅利亞的無上霸主，號令兩百精銳鐵軍橫掃天下。',
+  },
+];
+
+/**
+ * Troop categories for Rock-Paper-Scissors counter system:
+ * - spear > cavalry (+40%)
+ * - cavalry > ranged (+40%)
+ * - ranged > spear (+35%)
+ * - infantry reduces ranged damage by 35%
+ */
+const TROOP_TYPES = {
+  militia: {
+    id: 'militia', name: '邊境民兵', category: 'militia', tier: 1,
+    hp: 36, atk: 7, def: 3, speed: 54, range: 26, cost: 8,
+    color: '#9c8a72', weapon: 'club', desc: '手持木叉與短刀的鄉勇，廉價但戰力薄弱。',
+  },
+  shield_infantry: {
+    id: 'shield_infantry', name: '盾牌步兵', category: 'infantry', tier: 2,
+    hp: 68, atk: 11, def: 9, speed: 50, range: 26, cost: 16,
+    color: '#6e7c8a', weapon: 'sword_shield', desc: '配備圓盾的正規步兵，對弓箭有 35% 減傷。',
+  },
+  spearman: {
+    id: 'spearman', name: '長槍兵', category: 'spear', tier: 2,
+    hp: 58, atk: 13, def: 6, speed: 52, range: 36, cost: 16,
+    color: '#4e7a5b', weapon: 'spear', desc: '長矛林立，對騎兵造成 140% 克制傷害。',
+  },
+  archer: {
+    id: 'archer', name: '弓箭手', category: 'ranged', tier: 2,
+    hp: 42, atk: 13, def: 3, speed: 54, range: 230, cost: 18,
+    color: '#3a7a47', weapon: 'bow', desc: '遠程齊射，對長槍兵造成 135% 克制傷害。',
+  },
+  light_cavalry: {
+    id: 'light_cavalry', name: '輕騎兵', category: 'cavalry', tier: 3,
+    hp: 76, atk: 17, def: 7, speed: 94, range: 32, cost: 26,
+    color: '#c48a35', weapon: 'lance', desc: '高速突襲，對弓弩手造成 140% 克制傷害。',
+  },
+  crossbowman: {
+    id: 'crossbowman', name: '帝國弩手', category: 'ranged', tier: 3,
+    hp: 54, atk: 18, def: 6, speed: 46, range: 250, cost: 26,
+    color: '#5c697d', weapon: 'crossbow', desc: '破甲重弩，高單發傷害並克制長槍兵。',
+  },
+  heavy_swordsman: {
+    id: 'heavy_swordsman', name: '重甲劍士', category: 'infantry', tier: 4,
+    hp: 108, atk: 21, def: 14, speed: 48, range: 28, cost: 34,
+    color: '#a83434', weapon: 'sword_shield', desc: '全身板甲的肉盾步兵，極難被箭矢擊穿。',
+  },
+  heavy_pikeman: {
+    id: 'heavy_pikeman', name: '重裝長槍', category: 'spear', tier: 4,
+    hp: 94, atk: 22, def: 11, speed: 48, range: 40, cost: 34,
+    color: '#356b52', weapon: 'spear', desc: '鋼鐵長戟方陣，騎兵衝鋒的噩夢。',
+  },
+  longbowman: {
+    id: 'longbowman', name: '精銳長弓', category: 'ranged', tier: 4,
+    hp: 66, atk: 25, def: 5, speed: 55, range: 310, cost: 38,
+    color: '#236e42', weapon: 'bow', desc: '翡翠林國傳承，超遠射程與密集箭雨。',
+  },
+  templar_knight: {
+    id: 'templar_knight', name: '聖殿騎士', category: 'cavalry', tier: 4,
+    hp: 122, atk: 27, def: 13, speed: 92, range: 34, cost: 44,
+    color: '#c94338', weapon: 'lance', desc: '重甲衝鋒騎兵，能撕裂敵軍遠程與中軍陣線。',
+  },
+  royal_halberdier: {
+    id: 'royal_halberdier', name: '皇家戟兵', category: 'spear', tier: 5,
+    hp: 132, atk: 30, def: 16, speed: 50, range: 42, cost: 52,
+    color: '#2e5d7d', weapon: 'spear', desc: '王室精銳長戟兵，兼具重甲防禦與反騎威力。',
+  },
+  viking_berserker: {
+    id: 'viking_berserker', name: '維京狂戰士', category: 'infantry', tier: 5,
+    hp: 138, atk: 36, def: 10, speed: 68, range: 30, cost: 54,
+    color: '#3c6e96', weapon: 'axe', desc: '北境霜狼精銳，狂暴雙斧砍殺力冠絕全大陸。',
+  },
+  imperial_cataphract: {
+    id: 'imperial_cataphract', name: '帝國重甲騎兵', category: 'cavalry', tier: 5,
+    hp: 165, atk: 36, def: 18, speed: 88, range: 36, cost: 64,
+    color: '#d4a644', weapon: 'lance', desc: '人馬俱甲的鋼鐵洪流，碾壓一切弓弩陣線。',
+  },
+  repeating_crossbow: {
+    id: 'repeating_crossbow', name: '鋼鐵連弩', category: 'ranged', tier: 5,
+    hp: 84, atk: 32, def: 10, speed: 48, range: 275, cost: 60,
+    color: '#737f91', weapon: 'crossbow', desc: '古帝國秘傳連弩，極高射速傾瀉金屬風暴。',
+  },
+  royal_guard: {
+    id: 'royal_guard', name: '皇家近衛', category: 'elite', tier: 6,
+    hp: 195, atk: 42, def: 22, speed: 66, range: 36, cost: 78,
+    color: '#e6be5a', weapon: 'sword_shield', desc: '皇帝親衛鐵軍，不被任何兵種克制且全屬性碾壓。',
+  },
+};
+function getCounterMultiplier(attackerCategory, defenderCategory) {
+  if (attackerCategory === 'spear' && defenderCategory === 'cavalry') return 1.4;
+  if (attackerCategory === 'cavalry' && defenderCategory === 'ranged') return 1.4;
+  if (attackerCategory === 'ranged' && defenderCategory === 'spear') return 1.35;
+  if (attackerCategory === 'ranged' && defenderCategory === 'infantry') return 0.65;
+  if (attackerCategory === 'elite') return 1.15;
+  return 1.0;
+}
+const FORMATIONS = {
+  square: { id: 'square', name: '方陣', atkMult: 1.0, defMult: 1.25, rangeMult: 1.0, speedMult: 0.92, desc: '全軍防禦 +25%，穩如泰山。' },
+  wedge:  { id: 'wedge',  name: '鋒矢陣', atkMult: 1.25, defMult: 0.92, rangeMult: 1.0, speedMult: 1.12, desc: '近戰衝鋒傷害 +25%，移速加快。' },
+  crane:  { id: 'crane',  name: '鶴翼陣', atkMult: 1.05, defMult: 0.95, rangeMult: 1.22, speedMult: 1.0, desc: '遠程射擊威力 +22%，拉開火力網。' },
+  circle: { id: 'circle', name: '圓陣', atkMult: 0.95, defMult: 1.18, rangeMult: 1.0, speedMult: 0.88, skillResist: 0.8, desc: '抵抗包抄，承受武將技傷害 -20%。' },
+};
+const SKILLS = {
+  power_strike: {
+    id: 'power_strike', name: '奮力一擊', mpCost: 22, cooldown: 5,
+    type: 'single_burst', power: 1.8, radius: 95, color: '#f5b841',
+    desc: '武將蓄力重劈，對前方敵軍與敵將造成重創。',
+  },
+  iron_wall: {
+    id: 'iron_wall', name: '鐵壁號令', mpCost: 28, cooldown: 9,
+    type: 'buff_heal', healPct: 0.18, duration: 7, color: '#58b87c',
+    desc: '鼓舞全軍恢復 18% 體力並短暫提升防禦。',
+  },
+  arrow_rain: {
+    id: 'arrow_rain', name: '箭雨齊發', mpCost: 34, cooldown: 8,
+    type: 'aoe_field', power: 1.45, radius: 220, color: '#e6c873',
+    desc: '號令漫天箭矢覆蓋敵陣，對大量敵兵造成穿刺傷害。',
+  },
+  whirlwind: {
+    id: 'whirlwind', name: '旋風斬', mpCost: 36, cooldown: 8,
+    type: 'around_general', power: 2.1, radius: 145, color: '#7cc4fa',
+    desc: '武將揮舞狂風劍氣，橫掃周圍所有敵軍並擊退。',
+  },
+  holy_charge: {
+    id: 'holy_charge', name: '聖騎衝鋒', mpCost: 44, cooldown: 10,
+    type: 'line_sweep', power: 2.3, radius: 260, color: '#f26a4b',
+    desc: '召喚黃金騎魂橫貫戰場，衝垮敵軍陣線。',
+  },
+  hellfire: {
+    id: 'hellfire', name: '烈焰火海', mpCost: 50, cooldown: 11,
+    type: 'aoe_field', power: 2.6, radius: 260, color: '#ff5126',
+    desc: '在敵陣中央引燃焦土火海，焚燒成片敵兵與武將。',
+  },
+  thunder_judgment: {
+    id: 'thunder_judgment', name: '天雷審判', mpCost: 58, cooldown: 12,
+    type: 'global_strike', power: 2.95, radius: 420, color: '#b8e0ff',
+    desc: '九天落雷轟擊敵軍主力，對敵將與精銳造成毀滅打擊。',
+  },
+  sovereign_wrath: {
+    id: 'sovereign_wrath', name: '王者降臨', mpCost: 68, cooldown: 14,
+    type: 'global_ultimate', power: 3.4, healPct: 0.25, radius: 520, color: '#ffd966',
+    desc: '帝王天威震懾全場：恢復我軍 25% 體力並對全體敵軍降下天罰！',
+  },
+};
+const ORIGINS = [
+  {
+    id: 'serf',
+    name: '逃亡農奴',
+    desc: '飽經飢荒與壓迫，深諳底層人心與號召之力，流民更願追隨於你。',
+    bonusText: '統御 +10 ｜ 起始金幣 220 ｜ 起始名望 15',
+    stats: { might: 56, intellect: 52, leadership: 68, gold: 220, renown: 15 },
+  },
+  {
+    id: 'deserter',
+    name: '戰場逃兵',
+    desc: '曾在邊境屍山血海中爬出，刀法狠辣，單挑與衝鋒更具威脅。',
+    bonusText: '武力 +12 ｜ 起始金幣 180 ｜ 起始名望 10',
+    stats: { might: 70, intellect: 48, leadership: 58, gold: 180, renown: 10 },
+  },
+  {
+    id: 'smith',
+    name: '落魄鐵匠之子',
+    desc: '通曉軍械鍛造與戰略計謀，蓄氣施放武將技更快，並帶有家傳積蓄。',
+    bonusText: '智力 +12 ｜ 起始金幣 320 ｜ 起始名望 12',
+    stats: { might: 58, intellect: 68, leadership: 58, gold: 320, renown: 12 },
+  },
+];
+
+
+/* ===== src/data/worldData.js ===== */
+/**
+ * 瓦羅利亞大陸（Valoria）五大王國、15 座城池拓撲與 22 位名將/草根同伴資料庫
+ */
+const FACTIONS = {
+  player: {
+    id: 'player',
+    name: '無名鐵旗軍',
+    shortName: '我軍',
+    color: '#c93838',
+    accent: '#f0c451',
+    bannerSymbol: '⚔',
+    portrait: 'protagonist',
+    desc: '由無名小卒親手拉起的鐵血義軍，目標是終結亂世、統一大陸。',
+  },
+  iron_lion: {
+    id: 'iron_lion',
+    name: '鐵獅王國',
+    shortName: '鐵獅',
+    color: '#b83232',
+    accent: '#f3c653',
+    bannerSymbol: '🦁',
+    portrait: 'lion',
+    specialty: '重裝騎士與精銳劍士',
+    desc: '盤踞中部沃野的封建騎士強權，國王理查德三世野心勃勃。',
+  },
+  frostwolf: {
+    id: 'frostwolf',
+    name: '北境霜狼',
+    shortName: '霜狼',
+    color: '#346899',
+    accent: '#cfe4f7',
+    bannerSymbol: '🐺',
+    portrait: 'wolf',
+    specialty: '維京狂戰士與重斧盾衛',
+    desc: '北方峽灣與雪原的剽悍部落聯盟，由霜狼大公拉格納統治。',
+  },
+  sunspire: {
+    id: 'sunspire',
+    name: '砂海蘇丹國',
+    shortName: '砂海',
+    color: '#c48629',
+    accent: '#ffe18c',
+    bannerSymbol: '☀',
+    portrait: 'sultan',
+    specialty: '馬穆魯克輕騎與彎刀突騎',
+    desc: '南方大漠綠洲的富庶帝國，蘇丹薩拉赫麾下鐵騎疾如烈風。',
+  },
+  emerald_vale: {
+    id: 'emerald_vale',
+    name: '翡翠弓林公國',
+    shortName: '弓林',
+    color: '#2c7548',
+    accent: '#b4ebc5',
+    bannerSymbol: '🏹',
+    portrait: 'ranger',
+    specialty: '精銳長弓手與森林長槍兵',
+    desc: '東部密林高地的古老公國，女公爵艾蓮娜的長弓營令諸國聞風喪膽。',
+  },
+  silver_eagle: {
+    id: 'silver_eagle',
+    name: '銀鷹帝國',
+    shortName: '銀鷹',
+    color: '#5f6b7d',
+    accent: '#e0e6f0',
+    bannerSymbol: '🦅',
+    portrait: 'eagle',
+    specialty: '鋼鐵重盾方陣與帝國連弩',
+    desc: '西部山脈的古帝國正統繼承者，老皇奧古斯都誓言重鑄昔日榮光。',
+  },
+  bandit: {
+    id: 'bandit',
+    name: '邊境盜匪',
+    shortName: '盜匪',
+    color: '#5c4033',
+    accent: '#d99c79',
+    bannerSymbol: '☠',
+    portrait: 'bandit',
+    specialty: '流寇與逃兵',
+    desc: '盤踞荒野與商道的紅巾盜匪，是無名小卒初出茅廬最好的磨刀石。',
+  },
+};
+
+/**
+ * 15 Cities laid out on a 1000 x 600 Valoria parchment continent canvas
+ */
+const INITIAL_CITIES = [
+  // 1. 鐵獅王國 (Central Plains)
+  {
+    id: 'lionheart', name: '獅心城', factionId: 'iron_lion', isCapital: true,
+    x: 495, y: 295, biome: 'plains', economy: 85, defense: 80, population: 14000, manpower: 420,
+    neighbors: ['goldwheat', 'redcliff', 'oldbridge', 'oakwatch', 'flintpass'],
+    desc: '瓦羅利亞大陸中心最繁華的王都，高牆林立，騎士雲集。',
+  },
+  {
+    id: 'goldwheat', name: '金麥堡', factionId: 'iron_lion', isCapital: false,
+    x: 445, y: 215, biome: 'plains', economy: 68, defense: 58, population: 9200, manpower: 260,
+    neighbors: ['lionheart', 'wolfspine', 'stonegate', 'snowiron'],
+    desc: '盛產小麥與戰馬的富庶糧倉，兵家必爭之地。',
+  },
+  {
+    id: 'redcliff', name: '紅崖要塞', factionId: 'iron_lion', isCapital: false,
+    x: 565, y: 365, biome: 'plains', economy: 54, defense: 65, population: 7600, manpower: 220,
+    neighbors: ['lionheart', 'mistvale', 'goldoasis', 'flintpass'],
+    desc: '扼守南北商道的赤岩關隘，邊境盜匪常在周邊出沒。',
+  },
+
+  // 2. 北境霜狼 (Northern Frost Fjords)
+  {
+    id: 'frostfang', name: '霜牙港', factionId: 'frostwolf', isCapital: true,
+    x: 465, y: 85, biome: 'snow', economy: 72, defense: 78, population: 11200, manpower: 380,
+    neighbors: ['snowiron', 'wolfspine'],
+    desc: '北境冰海沿岸的維京大港，戰船與狂戰士的發源地。',
+  },
+  {
+    id: 'snowiron', name: '雪鐵鎮', factionId: 'frostwolf', isCapital: false,
+    x: 610, y: 125, biome: 'snow', economy: 62, defense: 60, population: 8400, manpower: 250,
+    neighbors: ['frostfang', 'goldwheat', 'emerald_city', 'oakwatch'],
+    desc: '盛產寒鐵的礦業重鎮，打造出大陸最鋒利的戰斧。',
+  },
+  {
+    id: 'wolfspine', name: '狼脊堡', factionId: 'frostwolf', isCapital: false,
+    x: 335, y: 135, biome: 'snow', economy: 55, defense: 68, population: 7800, manpower: 240,
+    neighbors: ['frostfang', 'goldwheat', 'stonegate'],
+    desc: '建於雪山脊背上的堅城，長年抵禦銀鷹帝國的北伐。',
+  },
+
+  // 3. 砂海蘇丹國 (Southern Desert)
+  {
+    id: 'sunspire_city', name: '烈日都', factionId: 'sunspire', isCapital: true,
+    x: 470, y: 525, biome: 'desert', economy: 88, defense: 75, population: 13800, manpower: 400,
+    neighbors: ['goldoasis', 'flintpass'],
+    desc: '黃金穹頂閃耀於大漠中央的蘇丹王都，香料與駿馬匯聚之地。',
+  },
+  {
+    id: 'goldoasis', name: '金沙綠洲', factionId: 'sunspire', isCapital: false,
+    x: 645, y: 495, biome: 'desert', economy: 70, defense: 55, population: 9500, manpower: 270,
+    neighbors: ['sunspire_city', 'redcliff', 'mistvale'],
+    desc: '沙漠東緣的生命綠洲，商隊絡繹不絕。',
+  },
+  {
+    id: 'flintpass', name: '火石關', factionId: 'sunspire', isCapital: false,
+    x: 365, y: 455, biome: 'desert', economy: 58, defense: 66, population: 7900, manpower: 230,
+    neighbors: ['sunspire_city', 'lionheart', 'redcliff', 'oldbridge'],
+    desc: '扼守沙漠通往中原的炙熱峽谷，易守難攻。',
+  },
+
+  // 4. 翡翠弓林公國 (Eastern Forest)
+  {
+    id: 'emerald_city', name: '翠葉城', factionId: 'emerald_vale', isCapital: true,
+    x: 830, y: 230, biome: 'forest', economy: 76, defense: 76, population: 11500, manpower: 350,
+    neighbors: ['snowiron', 'oakwatch', 'mistvale'],
+    desc: '構築於千年古樹與白石山崖間的翡翠王城。',
+  },
+  {
+    id: 'oakwatch', name: '橡木哨站', factionId: 'emerald_vale', isCapital: false,
+    x: 695, y: 240, biome: 'forest', economy: 58, defense: 62, population: 8100, manpower: 240,
+    neighbors: ['emerald_city', 'snowiron', 'lionheart', 'mistvale'],
+    desc: '長弓遊俠鎮守的林地前哨，箭樓密布。',
+  },
+  {
+    id: 'mistvale', name: '霧谷堡', factionId: 'emerald_vale', isCapital: false,
+    x: 765, y: 380, biome: 'forest', economy: 60, defense: 64, population: 8300, manpower: 230,
+    neighbors: ['emerald_city', 'oakwatch', 'redcliff', 'goldoasis'],
+    desc: '終年迷霧繚繞的山谷城堡，進可窺視砂海，退可守衛弓林。',
+  },
+
+  // 5. 銀鷹帝國 (Western Mountains)
+  {
+    id: 'eagle_capital', name: '銀鷹皇城', factionId: 'silver_eagle', isCapital: true,
+    x: 155, y: 295, biome: 'mountain', economy: 82, defense: 88, population: 13200, manpower: 390,
+    neighbors: ['stonegate', 'oldbridge'],
+    desc: '昔日統一大陸的古帝國首都，城牆厚重如山。',
+  },
+  {
+    id: 'stonegate', name: '石門要塞', factionId: 'silver_eagle', isCapital: false,
+    x: 245, y: 205, biome: 'mountain', economy: 60, defense: 74, population: 8600, manpower: 260,
+    neighbors: ['eagle_capital', 'wolfspine', 'goldwheat', 'oldbridge'],
+    desc: '橫跨西境山隘的巨型堡壘，帝國連弩手常年駐守。',
+  },
+  {
+    id: 'oldbridge', name: '古橋鎮', factionId: 'silver_eagle', isCapital: false,
+    x: 280, y: 365, biome: 'mountain', economy: 64, defense: 58, population: 9000, manpower: 245,
+    neighbors: ['eagle_capital', 'stonegate', 'lionheart', 'flintpass'],
+    desc: '帝國邊陲的河谷商鎮，因長年戰亂城防略顯殘破，常是起義者的首選目標。',
+  },
+];
+const INITIAL_GENERALS = [
+  // Iron Lion
+  { id: 'gen_richard', name: '理查德三世', title: '鐵獅國王', portrait: 'lion', factionId: 'iron_lion', cityId: 'lionheart', level: 16, rankIndex: 5, might: 88, intellect: 76, leadership: 90, troopType: 'templar_knight', troops: 95, loyalty: 100, isMonarch: true },
+  { id: 'gen_gawain', name: '高文爵士', title: '白銀騎士長', portrait: 'lion', factionId: 'iron_lion', cityId: 'goldwheat', level: 11, rankIndex: 3, might: 82, intellect: 65, leadership: 78, troopType: 'heavy_swordsman', troops: 65, loyalty: 85 },
+  { id: 'gen_cedric', name: '塞德里克', title: '紅崖守將', portrait: 'companion', factionId: 'iron_lion', cityId: 'redcliff', level: 7, rankIndex: 2, might: 72, intellect: 60, leadership: 68, troopType: 'spearman', troops: 42, loyalty: 72 },
+
+  // Frostwolf
+  { id: 'gen_ragnar', name: '拉格納大公', title: '霜狼之王', portrait: 'wolf', factionId: 'frostwolf', cityId: 'frostfang', level: 16, rankIndex: 5, might: 94, intellect: 66, leadership: 86, troopType: 'viking_berserker', troops: 92, loyalty: 100, isMonarch: true },
+  { id: 'gen_bjorn', name: '鐵骨比約恩', title: '狂斧先鋒', portrait: 'wolf', factionId: 'frostwolf', cityId: 'snowiron', level: 10, rankIndex: 3, might: 86, intellect: 54, leadership: 74, troopType: 'heavy_swordsman', troops: 60, loyalty: 82 },
+  { id: 'gen_astrid', name: '盾女阿斯特麗德', title: '狼脊女傑', portrait: 'wolf', factionId: 'frostwolf', cityId: 'wolfspine', level: 8, rankIndex: 2, might: 77, intellect: 70, leadership: 76, troopType: 'shield_infantry', troops: 46, loyalty: 78 },
+
+  // Sunspire
+  { id: 'gen_salah', name: '薩拉赫蘇丹', title: '烈日君主', portrait: 'sultan', factionId: 'sunspire', cityId: 'sunspire_city', level: 16, rankIndex: 5, might: 84, intellect: 90, leadership: 92, troopType: 'imperial_cataphract', troops: 95, loyalty: 100, isMonarch: true },
+  { id: 'gen_tariq', name: '塔里克', title: '彎刀將軍', portrait: 'sultan', factionId: 'sunspire', cityId: 'goldoasis', level: 10, rankIndex: 3, might: 80, intellect: 72, leadership: 76, troopType: 'light_cavalry', troops: 58, loyalty: 80 },
+  { id: 'gen_farid', name: '法里德', title: '火石守備官', portrait: 'sultan', factionId: 'sunspire', cityId: 'flintpass', level: 7, rankIndex: 2, might: 71, intellect: 68, leadership: 70, troopType: 'archer', troops: 40, loyalty: 70 },
+
+  // Emerald Vale
+  { id: 'gen_elena', name: '艾蓮娜女公爵', title: '翡翠箭后', portrait: 'ranger', factionId: 'emerald_vale', cityId: 'emerald_city', level: 15, rankIndex: 5, might: 80, intellect: 88, leadership: 86, troopType: 'longbowman', troops: 90, loyalty: 100, isMonarch: true },
+  { id: 'gen_rowan', name: '羅文遊俠', title: '橡木獵手', portrait: 'ranger', factionId: 'emerald_vale', cityId: 'oakwatch', level: 9, rankIndex: 3, might: 75, intellect: 76, leadership: 72, troopType: 'archer', troops: 54, loyalty: 80 },
+  { id: 'gen_sylvan', name: '希爾萬', title: '霧谷槍衛長', portrait: 'ranger', factionId: 'emerald_vale', cityId: 'mistvale', level: 8, rankIndex: 2, might: 74, intellect: 70, leadership: 74, troopType: 'heavy_pikeman', troops: 48, loyalty: 75 },
+
+  // Silver Eagle
+  { id: 'gen_augustus', name: '奧古斯都', title: '銀鷹老皇', portrait: 'eagle', factionId: 'silver_eagle', cityId: 'eagle_capital', level: 17, rankIndex: 6, might: 84, intellect: 92, leadership: 94, troopType: 'repeating_crossbow', troops: 102, loyalty: 100, isMonarch: true },
+  { id: 'gen_marcus', name: '馬庫斯元帥', title: '石門鐵壁', portrait: 'eagle', factionId: 'silver_eagle', cityId: 'stonegate', level: 11, rankIndex: 3, might: 83, intellect: 78, leadership: 82, troopType: 'crossbowman', troops: 64, loyalty: 86 },
+  { id: 'gen_lucius', name: '盧修斯', title: '古橋鎮守將', portrait: 'eagle', factionId: 'silver_eagle', cityId: 'oldbridge', level: 5, rankIndex: 1, might: 66, intellect: 62, leadership: 64, troopType: 'shield_infantry', troops: 28, loyalty: 62 },
+];
+
+/**
+ * Recruitable Tavern Companions (草根英雄與落魄名士)
+ */
+const TAVERN_COMPANIONS = [
+  { id: 'comp_boris', name: '鐵鎚鮑里斯', title: '老兵什長', portrait: 'companion', level: 2, rankIndex: 1, might: 74, intellect: 52, leadership: 68, troopType: 'shield_infantry', troops: 12, hireCost: 140, desc: '曾在鐵獅王國服役十年的老盾兵，擅長正面硬撼。' },
+  { id: 'comp_lyra', name: '神射手萊拉', title: '林地獵女', portrait: 'ranger', level: 3, rankIndex: 1, might: 68, intellect: 72, leadership: 66, troopType: 'archer', troops: 14, hireCost: 180, desc: '被貴族奪去家園的翡翠林地弓手，箭法百步穿楊。' },
+  { id: 'comp_khalid', name: '流沙哈立德', title: '沙漠斥候', portrait: 'sultan', level: 4, rankIndex: 2, might: 76, intellect: 68, leadership: 72, troopType: 'light_cavalry', troops: 18, hireCost: 240, desc: '來自砂海的落難騎手，最擅長側翼切斷敵軍弓手。' },
+  { id: 'comp_ulfric', name: '斷牙烏弗里克', title: '北境浪人', portrait: 'wolf', level: 5, rankIndex: 2, might: 84, intellect: 50, leadership: 68, troopType: 'spearman', troops: 20, hireCost: 280, desc: '因不滿部落內鬥而南下的北境猛漢，力大無窮。' },
+  { id: 'comp_valen', name: '軍師瓦倫', title: '流亡書記官', portrait: 'eagle', level: 4, rankIndex: 2, might: 56, intellect: 88, leadership: 80, troopType: 'crossbowman', troops: 18, hireCost: 260, desc: '銀鷹帝國前宮廷參謀，擅長連弩陣與大範圍軍師技。' },
+];
+
+
+/* ===== src/data/storyEvents.js ===== */
+/**
+ * 五階段「無名小卒 → 統一大陸稱帝」史詩劇本與動態中世紀事件庫
+ */
+const CAMPAIGN_STAGES = [
+  { stage: 1, title: '第一幕：泥濘求生', goal: '剿滅邊境盜匪、擴編至 15 名以上士兵，累積名望達 60。' },
+  { stage: 2, title: '第二幕：血旗傭兵', goal: '累積名望達 160 或等級達 Lv 6，選擇投效王國或自立佔城。' },
+  { stage: 3, title: '第三幕：封臣或割據', goal: '攻佔你的第一座城池，建立根據地並壯大軍團。' },
+  { stage: 4, title: '第四幕：權謀與征伐', goal: '招降名將、連橫破敵，攻佔至少 8 座城池稱霸半壁江山。' },
+  { stage: 5, title: '第五幕：統一瓦羅利亞', goal: '攻克全部 15 座城池，終結五國亂世，登基稱帝！' },
+];
+const STORY_EVENTS = [
+  {
+    id: 'evt_stage1_intro',
+    stage: 1,
+    once: true,
+    portrait: 'companion',
+    title: '第一幕：泥濘中的五條爛命',
+    condition: (s) => s.day >= 2 && !s.flags.evt_stage1_intro,
+    text: '寒風捲過紅崖要塞外的荒村。五大王國連年混戰，賦稅壓得百姓喘不過氣。\n\n你身旁只站著五個手持木叉與鏽刀的邊境民兵，口袋裡叮噹作響的銅幣勉強夠買三天黑麵包。此時，酒館裡滿臉刀疤的老兵鮑里斯走上前，指著北面冒煙的村莊低聲道：\n「紅巾盜匪又來搶糧了，村長懸賞 180 金幣。無名小子，這是我們掙出第一桶血錢的機會——你打算怎麼做？」',
+    choices: [
+      {
+        label: '「正合我意！帶上人馬，今夜就去剿匪！」',
+        hint: '名望 +20，獲得 80 金幣軍資，立即刷出一支弱小盜匪供你練兵',
+        effect: (s) => {
+          s.renown += 20;
+          s.gold += 80;
+          return '你振臂一呼，五名民兵眼中燃起鬥志！快點擊地圖上的【紅巾盜匪】展開第一場實戰吧。';
+        },
+      },
+      {
+        label: '「先收攏逃難流民，把人馬擴充起來再戰。」',
+        hint: '主角立即補充民兵至帶兵上限，名望 +10',
+        effect: (s) => {
+          s.renown += 10;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.troops = hero.maxTroops;
+          return '你以誠意打動了荒村流民，隊伍迅速補滿編制，士氣大振！';
+        },
+      },
+    ],
+  },
+  {
+    id: 'evt_stage2_mercenary',
+    stage: 2,
+    once: true,
+    portrait: 'lion',
+    title: '第二幕：血旗傭兵的聘書',
+    condition: (s) => s.renown >= 60 && !s.flags.evt_stage2_mercenary,
+    text: '你接連擊潰邊境盜匪的事蹟傳遍了酒館與市集，人們開始稱呼你的隊伍為「無名鐵旗軍」。\n\n這天傍晚，一名身披鐵獅王國徽章的信使策馬而來，遞上一封火漆密函：\n「理查德三世陛下聽聞閣下驍勇，願以 450 金幣聘請閣下擔任王國傭兵團，協助牽制西境的銀鷹帝國；但酒館的同行也提醒你，替國王賣命往往淪為炮灰，不如保持自由身左右逢源。」',
+    choices: [
+      {
+        label: '接受鐵獅王國傭兵合約（成為鐵獅盟友）',
+        hint: '獲得 450 金幣，與鐵獅王國結盟，名望 +35',
+        effect: (s) => {
+          s.gold += 450;
+          s.renown += 35;
+          s.alliedFactionId = 'iron_lion';
+          s.stage = Math.max(s.stage, 2);
+          return '你接過金袋與傭兵契約，正式成為鐵獅王國的客卿傭兵！與此同時，你的名聲已響徹中部平原。';
+        },
+      },
+      {
+        label: '婉拒聘書，維持獨立自由傭兵團',
+        hint: '獲得 220 金幣民間募捐，名望 +55，全軍獲得 120 經驗',
+        effect: (s) => {
+          s.gold += 220;
+          s.renown += 55;
+          s.stage = Math.max(s.stage, 2);
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 120; });
+          return '「我只為自己與弟兄而戰！」你的傲骨贏得江湖敬重，四方好漢紛紛慕名而來。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'evt_stage3_crossroads',
+    stage: 3,
+    once: true,
+    portrait: 'eagle',
+    title: '第三幕：封臣還是自立為王？',
+    condition: (s) => (s.renown >= 160 || (s.generals.find((g) => g.isProtagonist)?.level >= 6)) && !s.flags.evt_stage3_crossroads,
+    text: '連年大戰讓五大王國疲憊不堪。西境銀鷹帝國的邊城【古橋鎮】守軍久未領餉，城防空虛；而其他王國的領主們也在拉攏你這支迅速崛起的勁旅。\n\n你的副官在營帳中鋪開瓦羅利亞地圖，神色凝重：\n「老大，我們不再是當初的五個泥腿子了。現在擺在面前的有兩條路：向強國稱臣換取後勤支援，或者趁亂直接攻下一座城池，自立為王！」',
+    choices: [
+      {
+        label: '「王侯將相寧有種乎！我們自己打下一座城，自立為王！」',
+        hint: '名望 +90，金幣 +500，解鎖全軍攻城士氣加成（古橋鎮或任意弱城皆可攻打）',
+        effect: (s) => {
+          s.renown += 90;
+          s.gold += 500;
+          s.alliedFactionId = null;
+          s.stage = Math.max(s.stage, 3);
+          return '你拔劍斬斷木桌，立下自立誓言！進軍地圖上守備較弱的城池（如古橋鎮或紅崖要塞），奪下屬於你的第一塊封地吧！';
+        },
+      },
+      {
+        label: '「先借勢壯大：向鐵獅王國暫時稱臣，領取大量軍資與精兵！」',
+        hint: '獲得 900 金幣，主角兵力補滿並獲得 200 經驗，日後隨時可起兵反叛',
+        effect: (s) => {
+          s.gold += 900;
+          s.renown += 45;
+          s.alliedFactionId = 'iron_lion';
+          s.stage = Math.max(s.stage, 3);
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) {
+            hero.troops = hero.maxTroops;
+            hero.xp += 200;
+          }
+          return '你暫時低頭換取了豐厚軍資與喘息空間——但誰都知道，這把出鞘的利刃終將反噬舊秩序。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'evt_stage4_intrigue',
+    stage: 4,
+    once: true,
+    portrait: 'sultan',
+    title: '第四幕：諸王合縱與密使來訪',
+    condition: (s) => s.cities.filter((c) => c.factionId === 'player').length >= 4 && !s.flags.evt_stage4_intrigue,
+    text: '你的鐵旗已插上大陸多座重鎮，昔日高高在上的五大國王終於感到了恐懼！\n\n砂海蘇丹國與翡翠弓林公國秘密遣使前來：一方面警告你停止擴張，另一方面又暗中試探是否願瓜分其餘王國。同時，軍營中傳來消息——許多敵國守將對各自昏庸的君主心懷不滿。',
+    choices: [
+      {
+        label: '重金賄賂敵國邊將，瓦解其軍心',
+        hint: '消耗 400 金幣（若不足則免費改以威望震懾），名望 +100，所有敵將忠誠度下降 15（更易勸降！）',
+        effect: (s) => {
+          if (s.gold >= 400) s.gold -= 400;
+          s.renown += 100;
+          s.stage = Math.max(s.stage, 4);
+          s.generals.filter((g) => g.factionId !== 'player' && !g.isMonarch).forEach((g) => {
+            g.loyalty = Math.max(25, g.loyalty - 15);
+          });
+          return '你的金銀與賢名動搖了各國軍心！今後在戰場俘虜敵將時，勸降成功率大幅提升。';
+        },
+      },
+      {
+        label: '當眾焚毀密函，向五國宣示「唯戰而已」！',
+        hint: '全體我方武將立即獲得 350 經驗，名望 +140，獲得 600 戰爭籌款',
+        effect: (s) => {
+          s.renown += 140;
+          s.gold += 600;
+          s.stage = Math.max(s.stage, 4);
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 350; });
+          return '熊熊火光照亮全軍面龐！「無名小卒已成大陸霸主之姿」的消息震動五國朝野！';
+        },
+      },
+    ],
+  },
+  {
+    id: 'evt_stage5_final',
+    stage: 5,
+    once: true,
+    portrait: 'wolf',
+    title: '第五幕：瓦羅利亞的最後黎明',
+    condition: (s) => s.cities.filter((c) => c.factionId === 'player').length >= 10 && !s.flags.evt_stage5_final,
+    text: '三分之二的瓦羅利亞大陸已歸於你的旗幟之下！殘存的舊王國退守最後幾座孤城，做著垂死掙扎。\n\n全軍上下高呼你的名號，工匠連夜趕製出象徵統一的黃金皇冠。只要攻下最後的敵城，你將從一介無名小卒，化身為史書上永垂不朽的瓦羅利亞皇帝！',
+    choices: [
+      {
+        label: '頒布《大赦與封賞詔書》，全軍總動員！',
+        hint: '名望 +200，獲得 1200 金幣，我方全部城池預備兵 +150',
+        effect: (s) => {
+          s.renown += 200;
+          s.gold += 1200;
+          s.stage = 5;
+          s.cities.filter((c) => c.factionId === 'player').forEach((c) => {
+            c.manpower += 150;
+          });
+          return '各地青壯踴躍投軍，糧草源源不絕！發起最後總攻，一統天下！';
+        },
+      },
+    ],
+  },
+];
+
+/**
+ * Repeatable dynamic medieval world events (triggered periodically on the overworld)
+ */
+const RANDOM_EVENTS = [
+  {
+    id: 'rnd_refugees',
+    portrait: 'companion',
+    title: '荒野流民投奔',
+    text: '一隊因戰火失去家園的流民在行軍途中攔住你的去路，請求跟隨你的旗幟求一條活路。',
+    choices: [
+      {
+        label: '開倉放糧收編他們',
+        hint: '花費 60 金幣，主角軍團補充兵力（最高補滿），名望 +15',
+        effect: (s) => {
+          const cost = Math.min(s.gold, 60);
+          s.gold -= cost;
+          s.renown += 15;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.troops = Math.min(hero.maxTroops, hero.troops + 15);
+          return '流民感激涕零，青壯拿起武器加入了你的隊伍！';
+        },
+      },
+      {
+        label: '贈予少量路費讓他們自行安家',
+        hint: '名望 +8',
+        effect: (s) => {
+          s.renown += 8;
+          return '百姓感念你的仁義，你的名聲在周邊流傳開來。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_weaponsmith',
+    portrait: 'eagle',
+    title: '流浪鍛造大師',
+    text: '一位從銀鷹帝國逃出的老鍛造師在營地外求見，願以低價為你的武將重新鍛造兵器與鎧甲。',
+    choices: [
+      {
+        label: '重金聘請鍛造（150 金幣）',
+        hint: '若金幣足夠：主角武力 +3、統御 +2',
+        effect: (s) => {
+          if (s.gold < 150) return '金幣不足，老鍛造師遺憾離去。';
+          s.gold -= 150;
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) {
+            hero.might += 3;
+            hero.leadership += 2;
+          }
+          return '寒光凜冽的新戰刃出爐！你的武力與統御獲得永久提升。';
+        },
+      },
+      {
+        label: '婉言謝絕',
+        hint: '無損耗',
+        effect: () => '你禮貌謝絕了鍛造師的好意，保存軍費以備不時之需。',
+      },
+    ],
+  },
+  {
+    id: 'rnd_caravan',
+    portrait: 'sultan',
+    title: '遇劫的砂海商隊',
+    text: '你在官道旁撞見一支遭盜匪圍攻的砂海商隊，商隊首領高聲呼救並承諾重謝。',
+    choices: [
+      {
+        label: '立刻驅散盜匪護送商隊',
+        hint: '獲得 220 金幣謝禮，名望 +22',
+        effect: (s) => {
+          s.gold += 220;
+          s.renown += 22;
+          return '盜匪見你旗幟望風而逃，商隊首領慷慨奉上 220 金幣謝禮！';
+        },
+      },
+      {
+        label: '趁火打劫徵收「過路軍稅」',
+        hint: '獲得 340 金幣，但名望 -20',
+        effect: (s) => {
+          s.gold += 340;
+          s.renown = Math.max(0, s.renown - 20);
+          return '你強行收繳了大片貨物換成軍餉，雖飽了荷包，卻令商旅側目。';
+        },
+      },
+    ],
+  },
+  {
+    id: 'rnd_tactician',
+    portrait: 'ranger',
+    title: '古戰場兵書殘卷',
+    text: '斥候在一座廢棄的古帝國哨塔中翻出一卷記載「方陣與連弩破騎」的羊皮兵書。',
+    choices: [
+      {
+        label: '全軍連夜研讀演練',
+        hint: '主角智力 +3，全體我方武將獲得 140 經驗',
+        effect: (s) => {
+          const hero = s.generals.find((g) => g.isProtagonist);
+          if (hero) hero.intellect += 3;
+          s.generals.filter((g) => g.factionId === 'player').forEach((g) => { g.xp += 140; });
+          return '將士們大受啟發，全軍戰術素養與經驗值顯著提升！';
+        },
+      },
+    ],
+  },
+];
+
+
+/* ===== src/engine/progression.js ===== */
+/**
+ * 仿《三國群英傳》升級經驗、帶兵上限（5→200）、爵位晉升與俘虜勸降系統
+ */
+function xpToNextLevel(level) {
+  return 100 + (level - 1) * 75;
+}
+function calcMaxHp(general) {
+  return Math.floor(140 + general.might * 2.2 + (general.level - 1) * (6 + general.might * 0.18));
+}
+function calcMaxMp(general) {
+  return Math.floor(55 + general.intellect * 1.1 + (general.level - 1) * (3 + general.intellect * 0.12));
+}
+
+/**
+ * 帶兵上限公式：
+ * - Lv 1 無名小卒固定 5 名民兵起家
+ * - 隨等級、爵位與統御成長，最高可達 200 名精銳大軍
+ */
+function calcMaxTroops(general) {
+  const rank = RANKS[Math.min(general.rankIndex || 0, RANKS.length - 1)];
+  if ((general.rankIndex || 0) === 0 && (general.level || 1) === 1) {
+    return 5;
+  }
+  const levelBonus = (general.level - 1) * 4;
+  const leadershipBonus = Math.floor(Math.max(0, (general.leadership || 50) - 50) * 0.35);
+  return Math.min(200, Math.max(5, rank.baseTroops + levelBonus + leadershipBonus));
+}
+function getUnlockedTroops(rankIndex = 0) {
+  const unlocked = [];
+  for (let i = 0; i <= Math.min(rankIndex, RANKS.length - 1); i++) {
+    for (const t of RANKS[i].unlockTroops) {
+      if (TROOP_TYPES[t] && !unlocked.includes(t)) unlocked.push(t);
+    }
+  }
+  return unlocked;
+}
+function getUnlockedSkills(rankIndex = 0) {
+  const unlocked = [];
+  for (let i = 0; i <= Math.min(rankIndex, RANKS.length - 1); i++) {
+    const sk = RANKS[i].unlockSkill;
+    if (SKILLS[sk] && !unlocked.includes(sk)) unlocked.push(sk);
+  }
+  return unlocked;
+}
+function hydrateGeneral(raw) {
+  const g = {
+    xp: 0,
+    loyalty: 100,
+    isProtagonist: false,
+    isMonarch: false,
+    cityId: null,
+    ...raw,
+  };
+  g.maxHp = calcMaxHp(g);
+  g.hp = g.hp != null ? Math.min(g.hp, g.maxHp) : g.maxHp;
+  g.maxMp = calcMaxMp(g);
+  g.mp = g.mp != null ? Math.min(g.mp, g.maxMp) : g.maxMp;
+  g.maxTroops = calcMaxTroops(g);
+  g.troops = g.troops != null ? Math.min(g.troops, g.maxTroops) : g.maxTroops;
+  g.skills = getUnlockedSkills(g.rankIndex || 0);
+  return g;
+}
+
+/**
+ * 參考《三國群英傳》經典經驗公式
+ */
+function calcBattleXp({ enemyLevel = 1, soldiersKilled = 0, wonDuel = true, capturedEnemy = false, wonCampaign = true }) {
+  if (!wonDuel) {
+    return Math.max(15, Math.floor((enemyLevel * 12 + soldiersKilled * 3) * 0.35));
+  }
+  const duelXp = enemyLevel * 34;
+  const killXp = soldiersKilled * 6;
+  const captureXp = capturedEnemy ? enemyLevel * 17 : 0;
+  const campaignXp = wonCampaign ? enemyLevel * 24 : 0;
+  return Math.max(40, duelXp + killXp + captureXp + campaignXp);
+}
+function applyXpAndLevelUp(general, xpGained) {
+  general.xp = (general.xp || 0) + xpGained;
+  const startLevel = general.level;
+  const maxLevel = 30;
+
+  while (general.level < maxLevel && general.xp >= xpToNextLevel(general.level)) {
+    general.xp -= xpToNextLevel(general.level);
+    general.level += 1;
+    general.might += 2;
+    general.intellect += 1 + (general.level % 2);
+    general.leadership += 2;
+  }
+
+  const prevMaxTroops = general.maxTroops || calcMaxTroops(general);
+  general.maxHp = calcMaxHp(general);
+  general.maxMp = calcMaxMp(general);
+  general.maxTroops = calcMaxTroops(general);
+  if (general.level > startLevel) {
+    general.hp = general.maxHp;
+    general.mp = general.maxMp;
+  }
+
+  return {
+    leveledUp: general.level > startLevel,
+    levelsGained: general.level - startLevel,
+    newLevel: general.level,
+    troopCapDelta: general.maxTroops - prevMaxTroops,
+  };
+}
+function getNextRank(general, playerRenown) {
+  const nextIdx = (general.rankIndex || 0) + 1;
+  if (nextIdx >= RANKS.length) return null;
+  const nextRank = RANKS[nextIdx];
+  const canPromote = general.level >= nextRank.minLevel && (!general.isProtagonist || playerRenown >= nextRank.minRenown);
+  return { nextIdx, nextRank, canPromote };
+}
+function promoteGeneral(general, playerRenown = 9999) {
+  const check = getNextRank(general, playerRenown);
+  if (!check || !check.canPromote) return { ok: false, reason: '未達晉升條件' };
+
+  const { nextIdx, nextRank } = check;
+  const prevRank = RANKS[general.rankIndex || 0];
+  general.rankIndex = nextIdx;
+  general.might += Math.max(1, nextRank.mightBonus - prevRank.mightBonus);
+  general.intellect += Math.max(1, nextRank.intellectBonus - prevRank.intellectBonus);
+  general.leadership += Math.max(2, nextRank.leadershipBonus - prevRank.leadershipBonus);
+  general.maxHp = calcMaxHp(general);
+  general.hp = general.maxHp;
+  general.maxMp = calcMaxMp(general);
+  general.mp = general.maxMp;
+  general.maxTroops = calcMaxTroops(general);
+  general.skills = getUnlockedSkills(general.rankIndex);
+
+  return {
+    ok: true,
+    rank: nextRank,
+    unlockedTroops: nextRank.unlockTroops.map((id) => TROOP_TYPES[id]?.name || id),
+    unlockedSkill: SKILLS[nextRank.unlockSkill]?.name || nextRank.unlockSkill,
+  };
+}
+function calcCaptureChance(enemyGeneral, wipedOut) {
+  if (wipedOut) return 1.0;
+  if (enemyGeneral.isMonarch) return 0.55;
+  return 0.72;
+}
+function calcPersuadeChance(enemyGeneral, playerRenown, protagonistLeadership) {
+  if (enemyGeneral.isMonarch) {
+    // Monarchs can still be persuaded if player renown is very high
+    const base = 0.25 + Math.min(0.45, playerRenown / 1600);
+    return Math.min(0.75, Math.max(0.15, base));
+  }
+  const loyaltyPenalty = (enemyGeneral.loyalty || 70) * 0.0055;
+  const renownBonus = Math.min(0.38, playerRenown / 900);
+  const leadBonus = Math.min(0.25, (protagonistLeadership - 50) * 0.004);
+  return Math.min(0.92, Math.max(0.28, 0.55 - loyaltyPenalty + renownBonus + leadBonus));
+}
+
+
+/* ===== src/engine/audioEngine.js ===== */
+/**
+ * Web Audio API 程序化中世紀音效引擎（零外部音檔依賴，離線即響）
+ */
+
+class AudioEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+  }
+
+  _ensureCtx() {
+    if (this.muted || typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  setMuted(flag) {
+    this.muted = !!flag;
+  }
+
+  isMuted() {
+    return this.muted;
+  }
+
+  toggleMute() {
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  _tone(freq, duration, type = 'triangle', gainVal = 0.12, delay = 0) {
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  playClick() {
+    this._tone(330, 0.07, 'triangle', 0.07);
+    this._tone(440, 0.06, 'sine', 0.04, 0.02);
+  }
+
+  playSword() {
+    this._tone(680 + Math.random() * 240, 0.07, 'sawtooth', 0.04);
+    this._tone(220, 0.08, 'triangle', 0.04, 0.015);
+  }
+
+  playArrow() {
+    this._tone(920, 0.05, 'sine', 0.03);
+    this._tone(520, 0.06, 'triangle', 0.025, 0.02);
+  }
+
+  playHorn() {
+    // Medieval brass war horn fifth
+    this._tone(196, 0.55, 'sawtooth', 0.08, 0);
+    this._tone(293.66, 0.65, 'sawtooth', 0.09, 0.16);
+    this._tone(392, 0.7, 'triangle', 0.08, 0.34);
+  }
+
+  playSkill() {
+    this._tone(146.8, 0.35, 'sawtooth', 0.12, 0);
+    this._tone(220, 0.38, 'sawtooth', 0.11, 0.07);
+    this._tone(440, 0.45, 'square', 0.09, 0.15);
+    this._tone(587.3, 0.55, 'triangle', 0.11, 0.24);
+  }
+
+  playLevelUp() {
+    const notes = [293.66, 369.99, 440, 587.33];
+    notes.forEach((n, i) => this._tone(n, 0.32, 'triangle', 0.11, i * 0.09));
+  }
+
+  playVictory() {
+    const fanfare = [261.63, 329.63, 392.0, 523.25, 659.25];
+    fanfare.forEach((n, i) => this._tone(n, 0.42, 'triangle', 0.11, i * 0.11));
+  }
+
+  playDefeat() {
+    const notes = [293.66, 261.63, 220, 174.61];
+    notes.forEach((n, i) => this._tone(n, 0.4, 'sawtooth', 0.07, i * 0.14));
+  }
+}
+const audioEngine = new AudioEngine();
+
+
+/* ===== src/engine/saveSystem.js ===== */
+/**
+ * 本地存檔系統（支援 3 組手動存檔槽 + 自動存檔）
+ */
+
+const PREFIX = 'medieval_heroes_save_v1_';
+
+function getStorage(customStorage) {
+  if (customStorage) return customStorage;
+  if (typeof window !== 'undefined' && window.localStorage) return window.localStorage;
+  return null;
+}
+function saveGame(slotId, state, customStorage) {
+  const storage = getStorage(customStorage);
+  if (!storage) return false;
+  const hero = state.generals.find((g) => g.isProtagonist);
+  const ownedCities = state.cities.filter((c) => c.factionId === 'player').length;
+  const payload = {
+    version: 1,
+    savedAt: Date.now(),
+    meta: {
+      heroName: hero ? hero.name : '無名小卒',
+      level: hero ? hero.level : 1,
+      rankIndex: hero ? hero.rankIndex : 0,
+      ownedCities,
+      year: state.year,
+      month: state.month,
+      day: state.day,
+      gold: state.gold,
+    },
+    state,
+  };
+  try {
+    storage.setItem(PREFIX + slotId, JSON.stringify(payload));
+    return true;
+  } catch {
+    return false;
+  }
+}
+function loadGame(slotId, customStorage) {
+  const storage = getStorage(customStorage);
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(PREFIX + slotId);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.state ? parsed.state : null;
+  } catch {
+    return null;
+  }
+}
+function listSaveSlots(customStorage) {
+  const storage = getStorage(customStorage);
+  const slots = ['autosave', 'slot_1', 'slot_2', 'slot_3'];
+  return slots.map((id) => {
+    if (!storage) return { id, meta: null };
+    try {
+      const raw = storage.getItem(PREFIX + id);
+      if (!raw) return { id, meta: null };
+      const parsed = JSON.parse(raw);
+      return { id, savedAt: parsed.savedAt, meta: parsed.meta || null };
+    } catch {
+      return { id, meta: null };
+    }
+  });
+}
+function deleteSave(slotId, customStorage) {
+  const storage = getStorage(customStorage);
+  if (!storage) return;
+  storage.removeItem(PREFIX + slotId);
+}
+
+
+/* ===== src/engine/overworldEngine.js ===== */
+/**
+ * 可暫停即時大地圖引擎：時間流逝、行軍遭遇、每月內政結算、AI 王國動態與劇本觸發
+ */
+
+
+
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+function createBanditEncounter(id, name, x, y, level, troops, troopType = 'militia') {
+  return {
+    id,
+    name,
+    x,
+    y,
+    rewardGold: 95 + level * 40 + troops * 4,
+    rewardRenown: 14 + level * 5,
+    general: hydrateGeneral({
+      id: `gen_${id}`,
+      name,
+      title: '盜匪頭目',
+      portrait: 'bandit',
+      factionId: 'bandit',
+      level,
+      rankIndex: Math.min(3, Math.floor(level / 4)),
+      might: 44 + level * 4,
+      intellect: 36 + level * 2,
+      leadership: 42 + level * 3,
+      troopType,
+      troops,
+      loyalty: 40,
+    }),
+  };
+}
+function createNewGameState({ heroName = '艾登', originId = 'serf' } = {}) {
+  const origin = ORIGINS.find((o) => o.id === originId) || ORIGINS[0];
+  const cities = deepClone(INITIAL_CITIES);
+  const generals = INITIAL_GENERALS.map((g) => hydrateGeneral(deepClone(g)));
+
+  const protagonist = hydrateGeneral({
+    id: 'player_hero',
+    name: heroName.trim() || '艾登',
+    title: '無名小卒',
+    portrait: 'protagonist',
+    factionId: 'player',
+    cityId: null,
+    level: 1,
+    rankIndex: 0,
+    might: origin.stats.might,
+    intellect: origin.stats.intellect,
+    leadership: origin.stats.leadership,
+    troopType: 'militia',
+    troops: 5,
+    isProtagonist: true,
+    loyalty: 100,
+  });
+  generals.unshift(protagonist);
+
+  // Start near Redcliff frontier village
+  const startX = 535;
+  const startY = 398;
+
+  return {
+    year: 1184,
+    month: 3,
+    day: 1,
+    speed: 1, // 0 = paused, 1 = normal, 3 = fast
+    gold: origin.stats.gold,
+    renown: origin.stats.renown,
+    stage: 1,
+    alliedFactionId: null,
+    victory: false,
+    battlesWon: 0,
+    battlesLost: 0,
+    generalsCaptured: 0,
+    generalsRecruited: 0,
+    cities,
+    generals,
+    tavernPool: deepClone(TAVERN_COMPANIONS),
+    playerArmy: {
+      x: startX,
+      y: startY,
+      targetX: startX,
+      targetY: startY,
+      targetType: null, // 'city' | 'bandit' | 'refugee' | 'point'
+      targetId: null,
+      generalIds: ['player_hero'],
+      formation: 'square',
+      stationedCityId: null,
+    },
+    bandits: [
+      createBanditEncounter('bandit_1', '紅巾斥候隊', 595, 415, 1, 6, 'militia'),
+      createBanditEncounter('bandit_2', '荒原劫匪團', 478, 392, 2, 10, 'militia'),
+      createBanditEncounter('bandit_3', '黑狼山賊營', 330, 412, 4, 18, 'spearman'),
+    ],
+    refugees: [
+      { id: 'ref_1', name: '邊境流民隊', x: 510, y: 345, troops: 5, gold: 35 },
+    ],
+    flags: {},
+    logs: [
+      { date: '1184年3月1日', text: `無名小卒「${protagonist.name}」僅帶著 5 名民兵踏上瓦羅利亞大陸，傳奇由此開始！`, important: true },
+    ],
+    pendingEvent: null,
+    pendingBattle: null,
+  };
+}
+function addLog(state, text, important = false) {
+  const date = `${state.year}年${state.month}月${state.day}日`;
+  state.logs.unshift({ date, text, important });
+  if (state.logs.length > 60) state.logs.length = 60;
+}
+function getPlayerArmyGenerals(state) {
+  return state.playerArmy.generalIds
+    .map((id) => state.generals.find((g) => g.id === id && g.factionId === 'player'))
+    .filter(Boolean);
+}
+function orderMarch(state, targetType, targetId, x, y) {
+  state.playerArmy.targetType = targetType;
+  state.playerArmy.targetId = targetId;
+  state.playerArmy.targetX = x;
+  state.playerArmy.targetY = y;
+  state.playerArmy.stationedCityId = null;
+}
+function spawnWorldEncounters(state) {
+  const hero = state.generals.find((g) => g.isProtagonist);
+  const heroLv = hero ? hero.level : 1;
+
+  if (state.bandits.length < 3) {
+    const spots = [
+      { x: 590, y: 420 }, { x: 425, y: 345 }, { x: 640, y: 315 },
+      { x: 325, y: 270 }, { x: 535, y: 175 }, { x: 700, y: 435 },
+    ];
+    const spot = spots[Math.floor(Math.random() * spots.length)];
+    const lv = Math.max(1, Math.min(16, heroLv + Math.floor(Math.random() * 3) - 1));
+    const troopCount = Math.min(90, 5 + lv * 5 + Math.floor(Math.random() * 6));
+    const pool = lv >= 6 ? ['spearman', 'light_cavalry', 'archer'] : lv >= 3 ? ['shield_infantry', 'spearman'] : ['militia'];
+    const tType = pool[Math.floor(Math.random() * pool.length)];
+    const names = ['紅巾盜匪', '鐵爪山賊', '黑脊劫掠者', '荒野逃兵團', '血斧流寇'];
+    const bName = names[Math.floor(Math.random() * names.length)];
+    state.bandits.push(createBanditEncounter(`bandit_${Date.now()}_${Math.floor(Math.random() * 999)}`, bName, spot.x, spot.y, lv, troopCount, tType));
+  }
+
+  if (state.refugees.length < 2 && Math.random() < 0.65) {
+    const rx = 250 + Math.floor(Math.random() * 520);
+    const ry = 160 + Math.floor(Math.random() * 310);
+    state.refugees.push({
+      id: `ref_${Date.now()}`,
+      name: '流亡農民隊',
+      x: rx,
+      y: ry,
+      troops: 4 + Math.min(16, heroLv * 2),
+      gold: 30 + heroLv * 12,
+    });
+  }
+}
+function runMonthlySettlement(state) {
+  const playerCities = state.cities.filter((c) => c.factionId === 'player');
+  let taxIncome = 45; // Base mercenary stipend
+  for (const city of playerCities) {
+    taxIncome += Math.floor(city.economy * 2.6 + city.population * 0.008);
+    city.manpower = Math.min(999, city.manpower + Math.floor(city.population * 0.0045) + 18);
+    city.population = Math.min(30000, city.population + Math.floor(city.economy * 2.5));
+  }
+
+  // Upkeep for player troops
+  const playerGenerals = state.generals.filter((g) => g.factionId === 'player');
+  const totalTroops = playerGenerals.reduce((acc, g) => acc + g.troops, 0);
+  const upkeep = Math.floor(totalTroops * 0.8);
+  const net = taxIncome - upkeep;
+  state.gold = Math.max(0, state.gold + net);
+
+  // Heal player generals slightly every month
+  for (const g of playerGenerals) {
+    const healMult = state.playerArmy.stationedCityId || g.cityId ? 0.35 : 0.15;
+    g.hp = Math.min(g.maxHp, g.hp + Math.ceil(g.maxHp * healMult));
+    g.mp = Math.min(g.maxMp, g.mp + Math.ceil(g.maxMp * 0.35));
+  }
+
+  // AI Cities replenish garrisons slowly
+  for (const city of state.cities) {
+    if (city.factionId !== 'player') {
+      city.manpower = Math.min(600, city.manpower + 14);
+      const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
+      for (const d of defenders) {
+        d.hp = d.maxHp;
+        d.mp = d.maxMp;
+        if (d.troops < d.maxTroops && city.manpower > 10) {
+          const add = Math.min(d.maxTroops - d.troops, 8, city.manpower);
+          d.troops += add;
+          city.manpower -= add;
+        }
+      }
+    }
+  }
+
+  // Dynamic AI Kingdom skirmish (adds living-world feel!)
+  if (Math.random() < 0.35) {
+    const aiCities = state.cities.filter((c) => c.factionId !== 'player');
+    if (aiCities.length >= 2) {
+      const attackerCity = aiCities[Math.floor(Math.random() * aiCities.length)];
+      const enemyNeighborIds = attackerCity.neighbors.filter((nid) => {
+        const nc = state.cities.find((c) => c.id === nid);
+        return nc && nc.factionId !== attackerCity.factionId && nc.factionId !== 'player';
+      });
+      if (enemyNeighborIds.length > 0) {
+        const targetCity = state.cities.find((c) => c.id === enemyNeighborIds[Math.floor(Math.random() * enemyNeighborIds.length)]);
+        if (targetCity && !targetCity.isCapital && Math.random() < 0.28) {
+          const oldFaction = FACTIONS[targetCity.factionId]?.name || targetCity.factionId;
+          const newFaction = FACTIONS[attackerCity.factionId]?.name || attackerCity.factionId;
+          targetCity.factionId = attackerCity.factionId;
+          addLog(state, `【天下大勢】${newFaction}出兵突襲，從${oldFaction}手中奪取了「${targetCity.name}」！`, false);
+        }
+      }
+    }
+  }
+
+  spawnWorldEncounters(state);
+  addLog(state, `【月度結算】稅收與軍餉淨額 ${net >= 0 ? '+' : ''}${net} 金幣（目前結餘 ${state.gold} 金幣）。`, false);
+
+  // Trigger periodic random event every 2-3 months
+  if (!state.pendingEvent && state.month % 2 === 0 && Math.random() < 0.55) {
+    const evt = RANDOM_EVENTS[Math.floor(Math.random() * RANDOM_EVENTS.length)];
+    state.pendingEvent = { ...evt, isRandom: true };
+  }
+}
+function checkStoryEvents(state) {
+  if (state.pendingEvent) return;
+  for (const evt of STORY_EVENTS) {
+    if (evt.condition(state)) {
+      state.flags[evt.id] = true;
+      state.pendingEvent = evt;
+      return;
+    }
+  }
+}
+function checkVictory(state) {
+  const owned = state.cities.filter((c) => c.factionId === 'player').length;
+  if (owned >= state.cities.length && !state.victory) {
+    state.victory = true;
+    state.speed = 0;
+    addLog(state, '【萬世基業】瓦羅利亞大陸全部 15 座城池已盡歸旗下！你正式登基稱帝！', true);
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Advance overworld by 1 in-game day.
+ * Returns { triggerBattle, triggerEvent, arrivedCityId }
+ */
+function tickOverworldDay(state) {
+  if (state.victory || state.pendingEvent || state.pendingBattle) {
+    return {};
+  }
+
+  state.day += 1;
+  if (state.day > 30) {
+    state.day = 1;
+    state.month += 1;
+    if (state.month > 12) {
+      state.month = 1;
+      state.year += 1;
+    }
+    runMonthlySettlement(state);
+  }
+
+  // Move player army
+  const army = state.playerArmy;
+  const dx = army.targetX - army.x;
+  const dy = army.targetY - army.y;
+  const dist = Math.hypot(dx, dy);
+  const moveSpeed = 24;
+
+  if (dist > 4) {
+    if (dist <= moveSpeed) {
+      army.x = army.targetX;
+      army.y = army.targetY;
+    } else {
+      army.x += (dx / dist) * moveSpeed;
+      army.y += (dy / dist) * moveSpeed;
+    }
+  }
+
+  // Check arrival
+  if (army.targetType && Math.hypot(army.targetX - army.x, army.targetY - army.y) <= 8) {
+    const tType = army.targetType;
+    const tId = army.targetId;
+    army.targetType = null;
+    army.targetId = null;
+
+    if (tType === 'refugee') {
+      const idx = state.refugees.findIndex((r) => r.id === tId);
+      if (idx !== -1) {
+        const ref = state.refugees.splice(idx, 1)[0];
+        const hero = state.generals.find((g) => g.isProtagonist);
+        if (hero) {
+          const added = Math.min(hero.maxTroops - hero.troops, ref.troops);
+          hero.troops += added;
+          state.gold += ref.gold;
+          state.renown += 8;
+          addLog(state, `收編「${ref.name}」：獲得 ${added} 名兵員與 ${ref.gold} 金幣補給！`, true);
+        }
+      }
+    } else if (tType === 'bandit') {
+      const bandit = state.bandits.find((b) => b.id === tId);
+      if (bandit) {
+        state.pendingBattle = {
+          kind: 'bandit',
+          banditId: bandit.id,
+          title: `剿滅 ${bandit.name}`,
+          biome: 'plains',
+          rewardGold: bandit.rewardGold,
+          rewardRenown: bandit.rewardRenown,
+          enemyFactionId: 'bandit',
+          enemyGenerals: [bandit.general],
+        };
+        return { triggerBattle: state.pendingBattle };
+      }
+    } else if (tType === 'city') {
+      const city = state.cities.find((c) => c.id === tId);
+      if (city) {
+        if (city.factionId === 'player') {
+          army.stationedCityId = city.id;
+          addLog(state, `大軍進駐我方城池「${city.name}」。`);
+          return { arrivedCityId: city.id };
+        }
+        // Enemy city — prepare siege!
+        let defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
+        if (defenders.length === 0) {
+          // Spawn a garrison captain
+          const cap = hydrateGeneral({
+            id: `garrison_${city.id}_${Date.now()}`,
+            name: `${city.name}守備官`,
+            title: '城防校尉',
+            portrait: FACTIONS[city.factionId]?.portrait || 'companion',
+            factionId: city.factionId,
+            cityId: city.id,
+            level: Math.max(3, Math.floor(city.defense / 9)),
+            rankIndex: Math.min(3, Math.floor(city.defense / 25)),
+            might: 55 + Math.floor(city.defense * 0.25),
+            intellect: 52 + Math.floor(city.defense * 0.2),
+            leadership: 58 + Math.floor(city.defense * 0.25),
+            troopType: city.defense > 70 ? 'heavy_swordsman' : 'shield_infantry',
+            troops: Math.min(80, Math.max(16, Math.floor(city.manpower * 0.22))),
+            loyalty: 75,
+          });
+          defenders = [cap];
+        }
+        state.pendingBattle = {
+          kind: 'siege',
+          cityId: city.id,
+          title: `攻城戰：${city.name}（${FACTIONS[city.factionId]?.name || ''}）`,
+          biome: city.biome || 'plains',
+          rewardGold: 220 + city.economy * 4,
+          rewardRenown: 45 + (city.isCapital ? 60 : 20),
+          enemyFactionId: city.factionId,
+          enemyGenerals: defenders.slice(0, 3),
+        };
+        return { triggerBattle: state.pendingBattle };
+      }
+    }
+  }
+
+  checkStoryEvents(state);
+  checkVictory(state);
+  return { triggerEvent: state.pendingEvent };
+}
+
+/* ==========================================================================
+   City Internal Affairs & Roster Actions
+   ========================================================================== */
+function developCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能開發我方城池。' };
+  const cost = 100;
+  if (state.gold < cost) return { ok: false, msg: `金幣不足（需要 ${cost} 金幣）。` };
+  state.gold -= cost;
+  city.economy = Math.min(100, city.economy + 8);
+  city.population += 450;
+  addLog(state, `【內政】開發「${city.name}」商業，經濟提升至 ${city.economy}。`);
+  return { ok: true, msg: `${city.name} 商業繁榮度提升！` };
+}
+function fortifyCity(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId && c.factionId === 'player');
+  if (!city) return { ok: false, msg: '僅能修築我方城池。' };
+  const cost = 100;
+  if (state.gold < cost) return { ok: false, msg: `金幣不足（需要 ${cost} 金幣）。` };
+  state.gold -= cost;
+  city.defense = Math.min(100, city.defense + 8);
+  addLog(state, `【內政】加固「${city.name}」城防，城防提升至 ${city.defense}。`);
+  return { ok: true, msg: `${city.name} 城防更加堅固！` };
+}
+function recruitForGeneral(state, generalId, count, cityId = null) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!gen) return { ok: false, msg: '找不到該武將。' };
+  gen.maxTroops = calcMaxTroops(gen);
+  const need = Math.max(0, gen.maxTroops - gen.troops);
+  if (need <= 0) return { ok: false, msg: '該武將已達帶兵上限！請先升級或晉升爵位。' };
+
+  const troopDef = TROOP_TYPES[gen.troopType] || TROOP_TYPES.militia;
+  const unitCost = Math.max(5, Math.floor(troopDef.cost * 0.45));
+  let actual = Math.min(need, count);
+
+  const city = cityId ? state.cities.find((c) => c.id === cityId && c.factionId === 'player') : null;
+  if (city) {
+    actual = Math.min(actual, city.manpower);
+    if (actual <= 0) return { ok: false, msg: '城池預備兵不足，請等待月度補充。' };
+  }
+
+  const maxAffordable = Math.floor(state.gold / unitCost);
+  actual = Math.min(actual, maxAffordable);
+  if (actual <= 0) return { ok: false, msg: `金幣不足（每名 ${troopDef.name} 需 ${unitCost} 金幣）。` };
+
+  state.gold -= actual * unitCost;
+  if (city) city.manpower -= actual;
+  gen.troops += actual;
+  addLog(state, `【徵兵】為「${gen.name}」補充了 ${actual} 名${troopDef.name}（現有 ${gen.troops}/${gen.maxTroops}）。`);
+  return { ok: true, added: actual, msg: `成功招募 ${actual} 名${troopDef.name}！` };
+}
+function switchGeneralTroopType(state, generalId, newTroopId) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  const tDef = TROOP_TYPES[newTroopId];
+  if (!gen || !tDef) return { ok: false, msg: '無效兵種。' };
+  const cost = tDef.cost * 2;
+  if (state.gold < cost) return { ok: false, msg: `換裝軍費不足（需 ${cost} 金幣）。` };
+  state.gold -= cost;
+  gen.troopType = newTroopId;
+  addLog(state, `【轉職】「${gen.name}」麾下軍隊整編轉職為【${tDef.name}】！`, true);
+  return { ok: true, msg: `已轉職為 ${tDef.name}！` };
+}
+function hireCompanion(state, companionId) {
+  const idx = state.tavernPool.findIndex((c) => c.id === companionId);
+  if (idx === -1) return { ok: false, msg: '該酒館同伴已被招募。' };
+  const comp = state.tavernPool[idx];
+  if (state.gold < comp.hireCost) return { ok: false, msg: `招募金幣不足（需 ${comp.hireCost} 金幣）。` };
+  state.gold -= comp.hireCost;
+  state.tavernPool.splice(idx, 1);
+
+  const hired = hydrateGeneral({
+    ...comp,
+    factionId: 'player',
+    cityId: null,
+    loyalty: 100,
+  });
+  state.generals.push(hired);
+  if (state.playerArmy.generalIds.length < 3) {
+    state.playerArmy.generalIds.push(hired.id);
+  }
+  state.generalsRecruited += 1;
+  addLog(state, `【酒館招將】草根豪傑「${hired.name}」率領 ${hired.troops} 名士兵加入你的麾下！`, true);
+  return { ok: true, general: hired, msg: `${hired.name} 已加入軍團！` };
+}
+function promotePlayerGeneral(state, generalId) {
+  const gen = state.generals.find((g) => g.id === generalId && g.factionId === 'player');
+  if (!gen) return { ok: false, reason: '找不到武將' };
+  const res = promoteGeneral(gen, state.renown);
+  if (res.ok) {
+    gen.title = res.rank.name;
+    addLog(state, `【封爵晉升】「${gen.name}」晉升為【${res.rank.name}】！帶兵上限增至 ${gen.maxTroops}，解鎖武將技【${res.unlockedSkill}】！`, true);
+  }
+  return res;
+}
+
+
+/* ===== src/engine/battleEngine.js ===== */
+/**
+ * 2D 橫向即時軍團戰場引擎（仿《三國群英傳》千人戰核心模擬 + HTML5 Canvas 渲染）
+ * 支援半即時指令（全軍突擊/堅守/包抄/武將出擊/撤退）、4 種陣型、兵種相剋、弓箭彈道與華麗武將技粒子特效
+ */
+const BATTLE_WIDTH = 1200;
+const BATTLE_HEIGHT = 480;
+const GROUND_TOP = 155;
+const GROUND_BOTTOM = 445;
+
+const BIOME_PALETTES = {
+  plains:   { sky1: '#597899', sky2: '#d9c59a', hill: '#5c6b42', ground1: '#7c874e', ground2: '#5d6639' },
+  snow:     { sky1: '#49637d', sky2: '#c5d6e6', hill: '#7d8fa1', ground1: '#d2dce6', ground2: '#aebdcc' },
+  desert:   { sky1: '#8c6642', sky2: '#ebd09b', hill: '#b88c4f', ground1: '#d9b26f', ground2: '#bd924d' },
+  forest:   { sky1: '#3d5e52', sky2: '#a8bfa8', hill: '#2f4f38', ground1: '#4c6e46', ground2: '#375232' },
+  mountain: { sky1: '#4e5563', sky2: '#b3b8c2', hill: '#5e626b', ground1: '#787368', ground2: '#5c574e' },
+};
+class BattleEngine {
+  constructor({ playerGenerals, enemyGenerals, biome = 'plains', initialFormation = 'square', onSkillCast = null, onSfx = null }) {
+    this.biome = biome;
+    this.onSkillCast = onSkillCast;
+    this.onSfx = onSfx;
+
+    this.timeRemaining = 99;
+    this.elapsed = 0;
+    this.paused = false;
+    this.speed = 1;
+    this.finished = false;
+    this.winner = null; // 'player' | 'enemy' | 'retreat'
+
+    this.playerOrder = 'charge'; // 'charge' | 'hold' | 'flank' | 'retreat'
+    this.playerGeneralOrder = 'attack'; // 'attack' | 'hold'
+    this.playerFormation = initialFormation;
+    this.enemyFormation = 'square';
+
+    this.projectiles = [];
+    this.particles = [];
+    this.floatingTexts = [];
+    this.activeCutIn = null; // { name, skillName, side, timer }
+    this.screenShake = 0;
+
+    this.playerSoldiersKilled = 0;
+    this.enemySoldiersKilled = 0;
+
+    this.units = [];
+    this.generals = {
+      player: [],
+      enemy: [],
+    };
+
+    this._spawnSide('player', playerGenerals);
+    this._spawnSide('enemy', enemyGenerals);
+  }
+
+  _spawnSide(side, genList) {
+    const isLeft = side === 'player';
+    const baseGenX = isLeft ? 130 : BATTLE_WIDTH - 130;
+    const baseTroopX = isLeft ? 235 : BATTLE_WIDTH - 235;
+    const countGens = genList.length;
+
+    genList.forEach((g, idx) => {
+      const yOffset = countGens === 1 ? 0 : (idx - (countGens - 1) / 2) * 85;
+      const gy = 300 + yOffset;
+      const troopDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
+
+      const genUnit = {
+        id: `${side}_gen_${g.id}`,
+        sourceId: g.id,
+        name: g.name,
+        portrait: g.portrait,
+        side,
+        isGeneral: true,
+        level: g.level,
+        might: g.might,
+        intellect: g.intellect,
+        leadership: g.leadership,
+        skills: g.skills && g.skills.length ? [...g.skills] : ['power_strike'],
+        cooldowns: {},
+        x: baseGenX,
+        y: gy,
+        hp: g.hp || g.maxHp,
+        maxHp: g.maxHp,
+        mp: Math.min(g.maxMp, Math.max(20, g.mp || 25)),
+        maxMp: g.maxMp,
+        atk: 18 + g.might * 0.45 + g.level * 1.4,
+        def: 8 + g.might * 0.18 + g.level * 0.6,
+        speed: 78,
+        range: 42,
+        atkCooldown: 0,
+        atkInterval: 0.72,
+        troopType: troopDef.id,
+        category: 'general',
+        color: isLeft ? '#c93838' : '#356799',
+        alive: true,
+        hitFlash: 0,
+        swingAnim: 0,
+        buffTimer: 0,
+        initialTroops: g.troops,
+      };
+      this.generals[side].push(genUnit);
+      this.units.push(genUnit);
+
+      // Spawn soldiers (max 42 visual sprites per general for silky 60fps even with 200 troops)
+      const totalTroops = Math.max(0, Math.floor(g.troops || 0));
+      const spriteCount = Math.min(42, totalTroops);
+      if (spriteCount > 0) {
+        const soldiersPerSprite = totalTroops / spriteCount;
+        const rows = Math.max(3, Math.ceil(Math.sqrt(spriteCount * 1.4)));
+        for (let i = 0; i < spriteCount; i++) {
+          const col = Math.floor(i / rows);
+          const row = i % rows;
+          const sx = baseTroopX + (isLeft ? col * 18 : -col * 18) + (Math.random() - 0.5) * 8;
+          const sy = GROUND_TOP + 22 + ((row + 0.5) / rows) * (GROUND_BOTTOM - GROUND_TOP - 44) + (Math.random() - 0.5) * 14;
+          this.units.push({
+            id: `${side}_s_${g.id}_${i}`,
+            ownerGenId: g.id,
+            side,
+            isGeneral: false,
+            troopType: troopDef.id,
+            category: troopDef.category,
+            weapon: troopDef.weapon,
+            color: troopDef.color,
+            soldiersPerSprite,
+            hp: troopDef.hp * soldiersPerSprite,
+            maxHp: troopDef.hp * soldiersPerSprite,
+            atk: troopDef.atk * Math.pow(soldiersPerSprite, 0.75),
+            def: troopDef.def,
+            speed: troopDef.speed,
+            range: troopDef.range,
+            atkCooldown: Math.random() * 0.6,
+            atkInterval: troopDef.category === 'ranged' ? 1.45 : 0.95,
+            x: sx,
+            y: Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, sy)),
+            alive: true,
+            hitFlash: 0,
+            swingAnim: 0,
+            flankDir: i % 2 === 0 ? -1 : 1,
+          });
+        }
+      }
+    });
+  }
+
+  getSideCounts(side) {
+    let troops = 0;
+    let aliveGenerals = 0;
+    for (const u of this.units) {
+      if (!u.alive || u.side !== side) continue;
+      if (u.isGeneral) aliveGenerals += 1;
+      else troops += u.soldiersPerSprite;
+    }
+    return { troops: Math.round(troops), aliveGenerals };
+  }
+
+  getLeadGeneral(side) {
+    return this.generals[side].find((g) => g.alive) || this.generals[side][0];
+  }
+
+  setOrder(order) {
+    this.playerOrder = order;
+    if (order === 'retreat') {
+      this.playerGeneralOrder = 'hold';
+    }
+  }
+
+  setGeneralOrder(order) {
+    this.playerGeneralOrder = order;
+  }
+
+  setFormation(formationId) {
+    if (FORMATIONS[formationId]) {
+      this.playerFormation = formationId;
+    }
+  }
+
+  castSkill(side, skillId) {
+    const caster = this.getLeadGeneral(side);
+    const skill = SKILLS[skillId];
+    if (!caster || !caster.alive || !skill) return false;
+    if (caster.mp < skill.mpCost || (caster.cooldowns[skillId] || 0) > 0) return false;
+
+    caster.mp -= skill.mpCost;
+    caster.cooldowns[skillId] = skill.cooldown;
+    this.activeCutIn = { name: caster.name, skillName: skill.name, side, timer: 1.55 };
+    this.screenShake = 0.45;
+    if (this.onSkillCast) this.onSkillCast(caster, skill);
+    if (this.onSfx) this.onSfx('skill');
+
+    const enemySide = side === 'player' ? 'enemy' : 'player';
+    const enemies = this.units.filter((u) => u.alive && u.side === enemySide);
+    const allies = this.units.filter((u) => u.alive && u.side === side);
+    const enemyForm = FORMATIONS[side === 'player' ? this.enemyFormation : this.playerFormation];
+    const skillResist = enemyForm?.skillResist || 1.0;
+
+    if (skill.type === 'buff_heal' || skill.type === 'global_ultimate') {
+      for (const a of allies) {
+        const heal = Math.floor(a.maxHp * (skill.healPct || 0.2));
+        a.hp = Math.min(a.maxHp, a.hp + heal);
+        if (a.isGeneral) a.buffTimer = skill.duration || 6;
+        this._spawnParticle(a.x, a.y - 12, '#6be696', 4, 0.7);
+      }
+      this._spawnFloatingText(caster.x, caster.y - 45, `+全軍鼓舞`, '#7ff0a5');
+    }
+
+    if (skill.power) {
+      const baseDmg = (34 + caster.might * 0.65 + caster.intellect * 0.75 + caster.level * 4) * skill.power * skillResist;
+      let centerX = caster.x + (side === 'player' ? 180 : -180);
+      let centerY = caster.y;
+
+      if (skill.type === 'aoe_field' || skill.type === 'global_strike' || skill.type === 'global_ultimate') {
+        if (enemies.length > 0) {
+          centerX = enemies.reduce((s, e) => s + e.x, 0) / enemies.length;
+          centerY = enemies.reduce((s, e) => s + e.y, 0) / enemies.length;
+        }
+      } else if (skill.type === 'around_general') {
+        centerX = caster.x;
+        centerY = caster.y;
+      }
+
+      // Visual bursts
+      for (let i = 0; i < 36; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * (skill.radius * 0.75);
+        this._spawnParticle(centerX + Math.cos(ang) * rad, centerY + Math.sin(ang) * rad * 0.55, skill.color, 5 + Math.random() * 5, 0.85);
+      }
+
+      for (const e of enemies) {
+        const dist = Math.hypot(e.x - centerX, (e.y - centerY) * 1.4);
+        const hit = skill.type === 'line_sweep'
+          ? Math.abs(e.y - centerY) < 120
+          : dist <= skill.radius;
+        if (hit) {
+          const dmg = Math.max(12, Math.floor(baseDmg * (e.isGeneral ? 0.85 : 1.35)));
+          this._applyDamage(caster, e, dmg, true);
+        }
+      }
+    }
+
+    return true;
+  }
+
+  _applyDamage(attacker, target, rawDmg, isSkill = false) {
+    if (!target.alive) return;
+    target.hp -= rawDmg;
+    target.hitFlash = 0.16;
+
+    if (isSkill || target.isGeneral || Math.random() < 0.12) {
+      this._spawnFloatingText(target.x, target.y - 24, `-${Math.round(rawDmg)}`, isSkill ? '#ffe07d' : '#ff7b6b');
+    }
+
+    if (target.hp <= 0) {
+      target.hp = 0;
+      target.alive = false;
+      if (!target.isGeneral) {
+        if (target.side === 'enemy') this.enemySoldiersKilled += target.soldiersPerSprite;
+        else this.playerSoldiersKilled += target.soldiersPerSprite;
+      }
+      for (let i = 0; i < (target.isGeneral ? 20 : 6); i++) {
+        this._spawnParticle(target.x, target.y, target.side === 'player' ? '#d9534f' : '#5bc0de', 3 + Math.random() * 3, 0.55);
+      }
+    }
+  }
+
+  _spawnParticle(x, y, color, size, life) {
+    this.particles.push({
+      x, y, color, size, life, maxLife: life,
+      vx: (Math.random() - 0.5) * 110,
+      vy: -30 - Math.random() * 90,
+    });
+  }
+
+  _spawnFloatingText(x, y, text, color) {
+    if (this.floatingTexts.length > 32) this.floatingTexts.shift();
+    this.floatingTexts.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
+  }
+
+  step(rawDt) {
+    if (this.paused || this.finished) return;
+    const dt = Math.min(0.05, rawDt) * this.speed;
+    this.elapsed += dt;
+    this.timeRemaining = Math.max(0, this.timeRemaining - dt);
+
+    if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt);
+    if (this.activeCutIn) {
+      this.activeCutIn.timer -= dt;
+      if (this.activeCutIn.timer <= 0) this.activeCutIn = null;
+    }
+
+    // Regenerate MP & tick skill cooldowns + AI enemy skill casting
+    for (const side of ['player', 'enemy']) {
+      for (const g of this.generals[side]) {
+        if (!g.alive) continue;
+        g.mp = Math.min(g.maxMp, g.mp + (3.2 + g.intellect * 0.045) * dt);
+        if (g.buffTimer > 0) g.buffTimer = Math.max(0, g.buffTimer - dt);
+        for (const k of Object.keys(g.cooldowns)) {
+          g.cooldowns[k] = Math.max(0, g.cooldowns[k] - dt);
+        }
+        // Enemy AI auto-casts skills
+        if (side === 'enemy' && Math.random() < dt * 0.45) {
+          const ready = g.skills.filter((sk) => SKILLS[sk] && g.mp >= SKILLS[sk].mpCost && !(g.cooldowns[sk] > 0));
+          if (ready.length > 0) {
+            this.castSkill('enemy', ready[ready.length - 1]);
+          }
+        }
+      }
+    }
+
+    const playerAlive = this.units.filter((u) => u.alive && u.side === 'player');
+    const enemyAlive = this.units.filter((u) => u.alive && u.side === 'enemy');
+
+    // Check victory / defeat / retreat
+    const pCounts = this.getSideCounts('player');
+    const eCounts = this.getSideCounts('enemy');
+    if (eCounts.aliveGenerals === 0 && eCounts.troops <= 0) {
+      this.finished = true;
+      this.winner = 'player';
+      return;
+    }
+    if (pCounts.aliveGenerals === 0 && pCounts.troops <= 0) {
+      this.finished = true;
+      this.winner = 'enemy';
+      return;
+    }
+    if (this.playerOrder === 'retreat') {
+      const lead = this.getLeadGeneral('player');
+      if (!lead || lead.x <= 42) {
+        this.finished = true;
+        this.winner = 'retreat';
+        return;
+      }
+    }
+    if (this.timeRemaining <= 0) {
+      this.finished = true;
+      this.winner = pCounts.troops + pCounts.aliveGenerals * 25 >= eCounts.troops + eCounts.aliveGenerals * 25 ? 'player' : 'enemy';
+      return;
+    }
+
+    // Update all units
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      if (u.hitFlash > 0) u.hitFlash = Math.max(0, u.hitFlash - dt);
+      if (u.swingAnim > 0) u.swingAnim = Math.max(0, u.swingAnim - dt);
+      if (u.atkCooldown > 0) u.atkCooldown = Math.max(0, u.atkCooldown - dt);
+
+      const enemies = u.side === 'player' ? enemyAlive : playerAlive;
+      if (enemies.length === 0) continue;
+
+      const form = FORMATIONS[u.side === 'player' ? this.playerFormation : this.enemyFormation];
+      const order = u.side === 'player' ? this.playerOrder : 'charge';
+
+      // Retreat movement for player
+      if (u.side === 'player' && order === 'retreat') {
+        u.x = Math.max(25, u.x - u.speed * 1.35 * dt);
+        continue;
+      }
+
+      // General hold order
+      if (u.side === 'player' && u.isGeneral && this.playerGeneralOrder === 'hold') {
+        if (u.x > 135) u.x -= u.speed * dt;
+        continue;
+      }
+
+      // Find nearest enemy
+      let nearest = null;
+      let bestDist = Infinity;
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - u.x, (e.y - u.y) * 1.25);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = e;
+        }
+      }
+      if (!nearest) continue;
+
+      // Hold line behavior: only engage enemies within 230px (or ranged range)
+      const effectiveRange = u.range;
+      if (u.side === 'player' && !u.isGeneral && order === 'hold' && bestDist > Math.max(effectiveRange, 160)) {
+        const holdX = u.category === 'ranged' ? 210 : 340;
+        if (Math.abs(u.x - holdX) > 12) {
+          u.x += Math.sign(holdX - u.x) * u.speed * 0.7 * dt;
+        }
+        continue;
+      }
+
+      if (bestDist <= effectiveRange) {
+        // Attack!
+        if (u.atkCooldown <= 0) {
+          u.atkCooldown = u.atkInterval;
+          u.swingAnim = 0.22;
+          const counter = getCounterMultiplier(u.category, nearest.category);
+          const defForm = FORMATIONS[nearest.side === 'player' ? this.playerFormation : this.enemyFormation];
+          const atkMult = u.category === 'ranged' ? form.rangeMult : form.atkMult;
+          const defBonus = (nearest.buffTimer > 0 ? 1.3 : 1.0) * defForm.defMult;
+          const raw = Math.max(4, (u.atk * atkMult * counter) - nearest.def * 0.35 * defBonus);
+          const dmg = raw * (0.9 + Math.random() * 0.2);
+
+          if (u.category === 'ranged') {
+            this.projectiles.push({
+              x: u.x,
+              y: u.y - 12,
+              tx: nearest.x,
+              ty: nearest.y - 10,
+              sx: u.x,
+              sy: u.y - 12,
+              t: 0,
+              duration: Math.max(0.22, bestDist / 460),
+              attacker: u,
+              target: nearest,
+              dmg,
+              color: u.weapon === 'crossbow' ? '#d9e4f2' : '#f2d99b',
+            });
+            if (this.onSfx && Math.random() < 0.16) this.onSfx('arrow');
+          } else {
+            this._applyDamage(u, nearest, dmg, false);
+            if (this.onSfx && Math.random() < 0.12) this.onSfx('sword');
+          }
+        }
+      } else {
+        // Move toward target (with flank vertical bias if flanking)
+        const dirX = (nearest.x - u.x) / bestDist;
+        let dirY = (nearest.y - u.y) / bestDist;
+        if (u.side === 'player' && order === 'flank' && !u.isGeneral && Math.abs(nearest.x - u.x) > 110) {
+          dirY += u.flankDir * 0.55;
+        }
+        const spd = u.speed * form.speedMult;
+        u.x = Math.max(25, Math.min(BATTLE_WIDTH - 25, u.x + dirX * spd * dt));
+        u.y = Math.max(GROUND_TOP, Math.min(GROUND_BOTTOM, u.y + dirY * spd * 0.72 * dt));
+      }
+    }
+
+    // Update projectiles
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.t += dt / p.duration;
+      if (p.t >= 1) {
+        if (p.target && p.target.alive) {
+          this._applyDamage(p.attacker, p.target, p.dmg, false);
+        }
+        this.projectiles.splice(i, 1);
+      } else {
+        const arc = Math.sin(p.t * Math.PI) * 52;
+        p.x = p.sx + (p.tx - p.sx) * p.t;
+        p.y = p.sy + (p.ty - p.sy) * p.t - arc;
+      }
+    }
+
+    // Update particles & floating texts
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life -= dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vy += 210 * dt;
+      if (pt.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const ft = this.floatingTexts[i];
+      ft.life -= dt;
+      ft.y -= 32 * dt;
+      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+    }
+  }
+
+  getResultSummary() {
+    const remainingByGen = {};
+    for (const side of ['player', 'enemy']) {
+      for (const g of this.generals[side]) {
+        remainingByGen[g.sourceId] = {
+          hp: Math.max(1, Math.round(g.hp)),
+          mp: Math.round(g.mp),
+          alive: g.alive,
+          troops: 0,
+        };
+      }
+    }
+    for (const u of this.units) {
+      if (!u.isGeneral && u.alive && remainingByGen[u.ownerGenId]) {
+        remainingByGen[u.ownerGenId].troops += u.soldiersPerSprite;
+      }
+    }
+    for (const id of Object.keys(remainingByGen)) {
+      remainingByGen[id].troops = Math.round(remainingByGen[id].troops);
+    }
+
+    const eCounts = this.getSideCounts('enemy');
+    return {
+      winner: this.winner,
+      wipedOutEnemy: eCounts.aliveGenerals === 0 && eCounts.troops <= 0,
+      enemySoldiersKilled: Math.round(this.enemySoldiersKilled),
+      playerSoldiersKilled: Math.round(this.playerSoldiersKilled),
+      remainingByGen,
+    };
+  }
+
+  render(ctx) {
+    const pal = BIOME_PALETTES[this.biome] || BIOME_PALETTES.plains;
+    ctx.save();
+
+    if (this.screenShake > 0) {
+      const mag = this.screenShake * 10;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    // Sky gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, GROUND_TOP);
+    sky.addColorStop(0, pal.sky1);
+    sky.addColorStop(1, pal.sky2);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, BATTLE_WIDTH, GROUND_TOP);
+
+    // Distant hills & castle silhouette
+    ctx.fillStyle = pal.hill;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_TOP);
+    ctx.quadraticCurveTo(220, 75, 480, GROUND_TOP);
+    ctx.quadraticCurveTo(780, 62, 1080, GROUND_TOP);
+    ctx.lineTo(BATTLE_WIDTH, GROUND_TOP);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ground gradient
+    const grd = ctx.createLinearGradient(0, GROUND_TOP, 0, BATTLE_HEIGHT);
+    grd.addColorStop(0, pal.ground1);
+    grd.addColorStop(1, pal.ground2);
+    ctx.fillStyle = grd;
+    ctx.fillRect(0, GROUND_TOP, BATTLE_WIDTH, BATTLE_HEIGHT - GROUND_TOP);
+
+    // Subtle battlefield horizon line & lane dust
+    ctx.strokeStyle = 'rgba(30, 22, 14, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, GROUND_TOP);
+    ctx.lineTo(BATTLE_WIDTH, GROUND_TOP);
+    ctx.stroke();
+
+    // Sort units by Y for pseudo-3D depth
+    const sorted = this.units.filter((u) => u.alive).sort((a, b) => a.y - b.y);
+    for (const u of sorted) {
+      this._drawUnit(ctx, u);
+    }
+
+    // Projectiles (arrows/bolts)
+    for (const p of this.projectiles) {
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      const angle = Math.atan2(p.ty - p.sy, p.tx - p.sx);
+      ctx.moveTo(p.x - Math.cos(angle) * 9, p.y - Math.sin(angle) * 9);
+      ctx.lineTo(p.x + Math.cos(angle) * 9, p.y + Math.sin(angle) * 9);
+      ctx.stroke();
+    }
+
+    // Particles
+    for (const pt of this.particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Floating damage numbers
+    ctx.font = 'bold 14px Georgia, serif';
+    ctx.textAlign = 'center';
+    for (const ft of this.floatingTexts) {
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.fillStyle = '#000';
+      ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  _drawUnit(ctx, u) {
+    const dir = u.side === 'player' ? 1 : -1;
+    const isCav = u.category === 'cavalry' || u.isGeneral;
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(u.x, u.y + 4, isCav ? 15 : 8, isCav ? 5 : 3.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const bodyColor = u.hitFlash > 0 ? '#ffffff' : (u.isGeneral ? (u.side === 'player' ? '#b82828' : '#2a5a8a') : u.color);
+
+    if (u.isGeneral) {
+      // Warhorse silhouette + armored medieval commander + flowing banner
+      ctx.fillStyle = u.side === 'player' ? '#5c3c24' : '#3d3a36';
+      ctx.fillRect(u.x - 14, u.y - 16, 28, 12);
+      ctx.fillRect(u.x + dir * 10, u.y - 24, 7, 11); // horse head
+      // Rider torso
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(u.x - 7, u.y - 34, 14, 20);
+      // Helmet + gold crest
+      ctx.fillStyle = '#d4dce6';
+      ctx.beginPath();
+      ctx.arc(u.x, u.y - 39, 6.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#f0c451';
+      ctx.fillRect(u.x - 3, u.y - 47, 6, 4);
+      // Sword / Lance swing
+      const swing = u.swingAnim > 0 ? 0.85 : 0;
+      ctx.strokeStyle = '#eef4fa';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(u.x + dir * 5, u.y - 28);
+      ctx.lineTo(u.x + dir * (24 + swing * 8), u.y - 34 + swing * 18);
+      ctx.stroke();
+
+      // Commander Banner + Nameplate + HP bar
+      ctx.fillStyle = 'rgba(15, 11, 8, 0.78)';
+      ctx.fillRect(u.x - 28, u.y - 66, 56, 14);
+      ctx.fillStyle = u.side === 'player' ? '#ffe28a' : '#a8d5ff';
+      ctx.font = 'bold 11px "PingFang TC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(u.name.slice(0, 5), u.x, u.y - 55);
+
+      ctx.fillStyle = '#1a120c';
+      ctx.fillRect(u.x - 22, u.y - 51, 44, 4);
+      ctx.fillStyle = u.side === 'player' ? '#4ec978' : '#e05353';
+      ctx.fillRect(u.x - 22, u.y - 51, 44 * Math.max(0, u.hp / u.maxHp), 4);
+    } else {
+      // Soldier sprite (cavalry / spear / ranged / infantry)
+      if (u.category === 'cavalry') {
+        ctx.fillStyle = '#6b4a2e';
+        ctx.fillRect(u.x - 9, u.y - 11, 18, 8);
+      }
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(u.x - 4, u.y - (u.category === 'cavalry' ? 21 : 16), 8, 12);
+      ctx.fillStyle = '#e3c3a0';
+      ctx.beginPath();
+      ctx.arc(u.x, u.y - (u.category === 'cavalry' ? 24 : 19), 3.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Side faction badge dot on shoulder/shield
+      ctx.fillStyle = u.side === 'player' ? '#e04848' : '#4a8cd4';
+      ctx.fillRect(u.x + dir * 2, u.y - 14, 4, 6);
+
+      // Weapon line
+      ctx.strokeStyle = '#d9dfe6';
+      ctx.lineWidth = u.category === 'spear' ? 2 : 1.5;
+      ctx.beginPath();
+      const reach = u.category === 'spear' ? 18 : u.category === 'cavalry' ? 17 : 10;
+      ctx.moveTo(u.x + dir * 2, u.y - 12);
+      ctx.lineTo(u.x + dir * (reach + (u.swingAnim > 0 ? 5 : 0)), u.y - 14 + (u.swingAnim > 0 ? 6 : 0));
+      ctx.stroke();
+    }
+  }
+}
+
+
+/* ===== src/art/overworldMapRenderer.js ===== */
+/**
+ * 瓦羅利亞大陸復古羊皮紙彩繪地圖渲染器（HTML5 Canvas, 1000 x 600 邏輯座標）
+ */
+const MAP_W = 1000;
+const MAP_H = 600;
+
+// Continent coastline polygon
+const CONTINENT_POLY = [
+  [115, 220], [160, 145], [275, 110], [375, 58], [485, 42], [615, 68],
+  [735, 115], [865, 155], [918, 235], [895, 340], [835, 445], [715, 528],
+  [560, 565], [405, 560], [275, 505], [175, 430], [95, 350], [88, 270],
+];
+function renderOverworldMap(ctx, state, hovered = null, timeSec = 0) {
+  ctx.save();
+
+  // 1. Antique parchment ocean background
+  const sea = ctx.createRadialGradient(MAP_W / 2, MAP_H / 2, 120, MAP_W / 2, MAP_H / 2, 620);
+  sea.addColorStop(0, '#c8b896');
+  sea.addColorStop(1, '#9e8c6b');
+  ctx.fillStyle = sea;
+  ctx.fillRect(0, 0, MAP_W, MAP_H);
+
+  // Subtle nautical compass grid lines
+  ctx.strokeStyle = 'rgba(72, 54, 32, 0.12)';
+  ctx.lineWidth = 1;
+  for (let x = 100; x < MAP_W; x += 150) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, MAP_H); ctx.stroke();
+  }
+  for (let y = 100; y < MAP_H; y += 150) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(MAP_W, y); ctx.stroke();
+  }
+
+  // Compass rose (bottom-left)
+  _drawCompassRose(ctx, 72, 528, 34);
+
+  // 2. Continent landmass with drop shadow & parchment coastline
+  ctx.save();
+  ctx.beginPath();
+  CONTINENT_POLY.forEach(([px, py], i) => {
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
+
+  ctx.shadowColor = 'rgba(42, 30, 16, 0.45)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#dfd0ad';
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Clip inside continent to paint the 5 geographical biomes
+  ctx.clip();
+
+  // North snow biome
+  const north = ctx.createRadialGradient(480, 90, 20, 480, 95, 240);
+  north.addColorStop(0, 'rgba(232, 240, 248, 0.92)');
+  north.addColorStop(1, 'rgba(232, 240, 248, 0)');
+  ctx.fillStyle = north;
+  ctx.fillRect(0, 0, MAP_W, 240);
+
+  // South desert biome
+  const south = ctx.createRadialGradient(510, 525, 30, 510, 510, 260);
+  south.addColorStop(0, 'rgba(219, 178, 102, 0.85)');
+  south.addColorStop(1, 'rgba(219, 178, 102, 0)');
+  ctx.fillStyle = south;
+  ctx.fillRect(200, 340, 620, 260);
+
+  // East emerald forest biome
+  const east = ctx.createRadialGradient(800, 290, 25, 780, 290, 210);
+  east.addColorStop(0, 'rgba(116, 158, 106, 0.72)');
+  east.addColorStop(1, 'rgba(116, 158, 106, 0)');
+  ctx.fillStyle = east;
+  ctx.fillRect(580, 120, 360, 360);
+
+  // West rocky mountains biome
+  const west = ctx.createRadialGradient(185, 295, 20, 195, 295, 190);
+  west.addColorStop(0, 'rgba(154, 146, 134, 0.78)');
+  west.addColorStop(1, 'rgba(154, 146, 134, 0)');
+  ctx.fillStyle = west;
+  ctx.fillRect(60, 140, 300, 340);
+
+  // Central green plains
+  const center = ctx.createRadialGradient(495, 295, 20, 495, 295, 210);
+  center.addColorStop(0, 'rgba(164, 184, 122, 0.55)');
+  center.addColorStop(1, 'rgba(164, 184, 122, 0)');
+  ctx.fillStyle = center;
+  ctx.fillRect(300, 140, 400, 320);
+
+  // Decorative mountain peaks & trees
+  _drawDecorations(ctx);
+  ctx.restore();
+
+  // Coastline ink border
+  ctx.beginPath();
+  CONTINENT_POLY.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+  ctx.closePath();
+  ctx.strokeStyle = '#5c462b';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // 3. Road network between cities
+  ctx.save();
+  ctx.strokeStyle = 'rgba(92, 68, 42, 0.48)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 5]);
+  const drawnEdges = new Set();
+  for (const city of state.cities) {
+    for (const nid of city.neighbors) {
+      const key = [city.id, nid].sort().join('--');
+      if (drawnEdges.has(key)) continue;
+      drawnEdges.add(key);
+      const nb = state.cities.find((c) => c.id === nid);
+      if (!nb) continue;
+      ctx.beginPath();
+      ctx.moveTo(city.x, city.y);
+      ctx.lineTo(nb.x, nb.y);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // 4. Player march route line
+  const army = state.playerArmy;
+  if (Math.hypot(army.targetX - army.x, army.targetY - army.y) > 8) {
+    ctx.save();
+    ctx.strokeStyle = '#b82828';
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(army.x, army.y);
+    ctx.lineTo(army.targetX, army.targetY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 5. Refugee bands
+  for (const ref of state.refugees) {
+    const isHov = hovered && hovered.type === 'refugee' && hovered.id === ref.id;
+    ctx.save();
+    ctx.fillStyle = isHov ? '#ffe28a' : '#d4a644';
+    ctx.strokeStyle = '#3b2810';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ref.x, ref.y, isHov ? 11 : 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1f150a';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('營', ref.x, ref.y + 4);
+    ctx.fillStyle = '#3a2a14';
+    ctx.font = 'bold 11px "PingFang TC", sans-serif';
+    ctx.fillText(ref.name, ref.x, ref.y + 21);
+    ctx.restore();
+  }
+
+  // 6. Bandit camps
+  for (const b of state.bandits) {
+    const isHov = hovered && hovered.type === 'bandit' && hovered.id === b.id;
+    ctx.save();
+    ctx.fillStyle = isHov ? '#d94848' : '#7a2626';
+    ctx.strokeStyle = '#f2d399';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, isHov ? 13 : 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#fff5e0';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('☠', b.x, b.y + 4);
+    ctx.fillStyle = '#5c1414';
+    ctx.font = 'bold 11px "PingFang TC", sans-serif';
+    ctx.fillText(`${b.name} (${b.general.troops}兵)`, b.x, b.y + 23);
+    ctx.restore();
+  }
+
+  // 7. 15 Cities
+  for (const city of state.cities) {
+    const fac = FACTIONS[city.factionId] || FACTIONS.bandit;
+    const isHov = hovered && hovered.type === 'city' && hovered.id === city.id;
+    const r = city.isCapital ? 17 : 13;
+
+    ctx.save();
+    if (isHov) {
+      ctx.beginPath();
+      ctx.arc(city.x, city.y, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(240, 196, 81, 0.35)';
+      ctx.fill();
+    }
+
+    // Castle base circle
+    ctx.fillStyle = fac.color;
+    ctx.strokeStyle = city.factionId === 'player' ? '#ffe07d' : '#261a10';
+    ctx.lineWidth = city.factionId === 'player' ? 3 : 2.2;
+    ctx.beginPath();
+    ctx.arc(city.x, city.y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Mini battlement turret icon inside
+    ctx.fillStyle = '#fff7e6';
+    if (city.isCapital) {
+      ctx.fillRect(city.x - 7, city.y - 4, 14, 9);
+      ctx.fillRect(city.x - 7, city.y - 8, 4, 4);
+      ctx.fillRect(city.x - 2, city.y - 9, 4, 5);
+      ctx.fillRect(city.x + 3, city.y - 8, 4, 4);
+    } else {
+      ctx.fillRect(city.x - 5, city.y - 4, 10, 8);
+      ctx.fillRect(city.x - 5, city.y - 7, 3, 3);
+      ctx.fillRect(city.x + 2, city.y - 7, 3, 3);
+    }
+
+    // City nameplate
+    const label = `${city.name}${city.isCapital ? '★' : ''}`;
+    ctx.font = city.isCapital ? 'bold 13px "Noto Serif TC", serif' : 'bold 12px "Noto Serif TC", serif';
+    const tw = ctx.measureText(label).width;
+    ctx.fillStyle = 'rgba(26, 19, 12, 0.84)';
+    ctx.fillRect(city.x - tw / 2 - 5, city.y + r + 3, tw + 10, 17);
+    ctx.fillStyle = city.factionId === 'player' ? '#ffe38c' : '#f5ebd6';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, city.x, city.y + r + 15);
+    ctx.restore();
+  }
+
+  // 8. Player Army Token (pulsing crimson & gold standard)
+  const pulse = 1 + Math.sin(timeSec * 5) * 0.14;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(army.x, army.y, 17 * pulse, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255, 224, 125, 0.7)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#9e1f1f';
+  ctx.strokeStyle = '#ffd966';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(army.x, army.y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#fff5d6';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('⚔', army.x, army.y + 5);
+
+  const hero = state.generals.find((g) => g.isProtagonist);
+  const totalTroops = state.playerArmy.generalIds.reduce((sum, id) => {
+    const g = state.generals.find((x) => x.id === id);
+    return sum + (g ? g.troops : 0);
+  }, 0);
+  const badge = `${hero ? hero.name : '我軍'} (${totalTroops}兵)`;
+  ctx.font = 'bold 11px "PingFang TC", sans-serif';
+  const bw = ctx.measureText(badge).width;
+  ctx.fillStyle = 'rgba(128, 22, 22, 0.92)';
+  ctx.fillRect(army.x - bw / 2 - 5, army.y - 33, bw + 10, 16);
+  ctx.fillStyle = '#ffebb0';
+  ctx.fillText(badge, army.x, army.y - 21);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function _drawCompassRose(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = 'rgba(68, 48, 26, 0.55)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.fillStyle = i === 0 ? '#7a2424' : '#4d3922';
+    ctx.beginPath();
+    ctx.moveTo(0, -r + 3);
+    ctx.lineTo(5, 0);
+    ctx.lineTo(-5, 0);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#4d3922';
+  ctx.font = 'bold 11px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -r - 4);
+  ctx.restore();
+}
+
+function _drawDecorations(ctx) {
+  // Western mountains
+  const peaks = [[175, 235], [205, 255], [140, 355], [220, 330], [310, 175], [400, 105], [540, 95]];
+  ctx.fillStyle = 'rgba(92, 78, 62, 0.35)';
+  for (const [mx, my] of peaks) {
+    ctx.beginPath();
+    ctx.moveTo(mx - 16, my + 10);
+    ctx.lineTo(mx, my - 12);
+    ctx.lineTo(mx + 16, my + 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Eastern forest pines
+  const trees = [[740, 195], [775, 220], [810, 295], [730, 315], [820, 345], [665, 285]];
+  ctx.fillStyle = 'rgba(42, 82, 48, 0.38)';
+  for (const [tx, ty] of trees) {
+    ctx.beginPath();
+    ctx.moveTo(tx - 8, ty + 8);
+    ctx.lineTo(tx, ty - 9);
+    ctx.lineTo(tx + 8, ty + 8);
+    ctx.closePath();
+    ctx.fill();
+  }
+}
+function hitTestOverworld(state, mx, my) {
+  for (const city of state.cities) {
+    const r = city.isCapital ? 20 : 16;
+    if (Math.hypot(mx - city.x, my - city.y) <= r) {
+      return { type: 'city', id: city.id, item: city };
+    }
+  }
+  for (const b of state.bandits) {
+    if (Math.hypot(mx - b.x, my - b.y) <= 16) {
+      return { type: 'bandit', id: b.id, item: b };
+    }
+  }
+  for (const r of state.refugees) {
+    if (Math.hypot(mx - r.x, my - r.y) <= 15) {
+      return { type: 'refugee', id: r.id, item: r };
+    }
+  }
+  return null;
+}
+
+
+/* ===== src/ui/modals.js ===== */
+/**
+ * 羊皮紙風格遊戲彈窗元件：劇本事件、城池內政、武將爵位/轉職、酒館、存檔與戰後俘虜處置
+ */
+function renderStoryEventModal(evt) {
+  return `
+    <div class="modal-backdrop" id="event-modal">
+      <div class="modal-box parchment-panel">
+        <div class="modal-header">
+          <h3>📜 ${evt.title}</h3>
+          <span class="tag tag-crimson">${evt.isRandom ? '大陸奇遇' : '主線史詩劇本'}</span>
+        </div>
+        <div class="modal-body">
+          <div class="event-layout">
+            <div class="portrait-frame">
+              ${renderPortraitSVG(evt.portrait || 'companion', 2)}
+            </div>
+            <div>
+              <div class="event-text">${evt.text}</div>
+              <div class="choice-list">
+                ${evt.choices.map((c, idx) => `
+                  <button class="choice-btn" data-event-choice="${idx}">
+                    <strong>▶ ${c.label}</strong>
+                    <span>${c.hint}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderCityModal(state, cityId) {
+  const city = state.cities.find((c) => c.id === cityId);
+  if (!city) return '';
+  const fac = FACTIONS[city.factionId] || FACTIONS.bandit;
+  const isOwned = city.factionId === 'player';
+  const defenders = state.generals.filter((g) => g.cityId === city.id && g.factionId === city.factionId);
+  const playerGens = state.generals.filter((g) => g.factionId === 'player');
+
+  return `
+    <div class="modal-backdrop" id="city-modal">
+      <div class="modal-box parchment-panel">
+        <div class="modal-header">
+          <h3>🏰 ${city.name} ${city.isCapital ? '（王都）' : ''} — ${fac.name}</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <p style="font-size:13px;color:var(--ink-secondary);">${city.desc}</p>
+          <div class="grid-3">
+            <div class="parchment-card">
+              <h4>商業經濟</h4>
+              <strong style="font-size:20px;color:var(--gold-dark);">${city.economy} / 100</strong>
+              <p>每月提供約 ${Math.floor(city.economy * 2.6 + city.population * 0.008)} 金幣稅收</p>
+            </div>
+            <div class="parchment-card">
+              <h4>城防堅固</h4>
+              <strong style="font-size:20px;color:var(--crimson);">${city.defense} / 100</strong>
+              <p>影響守軍回血與防禦強度</p>
+            </div>
+            <div class="parchment-card">
+              <h4>人口與預備兵</h4>
+              <strong style="font-size:20px;color:var(--emerald);">${city.manpower} 名</strong>
+              <p>城鎮人口：${city.population.toLocaleString()}</p>
+            </div>
+          </div>
+
+          ${isOwned ? `
+            <div class="parchment-card">
+              <h4>內政建設指令（每次消耗 100 金幣）</h4>
+              <div class="control-btn-row" style="margin-top:4px;">
+                <button class="btn btn-gold" data-city-action="develop" data-city-id="${city.id}">📈 開發商業 (+8 經濟)</button>
+                <button class="btn btn-primary" data-city-action="fortify" data-city-id="${city.id}">🧱 修築城防 (+8 城防)</button>
+              </div>
+            </div>
+            <div class="parchment-card">
+              <h4>軍營徵兵（使用城池預備兵與金幣補充我方武將兵力）</h4>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px;">
+                ${playerGens.map((g) => {
+                  const tDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
+                  const unitCost = Math.max(5, Math.floor(tDef.cost * 0.45));
+                  const full = g.troops >= g.maxTroops;
+                  return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.45);border-radius:4px;">
+                      <div>
+                        <strong>${g.name}</strong> <span class="tag">${tDef.name}</span>
+                        <span style="font-size:12px;margin-left:6px;">兵力：${g.troops} / ${g.maxTroops}（${unitCost}金/人）</span>
+                      </div>
+                      <div style="display:flex;gap:6px;">
+                        <button class="btn btn-sm btn-emerald" ${full ? 'disabled' : ''} data-recruit-gen="${g.id}" data-recruit-amt="10" data-city-id="${city.id}">募 10 兵</button>
+                        <button class="btn btn-sm btn-gold" ${full ? 'disabled' : ''} data-recruit-gen="${g.id}" data-recruit-amt="999" data-city-id="${city.id}">補滿編制</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : `
+            <div class="parchment-card">
+              <h4>敵軍守城情報</h4>
+              ${defenders.length ? defenders.map((d) => {
+                const tDef = TROOP_TYPES[d.troopType] || TROOP_TYPES.militia;
+                return `<p>⚔ <strong>${d.name}</strong>（Lv.${d.level} ${d.title}）— 率領 <strong>${d.troops} 名 ${tDef.name}</strong></p>`;
+              }).join('') : `<p>城內無名將駐守，僅餘城防校尉與約 ${Math.max(16, Math.floor(city.manpower * 0.22))} 名守軍，是絕佳的攻城良機！</p>`}
+            </div>
+          `}
+        </div>
+        <div class="modal-footer">
+          ${!isOwned ? `<button class="btn btn-primary" data-march-city="${city.id}">⚔ 率軍出征攻打 ${city.name}</button>` : `<button class="btn btn-emerald" data-march-city="${city.id}">🚩 移防進駐 ${city.name}</button>`}
+          <button class="btn" data-close-modal="1">返回大地圖</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderGeneralsModal(state, activeTab = 'roster') {
+  const playerGens = state.generals.filter((g) => g.factionId === 'player');
+  const activeIds = state.playerArmy.generalIds;
+
+  return `
+    <div class="modal-backdrop" id="generals-modal">
+      <div class="modal-box parchment-panel" style="max-width:860px;">
+        <div class="modal-header">
+          <h3>⚔ 軍團名冊・爵位封賞・兵種轉職</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          <div class="tabs-row">
+            <button class="btn btn-sm ${activeTab === 'roster' ? 'btn-active' : ''}" data-gen-tab="roster">我方武將 (${playerGens.length})</button>
+            <button class="btn btn-sm ${activeTab === 'tavern' ? 'btn-active' : ''}" data-gen-tab="tavern">酒館招賢 (${state.tavernPool.length})</button>
+            <button class="btn btn-sm ${activeTab === 'formation' ? 'btn-active' : ''}" data-gen-tab="formation">預設戰場陣型</button>
+          </div>
+
+          ${activeTab === 'roster' ? `
+            <p style="font-size:12px;color:var(--ink-secondary);">
+              每支主力軍團最多可編制 <strong>3 名武將</strong>共同出戰（目前：${activeIds.length}/3）。升級與晉升中世紀爵位將大幅提高帶兵上限（5 → 200 兵）並解鎖高階兵種與武將技！
+            </p>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              ${playerGens.map((g) => {
+                const rank = RANKS[g.rankIndex || 0];
+                const nextInfo = getNextRank(g, state.renown);
+                const unlockedTroops = getUnlockedTroops(g.rankIndex || 0);
+                const tDef = TROOP_TYPES[g.troopType] || TROOP_TYPES.militia;
+                const inArmy = activeIds.includes(g.id);
+                const xpNeed = xpToNextLevel(g.level);
+                return `
+                  <div class="parchment-card">
+                    <div style="display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:start;">
+                      <div class="portrait-frame" style="padding:4px;">
+                        ${renderPortraitSVG(g.portrait, g.rankIndex || 0)}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:6px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                          <div>
+                            <strong style="font-size:16px;">${g.name}</strong>
+                            <span class="tag tag-crimson">${rank.name}</span>
+                            <span class="tag">Lv.${g.level}</span>
+                            ${g.isProtagonist ? '<span class="tag tag-emerald">主帥</span>' : ''}
+                          </div>
+                          <div style="display:flex;gap:6px;">
+                            ${!g.isProtagonist ? `
+                              <button class="btn btn-sm ${inArmy ? 'btn-active' : ''}" data-toggle-army="${g.id}">
+                                ${inArmy ? '✓ 已編入出征軍團' : '+ 編入出征軍團'}
+                              </button>
+                            ` : ''}
+                            <button class="btn btn-sm btn-emerald" ${g.troops >= g.maxTroops ? 'disabled' : ''} data-recruit-gen="${g.id}" data-recruit-amt="999">
+                              募兵補滿 (${g.troops}/${g.maxTroops})
+                            </button>
+                          </div>
+                        </div>
+
+                        <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink-secondary);">
+                          <span>武力 <strong>${g.might}</strong></span>
+                          <span>智力 <strong>${g.intellect}</strong></span>
+                          <span>統御 <strong>${g.leadership}</strong></span>
+                          <span>體力 <strong>${g.hp}/${g.maxHp}</strong></span>
+                          <span>經驗 <strong>${g.xp}/${xpNeed}</strong></span>
+                          <span>已學武將技：<strong>${(g.skills || []).map((s) => SKILLS[s]?.name).join('、')}</strong></span>
+                        </div>
+
+                        ${nextInfo ? `
+                          <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 9px;background:rgba(184,137,51,0.14);border-radius:4px;font-size:12px;">
+                            <span>下階爵位：<strong>${nextInfo.nextRank.name}</strong>（需求 Lv.${nextInfo.nextRank.minLevel}${g.isProtagonist ? ` & 名望 ${nextInfo.nextRank.minRenown}` : ''} → 基礎帶兵 ${nextInfo.nextRank.baseTroops}）</span>
+                            <button class="btn btn-sm btn-gold" ${nextInfo.canPromote ? '' : 'disabled'} data-promote-gen="${g.id}">👑 立即晉升爵位</button>
+                          </div>
+                        ` : `<div style="font-size:12px;color:var(--crimson);font-weight:700;">👑 已達最高爵位「大陸皇帝」！</div>`}
+
+                        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;">
+                          <span>目前兵種（<strong>${tDef.name}</strong>）切換：</span>
+                          ${unlockedTroops.map((tid) => {
+                            const td = TROOP_TYPES[tid];
+                            const isCur = tid === g.troopType;
+                            return `
+                              <button class="btn btn-sm ${isCur ? 'btn-active' : ''}" ${isCur ? 'disabled' : ''} data-switch-troop="${g.id}:${tid}" title="${td.desc}">
+                                ${td.name}${isCur ? '' : ` (${td.cost * 2}金)`}
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+
+          ${activeTab === 'tavern' ? `
+            <p style="font-size:12px;color:var(--ink-secondary);">在酒館招募懷才不遇的草根豪傑與流亡軍師，擴張你的軍團戰力（目前金幣：<strong>${state.gold}</strong>）。</p>
+            ${state.tavernPool.length === 0 ? '<p>酒館裡已無在野豪傑，去戰場上俘虜並勸降敵國名將吧！</p>' : `
+              <div class="grid-2">
+                ${state.tavernPool.map((c) => {
+                  const td = TROOP_TYPES[c.troopType] || TROOP_TYPES.militia;
+                  return `
+                    <div class="parchment-card">
+                      <div style="display:grid;grid-template-columns:68px 1fr;gap:10px;">
+                        <div class="portrait-frame" style="padding:3px;">${renderPortraitSVG(c.portrait, c.rankIndex)}</div>
+                        <div>
+                          <h4>${c.name} <span class="tag">${c.title}</span></h4>
+                          <p>${c.desc}</p>
+                          <p style="margin-top:4px;font-weight:700;color:var(--ink-primary);">
+                            Lv.${c.level} ｜ 武${c.might} 智${c.intellect} 統${c.leadership} ｜ 自帶 ${c.troops} 名${td.name}
+                          </p>
+                          <button class="btn btn-sm btn-gold" style="margin-top:6px;" ${state.gold < c.hireCost ? 'disabled' : ''} data-hire-comp="${c.id}">
+                            💰 招募入夥（${c.hireCost} 金幣）
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          ` : ''}
+
+          ${activeTab === 'formation' ? `
+            <p style="font-size:12px;color:var(--ink-secondary);">選擇軍團進場時的預設陣型（戰鬥中亦可隨時切換）：</p>
+            <div class="grid-2">
+              ${Object.values(FORMATIONS).map((f) => `
+                <div class="parchment-card" style="${state.playerArmy.formation === f.id ? 'border:2px solid var(--crimson);' : ''}">
+                  <h4>${f.name} ${state.playerArmy.formation === f.id ? '<span class="tag tag-crimson">使用中</span>' : ''}</h4>
+                  <p>${f.desc}</p>
+                  <button class="btn btn-sm ${state.playerArmy.formation === f.id ? 'btn-active' : ''}" data-set-default-form="${f.id}">設為預設陣型</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderSaveModal() {
+  const slots = listSaveSlots();
+  const labels = { autosave: '自動存檔', slot_1: '存檔槽 1', slot_2: '存檔槽 2', slot_3: '存檔槽 3' };
+  return `
+    <div class="modal-backdrop" id="save-modal">
+      <div class="modal-box parchment-panel" style="max-width:560px;">
+        <div class="modal-header">
+          <h3>💾 存檔與讀取進度</h3>
+          <button class="btn btn-sm" data-close-modal="1">關閉</button>
+        </div>
+        <div class="modal-body">
+          ${slots.map((s) => `
+            <div class="parchment-card" style="flex-direction:row;justify-content:space-between;align-items:center;">
+              <div>
+                <h4>${labels[s.id] || s.id}</h4>
+                ${s.meta
+                  ? `<p>${s.meta.heroName}（Lv.${s.meta.level} ${RANKS[s.meta.rankIndex || 0]?.name}）｜ 佔領 ${s.meta.ownedCities}/15 城 ｜ ${s.meta.year}年${s.meta.month}月${s.meta.day}日</p>`
+                  : `<p>（空白存檔槽）</p>`}
+              </div>
+              <div style="display:flex;gap:6px;">
+                ${s.id !== 'autosave' ? `<button class="btn btn-sm btn-gold" data-save-slot="${s.id}">存檔</button>` : ''}
+                <button class="btn btn-sm btn-emerald" ${s.meta ? '' : 'disabled'} data-load-slot="${s.id}">讀取</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
+function renderPostBattleModal(report) {
+  return `
+    <div class="modal-backdrop" id="post-battle-modal">
+      <div class="modal-box parchment-panel" style="max-width:660px;">
+        <div class="modal-header">
+          <h3>${report.winner === 'player' ? '🏆 戰役大捷！' : report.winner === 'retreat' ? '🏳 全軍撤退' : '💀 戰役失利'}</h3>
+        </div>
+        <div class="modal-body">
+          <p style="font-family:var(--font-serif);font-size:15px;">${report.headline}</p>
+          <div class="grid-3">
+            <div class="parchment-card">
+              <h4>殲滅敵兵</h4>
+              <strong style="font-size:18px;color:var(--crimson);">${report.enemySoldiersKilled} 名</strong>
+            </div>
+            <div class="parchment-card">
+              <h4>戰利品金幣</h4>
+              <strong style="font-size:18px;color:var(--gold-dark);">+${report.goldGained} 金</strong>
+            </div>
+            <div class="parchment-card">
+              <h4>獲得名望</h4>
+              <strong style="font-size:18px;color:var(--emerald);">+${report.renownGained}</strong>
+            </div>
+          </div>
+
+          <div class="parchment-card">
+            <h4>武將經驗與升級增兵</h4>
+            ${report.xpLogs.map((l) => `<p>✦ ${l}</p>`).join('')}
+          </div>
+
+          ${report.capturedGeneral && !report.captureResolved ? `
+            <div class="parchment-card" style="border:2px solid var(--crimson);background:rgba(143,36,36,0.08);">
+              <h4>⛓ 俘虜敵將：${report.capturedGeneral.name}（Lv.${report.capturedGeneral.level} ${report.capturedGeneral.title}）</h4>
+              <div style="display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;">
+                <div class="portrait-frame" style="padding:3px;">${renderPortraitSVG(report.capturedGeneral.portrait, report.capturedGeneral.rankIndex || 0)}</div>
+                <div>
+                  <p>武力 ${report.capturedGeneral.might} ｜ 智力 ${report.capturedGeneral.intellect} ｜ 統御 ${report.capturedGeneral.leadership} ｜ 忠誠 ${report.capturedGeneral.loyalty}</p>
+                  <p style="margin-top:4px;font-weight:700;color:var(--crimson);">預估勸降成功率：${Math.round(report.persuadeChance * 100)}%</p>
+                  <div class="control-btn-row" style="margin-top:8px;">
+                    <button class="btn btn-sm btn-emerald" data-capture-action="persuade">🤝 誠意勸降入夥</button>
+                    <button class="btn btn-sm btn-gold" data-capture-action="release">🕊 釋放換取贖金 (+160金 / +20名望)</button>
+                    <button class="btn btn-sm btn-primary" data-capture-action="execute">⚔ 軍法處決 (+240戰利金)</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ` : report.captureResultMsg ? `
+            <div class="parchment-card">
+              <h4>俘虜處置結果</h4>
+              <p><strong>${report.captureResultMsg}</strong></p>
+            </div>
+          ` : ''}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-gold" ${report.capturedGeneral && !report.captureResolved ? 'disabled' : ''} data-finish-battle="1">
+            返回瓦羅利亞大地圖
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+
+/* ===== src/ui/app.js ===== */
+/**
+ * 《鐵血無名錄：中世紀群英傳》主應用程式介面控制器
+ * 管理：標題創角 / 可暫停即時大地圖 / 2D 橫向即時戰場 / 稱帝結局
+ */
+class MedievalHeroesApp {
+  constructor(rootEl) {
+    this.root = rootEl;
+    this.screen = 'title'; // 'title' | 'overworld' | 'battle' | 'victory'
+    this.state = null;
+
+    // Title creation draft
+    this.draftName = '艾登';
+    this.draftOrigin = 'serf';
+
+    // Overworld modal & interaction state
+    this.activeModal = null; // { type: 'city'|'generals'|'save', cityId?, tab? }
+    this.hoveredTarget = null;
+    this.toastMsg = null;
+    this.toastTimer = 0;
+
+    // Battle runtime state
+    this.battleEngine = null;
+    this.battleContext = null;
+    this.postBattleReport = null;
+
+    // Animation loop handles
+    this._rafId = null;
+    this._lastFrame = 0;
+    this._dayAccum = 0;
+    this._timeSec = 0;
+    this._hudSyncAccum = 0;
+
+    this._bindGlobalEvents();
+    this.render();
+    this._startLoop();
+  }
+
+  _showToast(msg) {
+    this.toastMsg = msg;
+    this.toastTimer = 3.2;
+    const bar = this.root.querySelector('#status-toast');
+    if (bar) bar.textContent = msg;
+  }
+
+  _startLoop() {
+    const loop = (ts) => {
+      const dt = this._lastFrame ? Math.min(0.05, (ts - this._lastFrame) / 1000) : 0.016;
+      this._lastFrame = ts;
+      this._timeSec += dt;
+
+      if (this.toastTimer > 0) {
+        this.toastTimer = Math.max(0, this.toastTimer - dt);
+      }
+
+      if (this.screen === 'overworld' && this.state) {
+        this._tickOverworldLoop(dt);
+      } else if (this.screen === 'battle' && this.battleEngine) {
+        this._tickBattleLoop(dt);
+      }
+
+      this._rafId = requestAnimationFrame(loop);
+    };
+    this._rafId = requestAnimationFrame(loop);
+  }
+
+  _tickOverworldLoop(dt) {
+    // Draw overworld canvas
+    const canvas = this.root.querySelector('#overworld-canvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      renderOverworldMap(ctx, this.state, this.hoveredTarget, this._timeSec);
+    }
+
+    // Advance overworld time if running and no modal/event blocking
+    const isBlocked = !!this.activeModal || !!this.state.pendingEvent || !!this.state.pendingBattle;
+    if (!isBlocked && this.state.speed > 0) {
+      this._dayAccum += dt * this.state.speed;
+      const dayInterval = 0.72;
+      if (this._dayAccum >= dayInterval) {
+        this._dayAccum -= dayInterval;
+        const prevMonth = this.state.month;
+        const prevLogCount = this.state.logs.length;
+        const res = tickOverworldDay(this.state);
+
+        if (this.state.victory) {
+          audioEngine.playVictory();
+          this.screen = 'victory';
+          this.render();
+          return;
+        }
+        if (res.triggerBattle) {
+          this._enterBattle(res.triggerBattle);
+          return;
+        }
+        if (this.state.pendingEvent) {
+          audioEngine.playHorn();
+          this.render();
+          return;
+        }
+        if (res.arrivedCityId) {
+          this.activeModal = { type: 'city', cityId: res.arrivedCityId };
+          this.render();
+          return;
+        }
+        if (this.state.month !== prevMonth) {
+          saveGame('autosave', this.state);
+        }
+        // Lightweight HUD update without destroying canvas
+        if (this.state.month !== prevMonth || this.state.logs.length !== prevLogCount) {
+          this._updateOverworldHudOnly();
+        } else {
+          const dateEl = this.root.querySelector('#hud-date');
+          if (dateEl) dateEl.textContent = `${this.state.year}年${this.state.month}月${this.state.day}日`;
+        }
+      }
+    }
+  }
+
+  _updateOverworldHudOnly() {
+    if (!this.state) return;
+    const dateEl = this.root.querySelector('#hud-date');
+    if (dateEl) dateEl.textContent = `${this.state.year}年${this.state.month}月${this.state.day}日`;
+    const goldEl = this.root.querySelector('#hud-gold');
+    if (goldEl) goldEl.textContent = `${this.state.gold}`;
+    const renownEl = this.root.querySelector('#hud-renown');
+    if (renownEl) renownEl.textContent = `${this.state.renown}`;
+    const citiesEl = this.root.querySelector('#hud-cities');
+    if (citiesEl) {
+      const owned = this.state.cities.filter((c) => c.factionId === 'player').length;
+      citiesEl.textContent = `${owned} / ${this.state.cities.length}`;
+    }
+    const logFeed = this.root.querySelector('#log-feed');
+    if (logFeed) {
+      logFeed.innerHTML = this.state.logs.slice(0, 14).map((l) => `
+        <div class="log-entry ${l.important ? 'important' : ''}">
+          <span style="color:var(--gold-bright);font-size:11px;">[${l.date}]</span> ${l.text}
+        </div>
+      `).join('');
+    }
+  }
+
+  _enterBattle(battleCtx) {
+    audioEngine.playHorn();
+    this.battleContext = battleCtx;
+    this.postBattleReport = null;
+    const playerGens = getPlayerArmyGenerals(this.state);
+    this.battleEngine = new BattleEngine({
+      playerGenerals: playerGens,
+      enemyGenerals: battleCtx.enemyGenerals,
+      biome: battleCtx.biome || 'plains',
+      initialFormation: this.state.playerArmy.formation || 'square',
+      onSfx: (type) => {
+        if (type === 'sword') audioEngine.playSword();
+        else if (type === 'arrow') audioEngine.playArrow();
+        else if (type === 'skill') audioEngine.playSkill();
+      },
+    });
+    this.screen = 'battle';
+    this.render();
+  }
+
+  _tickBattleLoop(dt) {
+    if (!this.battleEngine) return;
+    if (!this.battleEngine.finished) {
+      this.battleEngine.step(dt);
+    }
+
+    const canvas = this.root.querySelector('#battle-canvas');
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      this.battleEngine.render(ctx);
+    }
+
+    this._hudSyncAccum += dt;
+    if (this._hudSyncAccum >= 0.12) {
+      this._hudSyncAccum = 0;
+      this._syncBattleHud();
+    }
+
+    if (this.battleEngine.finished && !this.postBattleReport) {
+      this._resolveBattleEnd();
+    }
+  }
+
+  _syncBattleHud() {
+    const eng = this.battleEngine;
+    if (!eng) return;
+    const pLead = eng.getLeadGeneral('player');
+    const eLead = eng.getLeadGeneral('enemy');
+    const pCounts = eng.getSideCounts('player');
+    const eCounts = eng.getSideCounts('enemy');
+
+    const timerEl = this.root.querySelector('#battle-timer');
+    if (timerEl) timerEl.textContent = `${Math.ceil(eng.timeRemaining)}s`;
+
+    const pTroopsEl = this.root.querySelector('#hud-p-troops');
+    if (pTroopsEl) pTroopsEl.textContent = `${pCounts.troops} 兵`;
+    const eTroopsEl = this.root.querySelector('#hud-e-troops');
+    if (eTroopsEl) eTroopsEl.textContent = `${eCounts.troops} 兵`;
+
+    if (pLead) {
+      const hpBar = this.root.querySelector('#hud-p-hp');
+      const mpBar = this.root.querySelector('#hud-p-mp');
+      if (hpBar) hpBar.style.width = `${Math.max(0, (pLead.hp / pLead.maxHp) * 100)}%`;
+      if (mpBar) mpBar.style.width = `${Math.max(0, (pLead.mp / pLead.maxMp) * 100)}%`;
+      const mpTxt = this.root.querySelector('#hud-p-mp-txt');
+      if (mpTxt) mpTxt.textContent = `技力 ${Math.floor(pLead.mp)}/${pLead.maxMp}`;
+
+      // Update skill buttons enabled state
+      this.root.querySelectorAll('[data-cast-skill]').forEach((btn) => {
+        const skId = btn.getAttribute('data-cast-skill');
+        const sk = SKILLS[skId];
+        const cd = pLead.cooldowns[skId] || 0;
+        const ready = pLead.alive && pLead.mp >= sk.mpCost && cd <= 0;
+        btn.disabled = !ready;
+        const cdLabel = cd > 0 ? ` (${Math.ceil(cd)}s)` : ` (${sk.mpCost}MP)`;
+        btn.textContent = `⚡ ${sk.name}${cdLabel}`;
+      });
+    }
+
+    if (eLead) {
+      const ehpBar = this.root.querySelector('#hud-e-hp');
+      if (ehpBar) ehpBar.style.width = `${Math.max(0, (eLead.hp / eLead.maxHp) * 100)}%`;
+    }
+
+    // Cut-in banner
+    const cutinWrap = this.root.querySelector('#skill-cutin-wrap');
+    if (cutinWrap) {
+      if (eng.activeCutIn) {
+        cutinWrap.innerHTML = `
+          <div class="skill-cutin">
+            <h2>⚡ ${eng.activeCutIn.skillName} ⚡</h2>
+            <p>${eng.activeCutIn.side === 'player' ? '我軍主將' : '敵軍主將'} 【${eng.activeCutIn.name}】 施放武將必殺技！</p>
+          </div>
+        `;
+      } else if (cutinWrap.innerHTML !== '') {
+        cutinWrap.innerHTML = '';
+      }
+    }
+  }
+
+  _resolveBattleEnd() {
+    const summary = this.battleEngine.getResultSummary();
+    const ctx = this.battleContext;
+    const state = this.state;
+    const playerGens = getPlayerArmyGenerals(state);
+
+    // Apply surviving HP/MP/Troops back to player generals
+    for (const g of playerGens) {
+      const rem = summary.remainingByGen[g.id];
+      if (rem) {
+        g.hp = Math.max(Math.ceil(g.maxHp * 0.2), rem.hp);
+        g.mp = rem.mp;
+        g.troops = Math.max(0, rem.troops);
+      }
+    }
+
+    const won = summary.winner === 'player';
+    let goldGained = 0;
+    let renownGained = 0;
+    let headline = '';
+    let capturedGeneral = null;
+    let persuadeChance = 0;
+
+    if (won) {
+      audioEngine.playVictory();
+      state.battlesWon += 1;
+      goldGained = ctx.rewardGold;
+      renownGained = ctx.rewardRenown;
+      state.gold += goldGained;
+      state.renown += renownGained;
+
+      if (ctx.kind === 'bandit') {
+        state.bandits = state.bandits.filter((b) => b.id !== ctx.banditId);
+        headline = `你率軍大破「${ctx.title}」，奪得一批軍資與邊境百姓的讚譽！`;
+      } else if (ctx.kind === 'siege') {
+        const city = state.cities.find((c) => c.id === ctx.cityId);
+        if (city) {
+          const oldFacName = FACTIONS[city.factionId]?.name || '';
+          city.factionId = 'player';
+          city.defense = Math.max(30, city.defense - 15);
+          state.playerArmy.stationedCityId = city.id;
+          headline = `攻克${oldFacName}重鎮「${city.name}」！無名鐵旗已高高飄揚在城樓之上！`;
+          addLog(state, `【攻城大捷】奪下「${city.name}」（目前佔領 ${state.cities.filter((c) => c.factionId === 'player').length}/15 城）！`, true);
+        }
+        // Check enemy general capture (classic Sango Heroes mechanic)
+        const mainEnemy = ctx.enemyGenerals[0];
+        if (mainEnemy && mainEnemy.factionId !== 'bandit') {
+          const capChance = calcCaptureChance(mainEnemy, summary.wipedOutEnemy);
+          if (Math.random() <= capChance) {
+            capturedGeneral = mainEnemy;
+            state.generalsCaptured += 1;
+            const hero = state.generals.find((g) => g.isProtagonist);
+            persuadeChance = calcPersuadeChance(mainEnemy, state.renown, hero ? hero.leadership : 60);
+          } else {
+            // Enemy general escaped to another faction city
+            const fallbackCity = state.cities.find((c) => c.factionId === mainEnemy.factionId);
+            if (fallbackCity) mainEnemy.cityId = fallbackCity.id;
+            else state.generals = state.generals.filter((g) => g.id !== mainEnemy.id);
+          }
+        }
+      }
+    } else {
+      audioEngine.playDefeat();
+      state.battlesLost += 1;
+      headline = summary.winner === 'retreat'
+        ? '你下令全軍有序撤出戰場，保留了主力有生力量，以圖再戰。'
+        : '我軍力戰不敵被迫敗退，殘部在荒野重整旗鼓。';
+      // Ensure hero never stuck at 0 troops with 0 gold
+      const hero = state.generals.find((g) => g.isProtagonist);
+      if (hero && hero.troops < 3) hero.troops = Math.min(hero.maxTroops, 3);
+    }
+
+    // Apply Sango Heroes XP & Level-Up to all participating player generals
+    const maxEnemyLv = Math.max(...ctx.enemyGenerals.map((e) => e.level || 1));
+    const xpLogs = [];
+    for (const g of playerGens) {
+      const xp = calcBattleXp({
+        enemyLevel: maxEnemyLv,
+        soldiersKilled: Math.ceil(summary.enemySoldiersKilled / playerGens.length),
+        wonDuel: won,
+        capturedEnemy: !!capturedGeneral,
+        wonCampaign: won,
+      });
+      const res = applyXpAndLevelUp(g, xp);
+      if (res.leveledUp) {
+        audioEngine.playLevelUp();
+        xpLogs.push(`<strong>${g.name}</strong> 獲得 ${xp} 經驗 → <strong>升級至 Lv.${res.newLevel}！</strong>（帶兵上限 +${res.troopCapDelta}，現為 ${g.maxTroops} 兵）`);
+        addLog(state, `【武將升級】${g.name} 升至 Lv.${res.newLevel}，帶兵上限提升至 ${g.maxTroops}！`, true);
+      } else {
+        xpLogs.push(`${g.name} 獲得 ${xp} 經驗（目前 Lv.${g.level}，${g.xp}/${xpToNextLevel(g.level)}）`);
+      }
+    }
+
+    state.pendingBattle = null;
+    this.postBattleReport = {
+      winner: summary.winner,
+      headline,
+      enemySoldiersKilled: summary.enemySoldiersKilled,
+      goldGained,
+      renownGained,
+      xpLogs,
+      capturedGeneral,
+      persuadeChance,
+      captureResolved: !capturedGeneral,
+      captureResultMsg: '',
+    };
+
+    saveGame('autosave', state);
+    this.render();
+  }
+
+  _bindGlobalEvents() {
+    this.root.addEventListener('click', (e) => {
+      const target = e.target.closest('button, .origin-card, [data-action]');
+      if (!target) return;
+
+      // Origin card selection
+      if (target.matches('.origin-card')) {
+        audioEngine.playClick();
+        this.draftOrigin = target.getAttribute('data-origin');
+        const nameInput = this.root.querySelector('#hero-name-input');
+        if (nameInput) this.draftName = nameInput.value;
+        this.render();
+        return;
+      }
+
+      // Start new game
+      if (target.id === 'btn-start-game') {
+        audioEngine.playHorn();
+        const nameInput = this.root.querySelector('#hero-name-input');
+        this.draftName = nameInput ? nameInput.value.trim() || '艾登' : this.draftName;
+        this.state = createNewGameState({ heroName: this.draftName, originId: this.draftOrigin });
+        saveGame('autosave', this.state);
+        this.screen = 'overworld';
+        this.activeModal = null;
+        this.render();
+        return;
+      }
+
+      // Load slot from title or modal
+      if (target.hasAttribute('data-load-slot')) {
+        audioEngine.playClick();
+        const slotId = target.getAttribute('data-load-slot');
+        const loaded = loadGame(slotId);
+        if (loaded) {
+          this.state = loaded;
+          this.activeModal = null;
+          this.screen = loaded.victory ? 'victory' : 'overworld';
+          this.render();
+          this._showToast('已成功讀取存檔進度！');
+        }
+        return;
+      }
+
+      // Save slot
+      if (target.hasAttribute('data-save-slot')) {
+        audioEngine.playClick();
+        const slotId = target.getAttribute('data-save-slot');
+        saveGame(slotId, this.state);
+        this.render();
+        this._showToast('進度已儲存至本地存檔槽！');
+        return;
+      }
+
+      // Close modal
+      if (target.hasAttribute('data-close-modal')) {
+        audioEngine.playClick();
+        this.activeModal = null;
+        this.render();
+        return;
+      }
+
+      // Speed controls
+      if (target.hasAttribute('data-speed')) {
+        audioEngine.playClick();
+        this.state.speed = Number(target.getAttribute('data-speed'));
+        this.render();
+        return;
+      }
+
+      // Open modals
+      if (target.id === 'btn-open-generals') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'generals', tab: 'roster' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-open-tavern') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'generals', tab: 'tavern' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-open-save') {
+        audioEngine.playClick();
+        this.activeModal = { type: 'save' };
+        this.render();
+        return;
+      }
+      if (target.id === 'btn-toggle-mute') {
+        audioEngine.toggleMute();
+        this.render();
+        return;
+      }
+
+      // Generals modal tabs
+      if (target.hasAttribute('data-gen-tab')) {
+        audioEngine.playClick();
+        this.activeModal = { type: 'generals', tab: target.getAttribute('data-gen-tab') };
+        this.render();
+        return;
+      }
+
+      // Promote general
+      if (target.hasAttribute('data-promote-gen')) {
+        const gid = target.getAttribute('data-promote-gen');
+        const res = promotePlayerGeneral(this.state, gid);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._showToast(`晉升成功！解鎖兵種：${res.unlockedTroops.join('、')}，武將技：${res.unlockedSkill}`);
+          saveGame('autosave', this.state);
+          this.render();
+        }
+        return;
+      }
+
+      // Recruit troops
+      if (target.hasAttribute('data-recruit-gen')) {
+        audioEngine.playClick();
+        const gid = target.getAttribute('data-recruit-gen');
+        const amt = Number(target.getAttribute('data-recruit-amt'));
+        const cid = target.getAttribute('data-city-id') || null;
+        const res = recruitForGeneral(this.state, gid, amt, cid);
+        this._showToast(res.msg);
+        this.render();
+        return;
+      }
+
+      // Switch troop type
+      if (target.hasAttribute('data-switch-troop')) {
+        audioEngine.playClick();
+        const [gid, tid] = target.getAttribute('data-switch-troop').split(':');
+        const res = switchGeneralTroopType(this.state, gid, tid);
+        this._showToast(res.msg);
+        this.render();
+        return;
+      }
+
+      // Toggle general in expedition army (up to 3)
+      if (target.hasAttribute('data-toggle-army')) {
+        audioEngine.playClick();
+        const gid = target.getAttribute('data-toggle-army');
+        const ids = this.state.playerArmy.generalIds;
+        if (ids.includes(gid)) {
+          this.state.playerArmy.generalIds = ids.filter((id) => id !== gid);
+        } else if (ids.length < 3) {
+          ids.push(gid);
+        } else {
+          this._showToast('主力軍團最多編制 3 名武將，請先替換其中一位。');
+        }
+        this.render();
+        return;
+      }
+
+      // Hire tavern companion
+      if (target.hasAttribute('data-hire-comp')) {
+        const cid = target.getAttribute('data-hire-comp');
+        const res = hireCompanion(this.state, cid);
+        if (res.ok) audioEngine.playLevelUp();
+        this._showToast(res.msg);
+        this.render();
+        return;
+      }
+
+      // Set default formation
+      if (target.hasAttribute('data-set-default-form')) {
+        audioEngine.playClick();
+        this.state.playerArmy.formation = target.getAttribute('data-set-default-form');
+        this.render();
+        return;
+      }
+
+      // City internal affairs
+      if (target.hasAttribute('data-city-action')) {
+        audioEngine.playClick();
+        const act = target.getAttribute('data-city-action');
+        const cid = target.getAttribute('data-city-id');
+        const res = act === 'develop' ? developCity(this.state, cid) : fortifyCity(this.state, cid);
+        this._showToast(res.msg);
+        this.render();
+        return;
+      }
+
+      // March to city from modal
+      if (target.hasAttribute('data-march-city')) {
+        audioEngine.playHorn();
+        const cid = target.getAttribute('data-march-city');
+        const city = this.state.cities.find((c) => c.id === cid);
+        if (city) {
+          orderMarch(this.state, 'city', city.id, city.x, city.y);
+          if (this.state.speed === 0) this.state.speed = 1;
+          addLog(this.state, `全軍拔營，向「${city.name}」進發！`);
+          this.activeModal = null;
+          this.render();
+        }
+        return;
+      }
+
+      // Story Event choice
+      if (target.hasAttribute('data-event-choice')) {
+        audioEngine.playClick();
+        const idx = Number(target.getAttribute('data-event-choice'));
+        const evt = this.state.pendingEvent;
+        if (evt && evt.choices[idx]) {
+          const outcome = evt.choices[idx].effect(this.state);
+          addLog(this.state, `【劇本】${evt.title}：${outcome}`, true);
+          this.state.pendingEvent = null;
+          saveGame('autosave', this.state);
+          this.render();
+          this._showToast(outcome);
+        }
+        return;
+      }
+
+      // Battle tactical orders
+      if (target.hasAttribute('data-battle-order') && this.battleEngine) {
+        audioEngine.playClick();
+        this.battleEngine.setOrder(target.getAttribute('data-battle-order'));
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-battle-gen-order') && this.battleEngine) {
+        audioEngine.playClick();
+        this.battleEngine.setGeneralOrder(target.getAttribute('data-battle-gen-order'));
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-battle-form') && this.battleEngine) {
+        audioEngine.playClick();
+        this.battleEngine.setFormation(target.getAttribute('data-battle-form'));
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-battle-speed') && this.battleEngine) {
+        audioEngine.playClick();
+        const spd = Number(target.getAttribute('data-battle-speed'));
+        if (spd === 0) {
+          this.battleEngine.paused = true;
+        } else {
+          this.battleEngine.paused = false;
+          this.battleEngine.speed = spd;
+        }
+        this.render();
+        return;
+      }
+      if (target.hasAttribute('data-cast-skill') && this.battleEngine) {
+        const skId = target.getAttribute('data-cast-skill');
+        this.battleEngine.castSkill('player', skId);
+        return;
+      }
+
+      // Post-battle capture disposition
+      if (target.hasAttribute('data-capture-action') && this.postBattleReport?.capturedGeneral) {
+        const act = target.getAttribute('data-capture-action');
+        const enemy = this.postBattleReport.capturedGeneral;
+        if (act === 'persuade') {
+          if (Math.random() <= this.postBattleReport.persuadeChance) {
+            audioEngine.playLevelUp();
+            enemy.factionId = 'player';
+            enemy.cityId = null;
+            enemy.loyalty = 90;
+            enemy.hp = enemy.maxHp;
+            enemy.troops = Math.min(enemy.maxTroops, Math.max(15, Math.floor(enemy.maxTroops * 0.5)));
+            if (!this.state.generals.find((g) => g.id === enemy.id)) {
+              this.state.generals.push(enemy);
+            }
+            if (this.state.playerArmy.generalIds.length < 3) {
+              this.state.playerArmy.generalIds.push(enemy.id);
+            }
+            this.state.generalsRecruited += 1;
+            this.postBattleReport.captureResultMsg = `🎉 勸降成功！「${enemy.name}」折服於你的威德，正式宣誓效忠並加入我軍名冊！`;
+            addLog(this.state, `【名將歸心】俘虜敵將「${enemy.name}」已正式歸順我軍！`, true);
+          } else {
+            audioEngine.playDefeat();
+            this.state.gold += 100;
+            this.postBattleReport.captureResultMsg = `「${enemy.name}」寧死不屈拒不歸降，你將其驅逐並沒收 100 金幣裝備。`;
+            this.state.generals = this.state.generals.filter((g) => g.id !== enemy.id);
+          }
+        } else if (act === 'release') {
+          audioEngine.playClick();
+          this.state.gold += 160;
+          this.state.renown += 20;
+          this.postBattleReport.captureResultMsg = `你仁義釋放了「${enemy.name}」，收穫 160 金幣贖金與 20 名望！`;
+          const fallback = this.state.cities.find((c) => c.factionId === enemy.factionId);
+          if (fallback) enemy.cityId = fallback.id;
+          else this.state.generals = this.state.generals.filter((g) => g.id !== enemy.id);
+        } else if (act === 'execute') {
+          audioEngine.playSword();
+          this.state.gold += 240;
+          this.postBattleReport.captureResultMsg = `軍法處決了「${enemy.name}」，繳獲價值 240 金幣的精良戰甲！`;
+          this.state.generals = this.state.generals.filter((g) => g.id !== enemy.id);
+        }
+        this.postBattleReport.captureResolved = true;
+        saveGame('autosave', this.state);
+        this.render();
+        return;
+      }
+
+      // Finish battle and return to overworld
+      if (target.hasAttribute('data-finish-battle')) {
+        audioEngine.playClick();
+        this.battleEngine = null;
+        this.battleContext = null;
+        this.postBattleReport = null;
+        checkVictory(this.state);
+        checkStoryEvents(this.state);
+        this.screen = this.state.victory ? 'victory' : 'overworld';
+        this.render();
+        return;
+      }
+
+      // Return to title from victory
+      if (target.id === 'btn-return-title') {
+        audioEngine.playClick();
+        this.screen = 'title';
+        this.render();
+      }
+    });
+  }
+
+  _bindOverworldCanvasEvents() {
+    const canvas = this.root.querySelector('#overworld-canvas');
+    if (!canvas) return;
+
+    const toMapCoords = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * MAP_W;
+      const y = ((e.clientY - rect.top) / rect.height) * MAP_H;
+      return { x, y };
+    };
+
+    canvas.addEventListener('mousemove', (e) => {
+      if (!this.state) return;
+      const { x, y } = toMapCoords(e);
+      this.hoveredTarget = hitTestOverworld(this.state, x, y);
+      canvas.style.cursor = this.hoveredTarget ? 'pointer' : 'crosshair';
+    });
+
+    canvas.addEventListener('click', (e) => {
+      if (!this.state || this.activeModal || this.state.pendingEvent) return;
+      const { x, y } = toMapCoords(e);
+      const hit = hitTestOverworld(this.state, x, y);
+      if (hit) {
+        if (hit.type === 'city') {
+          audioEngine.playClick();
+          this.activeModal = { type: 'city', cityId: hit.id };
+          this.render();
+        } else if (hit.type === 'bandit') {
+          audioEngine.playHorn();
+          orderMarch(this.state, 'bandit', hit.id, hit.item.x, hit.item.y);
+          if (this.state.speed === 0) this.state.speed = 1;
+          this._showToast(`全軍出擊！正前往剿滅「${hit.item.name}」...`);
+          this.render();
+        } else if (hit.type === 'refugee') {
+          audioEngine.playClick();
+          orderMarch(this.state, 'refugee', hit.id, hit.item.x, hit.item.y);
+          if (this.state.speed === 0) this.state.speed = 1;
+          this._showToast(`正前往收編「${hit.item.name}」...`);
+          this.render();
+        }
+      } else {
+        orderMarch(this.state, 'point', null, x, y);
+        if (this.state.speed === 0) this.state.speed = 1;
+      }
+    });
+  }
+
+  render() {
+    if (this.screen === 'title') {
+      this._renderTitle();
+    } else if (this.screen === 'overworld') {
+      this._renderOverworld();
+    } else if (this.screen === 'battle') {
+      this._renderBattle();
+    } else if (this.screen === 'victory') {
+      this._renderVictory();
+    }
+  }
+
+  _renderTitle() {
+    const slots = listSaveSlots().filter((s) => s.meta);
+    this.root.innerHTML = `
+      <div class="title-screen">
+        <div class="title-bg-art">${renderTitleBackdropSVG()}</div>
+        <div class="title-card parchment-panel">
+          <div class="title-header">
+            <div class="title-crest">CHRONICLES OF THE NAMELESS · VALORIA 1184</div>
+            <h1>鐵血無名錄：中世紀群英傳</h1>
+            <p class="title-subtitle">僅攜五名民兵起家的無名小卒・仿三國群英傳升級增兵與千人戰・統一五大王國登基稱帝</p>
+          </div>
+
+          <div class="creation-grid">
+            <div class="portrait-frame">
+              ${renderPortraitSVG('protagonist', 0)}
+              <div class="portrait-caption">無名小卒・初始兵力 5 民兵</div>
+            </div>
+            <div>
+              <div class="form-group">
+                <label for="hero-name-input">主帥姓名（開局自訂）</label>
+                <input id="hero-name-input" class="input-parchment" type="text" maxlength="10" value="${this.draftName}" placeholder="請輸入你的名號..." />
+              </div>
+              <div class="form-group">
+                <label>選擇草根出身背景</label>
+                <div class="origin-cards">
+                  ${ORIGINS.map((o) => `
+                    <div class="origin-card ${this.draftOrigin === o.id ? 'selected' : ''}" data-origin="${o.id}">
+                      <h4>${o.name}</h4>
+                      <p>${o.desc}</p>
+                      <div class="origin-stats">${o.bonusText}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <div class="save-slots-inline">
+              ${slots.length ? slots.map((s) => `
+                <button class="btn btn-sm btn-emerald" data-load-slot="${s.id}">
+                  📂 繼續：${s.meta.heroName} (Lv.${s.meta.level} · ${s.meta.ownedCities}/15城)
+                </button>
+              `).join('') : '<span style="font-size:12px;color:var(--ink-muted);">尚無本地存檔，立即展開全新傳奇！</span>'}
+            </div>
+            <button id="btn-start-game" class="btn btn-primary" style="padding:11px 28px;font-size:16px;">
+              ⚔ 拔劍啟程・踏入亂世
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  _renderOverworld() {
+    const s = this.state;
+    const hero = s.generals.find((g) => g.isProtagonist);
+    const rank = RANKS[hero.rankIndex || 0];
+    const nextRank = getNextRank(hero, s.renown);
+    const ownedCities = s.cities.filter((c) => c.factionId === 'player').length;
+    const stageInfo = CAMPAIGN_STAGES[Math.min(s.stage - 1, CAMPAIGN_STAGES.length - 1)];
+    const armyGens = getPlayerArmyGenerals(s);
+    const xpNeed = xpToNextLevel(hero.level);
+
+    let modalHtml = '';
+    if (s.pendingEvent) {
+      modalHtml = renderStoryEventModal(s.pendingEvent);
+    } else if (this.activeModal?.type === 'city') {
+      modalHtml = renderCityModal(s, this.activeModal.cityId);
+    } else if (this.activeModal?.type === 'generals') {
+      modalHtml = renderGeneralsModal(s, this.activeModal.tab || 'roster');
+    } else if (this.activeModal?.type === 'save') {
+      modalHtml = renderSaveModal();
+    }
+
+    this.root.innerHTML = `
+      <div class="overworld-shell">
+        <header class="top-bar">
+          <div class="top-bar-group">
+            <span class="stage-badge">${stageInfo.title}</span>
+            <span class="stat-pill">📅 <strong id="hud-date">${s.year}年${s.month}月${s.day}日</strong></span>
+            <span class="stat-pill">💰 <strong id="hud-gold">${s.gold}</strong> 金</span>
+            <span class="stat-pill">🏆 名望 <strong id="hud-renown">${s.renown}</strong></span>
+            <span class="stat-pill">🏰 領地 <strong id="hud-cities">${ownedCities} / ${s.cities.length}</strong></span>
+          </div>
+
+          <div class="top-bar-group">
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm ${s.speed === 0 ? 'btn-active' : ''}" data-speed="0">⏸ 暫停</button>
+              <button class="btn btn-sm ${s.speed === 1 ? 'btn-active' : ''}" data-speed="1">▶ 1x</button>
+              <button class="btn btn-sm ${s.speed === 3 ? 'btn-active' : ''}" data-speed="3">⏩ 3x</button>
+            </div>
+            <button id="btn-open-generals" class="btn btn-sm btn-gold">
+              ⚔ 軍團與爵位 ${nextRank?.canPromote ? '🔴' : ''}
+            </button>
+            <button id="btn-open-tavern" class="btn btn-sm">🍺 酒館 (${s.tavernPool.length})</button>
+            <button id="btn-open-save" class="btn btn-sm">💾 存檔</button>
+            <button id="btn-toggle-mute" class="btn btn-sm">${audioEngine.isMuted() ? '🔇' : '🔊'}</button>
+          </div>
+        </header>
+
+        <main class="map-viewport">
+          <div class="map-canvas-wrap">
+            <canvas id="overworld-canvas" width="${MAP_W}" height="${MAP_H}"></canvas>
+            <div class="map-legend">
+              ${['player', 'iron_lion', 'frostwolf', 'sunspire', 'emerald_vale', 'silver_eagle'].map((fid) => `
+                <span class="legend-item">
+                  <span class="legend-dot" style="background:${FACTIONS[fid].color}"></span>
+                  ${FACTIONS[fid].shortName}
+                </span>
+              `).join('')}
+            </div>
+            <div class="map-overlay-hint">
+              點擊地圖上的【☠盜匪】剿匪練級、【營流民】收編兵員、或點擊【🏰城池】查看內政與發動攻城！
+            </div>
+          </div>
+        </main>
+
+        <aside class="sidebar">
+          <section class="sidebar-section">
+            <h3>
+              <span>主帥：${hero.name}</span>
+              <span style="font-size:12px;color:#fff4d8;">Lv.${hero.level} ${rank.name}</span>
+            </h3>
+            <div class="hero-summary">
+              <div class="hero-avatar-sm">${renderPortraitSVG(hero.portrait, hero.rankIndex || 0)}</div>
+              <div style="display:flex;flex-direction:column;gap:5px;">
+                <div class="kv-row"><span>體力</span><span>${hero.hp}/${hero.maxHp}</span></div>
+                <div class="progress-bar"><div class="progress-fill hp" style="width:${(hero.hp / hero.maxHp) * 100}%"></div></div>
+                <div class="kv-row"><span>帶兵 (${TROOP_TYPES[hero.troopType]?.name})</span><span>${hero.troops}/${hero.maxTroops}</span></div>
+                <div class="progress-bar"><div class="progress-fill troops" style="width:${(hero.troops / hero.maxTroops) * 100}%"></div></div>
+                <div class="kv-row"><span>升級經驗</span><span>${hero.xp}/${xpNeed}</span></div>
+                <div class="progress-bar"><div class="progress-fill xp" style="width:${Math.min(100, (hero.xp / xpNeed) * 100)}%"></div></div>
+              </div>
+            </div>
+            ${nextRank?.canPromote ? `
+              <button class="btn btn-sm btn-gold" data-promote-gen="${hero.id}" style="width:100%;margin-top:4px;">
+                👑 可晉升【${nextRank.nextRank.name}】！立即封爵增兵
+              </button>
+            ` : ''}
+          </section>
+
+          <section class="sidebar-section">
+            <h3>當前階段目標</h3>
+            <p style="font-size:12px;line-height:1.5;color:var(--parchment-warm);">${stageInfo.goal}</p>
+          </section>
+
+          <section class="sidebar-section">
+            <h3>主力出征軍團 (${armyGens.length}/3 將)</h3>
+            ${armyGens.map((g) => `
+              <div class="kv-row">
+                <span>${g.name} (Lv.${g.level})</span>
+                <span>${TROOP_TYPES[g.troopType]?.name} ${g.troops}/${g.maxTroops}</span>
+              </div>
+            `).join('')}
+          </section>
+
+          <section class="sidebar-section" style="flex:1;">
+            <h3>大陸編年史日誌</h3>
+            <div class="log-feed" id="log-feed">
+              ${s.logs.slice(0, 14).map((l) => `
+                <div class="log-entry ${l.important ? 'important' : ''}">
+                  <span style="color:var(--gold-bright);font-size:11px;">[${l.date}]</span> ${l.text}
+                </div>
+              `).join('')}
+            </div>
+          </section>
+        </aside>
+
+        <footer class="bottom-bar">
+          <span id="status-toast">${this.toastMsg || '瓦羅利亞大陸群雄割據——先剿滅周邊盜匪練級封爵，再攻城略地稱帝！'}</span>
+          <span>兵種相剋：長槍克騎兵(+40%) · 騎兵克弓弩(+40%) · 弓弩克長槍(+35%) · 盾步減箭傷(-35%)</span>
+        </footer>
+      </div>
+      ${modalHtml}
+    `;
+
+    this._bindOverworldCanvasEvents();
+  }
+
+  _renderBattle() {
+    const eng = this.battleEngine;
+    const ctx = this.battleContext;
+    const pLead = eng.getLeadGeneral('player');
+    const eLead = eng.getLeadGeneral('enemy');
+    const pCounts = eng.getSideCounts('player');
+    const eCounts = eng.getSideCounts('enemy');
+
+    this.root.innerHTML = `
+      <div class="battle-screen">
+        <header class="battle-hud">
+          <div class="battle-side-hud">
+            <div class="hero-avatar-sm">${renderPortraitSVG(pLead.portrait, 2)}</div>
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <strong class="serif" style="color:#ffe28a;">${pLead.name} (Lv.${pLead.level})</strong>
+                <span id="hud-p-troops" style="font-size:13px;color:#82e6a4;font-weight:700;">${pCounts.troops} 兵</span>
+              </div>
+              <div class="progress-bar"><div id="hud-p-hp" class="progress-fill hp" style="width:${(pLead.hp / pLead.maxHp) * 100}%"></div></div>
+              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--parchment-dark);">
+                <span id="hud-p-mp-txt">技力 ${Math.floor(pLead.mp)}/${pLead.maxMp}</span>
+                <span>陣型：${FORMATIONS[eng.playerFormation].name}</span>
+              </div>
+              <div class="progress-bar"><div id="hud-p-mp" class="progress-fill mp" style="width:${(pLead.mp / pLead.maxMp) * 100}%"></div></div>
+            </div>
+          </div>
+
+          <div class="battle-center-hud">
+            <div style="font-size:11px;color:var(--parchment-dark);">${ctx.title}</div>
+            <div id="battle-timer" class="battle-timer">${Math.ceil(eng.timeRemaining)}s</div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn btn-sm ${eng.paused ? 'btn-active' : ''}" data-battle-speed="0">⏸</button>
+              <button class="btn btn-sm ${!eng.paused && eng.speed === 1 ? 'btn-active' : ''}" data-battle-speed="1">1x</button>
+              <button class="btn btn-sm ${!eng.paused && eng.speed === 2 ? 'btn-active' : ''}" data-battle-speed="2">2x</button>
+            </div>
+          </div>
+
+          <div class="battle-side-hud enemy">
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;">
+                <span id="hud-e-troops" style="font-size:13px;color:#ff948a;font-weight:700;">${eCounts.troops} 兵</span>
+                <strong class="serif" style="color:#a8d5ff;">${eLead.name} (Lv.${eLead.level})</strong>
+              </div>
+              <div class="progress-bar"><div id="hud-e-hp" class="progress-fill hp" style="width:${(eLead.hp / eLead.maxHp) * 100}%"></div></div>
+              <div style="font-size:11px;color:var(--parchment-dark);">
+                敵軍兵種：${TROOP_TYPES[eLead.troopType]?.name || '敵軍'}
+              </div>
+            </div>
+            <div class="hero-avatar-sm">${renderPortraitSVG(eLead.portrait, 3)}</div>
+          </div>
+        </header>
+
+        <main class="battle-canvas-container">
+          <canvas id="battle-canvas" width="${BATTLE_WIDTH}" height="${BATTLE_HEIGHT}"></canvas>
+          <div id="skill-cutin-wrap"></div>
+        </main>
+
+        <footer class="battle-controls">
+          <div class="control-group">
+            <span class="control-group-title">全軍與武將指令</span>
+            <div class="control-btn-row">
+              <button class="btn btn-sm ${eng.playerOrder === 'charge' ? 'btn-active' : ''}" data-battle-order="charge">⚔ 全軍突擊</button>
+              <button class="btn btn-sm ${eng.playerOrder === 'hold' ? 'btn-active' : ''}" data-battle-order="hold">🛡 堅守陣線</button>
+              <button class="btn btn-sm ${eng.playerOrder === 'flank' ? 'btn-active' : ''}" data-battle-order="flank">🏹 分兵包抄</button>
+              <button class="btn btn-sm ${eng.playerGeneralOrder === 'attack' ? 'btn-emerald' : ''}" data-battle-gen-order="${eng.playerGeneralOrder === 'attack' ? 'hold' : 'attack'}">
+                ${eng.playerGeneralOrder === 'attack' ? '🐴 武將出擊中' : '🏰 武將退守中'}
+              </button>
+              <button class="btn btn-sm btn-primary" data-battle-order="retreat">🏳 撤退</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-group-title">即時陣型切換</span>
+            <div class="control-btn-row">
+              ${Object.values(FORMATIONS).map((f) => `
+                <button class="btn btn-sm ${eng.playerFormation === f.id ? 'btn-active' : ''}" data-battle-form="${f.id}" title="${f.desc}">
+                  ${f.name}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-group-title">武將必殺技（消耗技力 MP）</span>
+            <div class="control-btn-row">
+              ${pLead.skills.map((skId) => {
+                const sk = SKILLS[skId];
+                if (!sk) return '';
+                const cd = pLead.cooldowns[skId] || 0;
+                const ready = pLead.alive && pLead.mp >= sk.mpCost && cd <= 0;
+                return `
+                  <button class="btn btn-sm btn-gold" ${ready ? '' : 'disabled'} data-cast-skill="${skId}" title="${sk.desc}">
+                    ⚡ ${sk.name} (${sk.mpCost}MP)
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </footer>
+      </div>
+      ${this.postBattleReport ? renderPostBattleModal(this.postBattleReport) : ''}
+    `;
+  }
+
+  _renderVictory() {
+    const s = this.state;
+    const hero = s.generals.find((g) => g.isProtagonist);
+    this.root.innerHTML = `
+      <div class="victory-screen">
+        <div class="title-card parchment-panel" style="max-width:740px;text-align:center;">
+          <div class="title-crest">VALORIA UNIFIED · IMPERIAL CORONATION</div>
+          <h1 style="font-size:36px;color:var(--crimson);">👑 大陸一統・登基稱帝 👑</h1>
+          <div style="width:150px;margin:0 auto;" class="portrait-frame">
+            ${renderPortraitSVG('protagonist', 7)}
+          </div>
+          <p class="event-text">
+            西元 ${s.year} 年 ${s.month} 月，昔日僅帶著五名邊境民兵的無名小卒「<strong>${hero.name}</strong>」，歷經無數血戰與權謀，終於攻克瓦羅利亞大陸全部 15 座城池，終結五大王國百年紛爭，戴上統一帝國的黃金皇冠！
+          </p>
+          <div class="grid-3">
+            <div class="parchment-card"><h4>最終等級與兵力</h4><strong>Lv.${hero.level} (${hero.maxTroops} 兵上限)</strong></div>
+            <div class="parchment-card"><h4>戰績統計</h4><strong>勝 ${s.battlesWon} 場 / 敗 ${s.battlesLost} 場</strong></div>
+            <div class="parchment-card"><h4>招賢與俘將</h4><strong>招募 ${s.generalsRecruited} 名武將</strong></div>
+          </div>
+          <div>
+            <button id="btn-return-title" class="btn btn-gold" style="padding:12px 32px;font-size:16px;">返回主選單・再啟新傳奇</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+}
+
+
+/* ===== src/main.js ===== */
+
+const root = document.getElementById('app');
+if (root) {
+  window.__medievalHeroesApp = new MedievalHeroesApp(root);
+}
+
+})();
+  </script>
+</body>
+</html>
