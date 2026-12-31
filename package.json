@@ -1,0 +1,11 @@
+{
+  "name": "medieval-heroes",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "《鐵血無名錄：中世紀群英傳》Chronicles of the Nameless: Medieval Heroes — Medieval conquest strategy & Sango-inspired army clash game",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "bundle": "node scripts/bundle.mjs",
+    "serve": "python3 -m http.server 5173"
+  }
+}
