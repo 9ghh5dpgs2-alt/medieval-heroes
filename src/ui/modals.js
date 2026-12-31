@@ -5,10 +5,19 @@
 import { renderPortraitSVG } from '../art/portraits.js';
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { BONDS, getActiveBonds } from '../data/bonds.js';
+import { HERO_LORE, getHeroLore } from '../data/codex.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { FORMATIONS, RANKS, SKILLS, TROOP_TYPES } from '../data/ranksAndTroops.js';
-import { FACTIONS } from '../data/worldData.js';
-import { estimateBattleOdds, getFactionDiplomacy, getKingdomRankings, getPlayerArmyGenerals } from '../engine/overworldEngine.js';
+import { FACTIONS, INITIAL_GENERALS, TAVERN_COMPANIONS } from '../data/worldData.js';
+import {
+  estimateBattleOdds,
+  getCargoCount,
+  getCityGoodsPrices,
+  getFactionDiplomacy,
+  getKingdomRankings,
+  getMaxCargo,
+  getPlayerArmyGenerals,
+} from '../engine/overworldEngine.js';
 import { getEquipmentBonuses, getNextRank, getUnlockedTroops, xpToNextLevel } from '../engine/progression.js';
 import { listSaveSlots } from '../engine/saveSystem.js';
 
@@ -63,6 +72,11 @@ export function renderCityModal(state, cityId) {
         ? 'border:1px solid var(--gold-dark);background:rgba(184,137,51,0.14);color:var(--gold-dark);'
         : 'border:1px solid var(--crimson);background:rgba(143,36,36,0.1);color:var(--crimson);'
     : '';
+
+  const canTrade = isOwned || getFactionDiplomacy(state, city.factionId).status !== 'war';
+  const cargoCount = getCargoCount(state);
+  const maxCargo = getMaxCargo(state);
+  const marketGoods = canTrade ? getCityGoodsPrices(city) : [];
 
   return `
     <div class="modal-backdrop" id="city-modal">
@@ -180,6 +194,43 @@ export function renderCityModal(state, cityId) {
               }).join('') : `<p>城內無名將駐守，僅餘城防校尉與約 ${Math.max(16, Math.floor(city.manpower * 0.22))} 名守軍，是絕佳的攻城良機！</p>`}
             </div>
           `}
+
+          ${canTrade ? `
+            <div class="parchment-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                <h4 style="margin:0;">⚖ 商會特產行市 (Trade Market)</h4>
+                <span style="font-size:12px;color:var(--ink-secondary);">
+                  貨艙容量：<strong>${cargoCount} / ${maxCargo}</strong> ｜ 金幣：<strong style="color:var(--gold-dark);">${state.gold}</strong>
+                </span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${marketGoods.map((g) => {
+                  const ownedQty = state.cargo?.[g.id] || 0;
+                  const tagCls = g.tag === '特產低價'
+                    ? 'tag tag-emerald'
+                    : g.tag === '稀缺高價'
+                      ? 'tag tag-crimson'
+                      : 'tag';
+                  return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.45);border-radius:4px;">
+                      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;">
+                        <strong style="font-size:13px;">${g.icon} ${g.name}</strong>
+                        <span class="${tagCls}">${g.tag}</span>
+                        <span>單價：<strong style="color:var(--gold-dark);">${g.price} 金</strong></span>
+                        <span style="color:var(--ink-secondary);">持有：<strong>${ownedQty}</strong></span>
+                      </div>
+                      <div style="display:flex;gap:4px;">
+                        <button class="btn btn-sm btn-emerald" ${state.gold < g.price || cargoCount >= maxCargo ? 'disabled' : ''} data-trade-buy="${city.id}:${g.id}:1">買1</button>
+                        <button class="btn btn-sm btn-emerald" ${state.gold < g.price * 5 || cargoCount + 5 > maxCargo ? 'disabled' : ''} data-trade-buy="${city.id}:${g.id}:5">買5</button>
+                        <button class="btn btn-sm btn-gold" ${ownedQty < 1 ? 'disabled' : ''} data-trade-sell="${city.id}:${g.id}:1">賣1</button>
+                        <button class="btn btn-sm btn-gold" ${ownedQty < 1 ? 'disabled' : ''} data-trade-sell="${city.id}:${g.id}:999">全賣</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
         <div class="modal-footer">
           ${!isOwned ? `<button class="btn btn-primary" data-march-city="${city.id}">⚔ 率軍出征攻打 ${city.name}</button>` : `<button class="btn btn-emerald" data-march-city="${city.id}">🚩 移防進駐 ${city.name}</button>`}
@@ -674,6 +725,15 @@ export function renderPostBattleModal(report) {
             </div>
           </div>
 
+          ${report.mvp ? `
+            <div class="parchment-card" style="border:2px solid var(--gold-dark);background:linear-gradient(135deg,rgba(214,165,64,0.22),rgba(184,137,51,0.1));">
+              <h4 style="color:var(--gold-dark);margin-bottom:4px;">🏅 本場戰役 MVP</h4>
+              <p style="font-size:13px;color:var(--ink-primary);font-weight:700;margin:0;">
+                <strong>${report.mvp.name}</strong> — 擊殺 <strong>${report.mvp.kills}</strong>、輸出 <strong>${report.mvp.damageDealt}</strong>、武將技 <strong>${report.mvp.skillsCast}</strong> 次
+              </p>
+            </div>
+          ` : ''}
+
           ${report.lootItem ? `
             <div class="parchment-card" style="border:2px solid var(--gold-dark);background:rgba(214,165,64,0.18);">
               <h4 style="color:var(--gold-dark);">🎁 戰利品掉落：${report.lootItem.name}</h4>
@@ -724,6 +784,26 @@ export function renderChronicleModal(state) {
   const rankings = getKingdomRankings(state);
   const unlockedSet = new Set(Array.isArray(state?.unlockedAchievements) ? state.unlockedAchievements : []);
   const unlockedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+  const heroMetaById = new Map();
+  for (const g of INITIAL_GENERALS) {
+    heroMetaById.set(g.id, {
+      name: g.name,
+      title: g.title,
+      portrait: g.portrait,
+      rankIndex: g.rankIndex || 0,
+      originLabel: FACTIONS[g.factionId]?.name || '諸國名將',
+    });
+  }
+  for (const c of TAVERN_COMPANIONS) {
+    heroMetaById.set(c.id, {
+      name: c.name,
+      title: c.title,
+      portrait: c.portrait,
+      rankIndex: c.rankIndex || 0,
+      originLabel: '酒館豪傑',
+    });
+  }
+  const codexIds = Object.keys(HERO_LORE);
 
   return `
     <div class="modal-backdrop" id="chronicle-modal">
@@ -785,6 +865,45 @@ export function renderChronicleModal(state) {
                     <p style="font-size:12px;font-weight:700;color:var(--gold-dark);margin-top:4px;">
                       獎勵：+${a.rewardGold}金 / +${a.rewardRenown}名望
                     </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(90,65,40,0.28);">
+            <h4 style="margin-bottom:8px;">📜 瓦羅利亞名將列傳 (Hero Codex · ${codexIds.length} 名)</h4>
+            <div class="grid-2">
+              ${codexIds.map((id) => {
+                const lore = getHeroLore(id);
+                const meta = heroMetaById.get(id) || {
+                  name: id,
+                  title: '無名猛將',
+                  portrait: 'companion',
+                  rankIndex: 1,
+                  originLabel: '瓦羅利亞',
+                };
+                return `
+                  <div class="parchment-card">
+                    <div style="display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;">
+                      <div class="portrait-frame" style="padding:3px;">
+                        ${renderPortraitSVG(meta.portrait, meta.rankIndex)}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:4px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+                          <strong style="font-size:14px;">${meta.name}</strong>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <span class="tag tag-crimson">${meta.title}</span>
+                            <span class="tag">${meta.originLabel}</span>
+                          </div>
+                        </div>
+                        <p style="font-size:12px;font-style:italic;color:var(--gold-dark);margin:0;">${lore.motto}</p>
+                        <p style="font-size:12px;color:var(--ink-secondary);margin:0;">${lore.bio}</p>
+                        <p style="font-size:11px;color:var(--ink-primary);margin:2px 0 0;padding:4px 6px;background:rgba(184,137,51,0.12);border-radius:4px;">
+                          <strong>⚔ 戰術指南：</strong>${lore.tacticTip}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 `;
               }).join('')}

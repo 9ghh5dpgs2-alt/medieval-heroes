@@ -7,6 +7,7 @@ import { FACTIONS, INITIAL_CITIES, INITIAL_GENERALS, TAVERN_COMPANIONS } from '.
 import { RANDOM_EVENTS, STORY_EVENTS } from '../data/storyEvents.js';
 import { EQUIPMENT_ITEMS } from '../data/equipment.js';
 import { SCENARIOS } from '../data/scenarios.js';
+import { TRADE_GOODS, getCityGoodPrice } from '../data/tradeGoods.js';
 import { applyXpAndLevelUp, calcMaxTroops, hydrateGeneral, promoteGeneral } from './progression.js';
 
 function deepClone(obj) {
@@ -169,6 +170,7 @@ export function createNewGameState({
     stage: scenario.stage || 1,
     alliedFactionId: null,
     inventory: [],
+    cargo: {},
     diplomacy: createInitialDiplomacy(),
     victory: false,
     battlesWon: 0,
@@ -1019,4 +1021,131 @@ export function estimateBattleOdds(playerGenerals = [], enemyGenerals = []) {
 
   return { playerPower, enemyPower, ratio, label };
 }
+
+/* ==========================================================================
+   Trade Guild & Caravan Commerce System
+   ========================================================================== */
+
+export function getCargoCount(state) {
+  const cargo = state?.cargo || {};
+  return Object.values(cargo).reduce((sum, qty) => {
+    const n = Number(qty);
+    return sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+  }, 0);
+}
+
+export function getMaxCargo(state) {
+  const playerOwnedCities = Array.isArray(state?.cities)
+    ? state.cities.filter((c) => c.factionId === 'player').length
+    : 0;
+  return 20 + playerOwnedCities * 5;
+}
+
+export function getCityGoodsPrices(city) {
+  return Object.values(TRADE_GOODS).map((good) => {
+    const price = getCityGoodPrice(good.id, city);
+    let tag = '平價';
+    if (city?.biome === good.cheapBiome) {
+      tag = '特產低價';
+    } else if (city?.biome === good.expensiveBiome) {
+      tag = '稀缺高價';
+    }
+    return {
+      id: good.id,
+      name: good.name,
+      icon: good.icon,
+      price,
+      tag,
+    };
+  });
+}
+
+export function buyTradeGood(state, cityId, goodId, qty = 1) {
+  const amount = Math.floor(Number(qty));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { ok: false, price: 0, msg: '購買數量必須大於 0。' };
+  }
+
+  const city = state?.cities?.find((c) => c.id === cityId);
+  if (!city) {
+    return { ok: false, price: 0, msg: '找不到指定的貿易城池。' };
+  }
+
+  const good = TRADE_GOODS[goodId];
+  if (!good) {
+    return { ok: false, price: 0, msg: '無效的貿易商品。' };
+  }
+
+  const price = getCityGoodPrice(goodId, city);
+  const currentCargo = getCargoCount(state);
+  const maxCargo = getMaxCargo(state);
+  if (currentCargo + amount > maxCargo) {
+    return {
+      ok: false,
+      price,
+      msg: `商隊貨艙空間不足（目前 ${currentCargo}/${maxCargo}，無法裝載 ${amount} 單位）。`,
+    };
+  }
+
+  const totalCost = price * amount;
+  if ((state.gold || 0) < totalCost) {
+    return {
+      ok: false,
+      price,
+      msg: `金幣不足（購入 ${amount} 單位「${good.name}」需要 ${totalCost} 金幣）。`,
+    };
+  }
+
+  state.gold -= totalCost;
+  if (!state.cargo || typeof state.cargo !== 'object') {
+    state.cargo = {};
+  }
+  state.cargo[goodId] = (state.cargo[goodId] || 0) + amount;
+
+  const msg = `在「${city.name}」以 ${price} 金/單位購入 ${amount} 單位【${good.name}】（共花費 ${totalCost} 金幣）。`;
+  addLog(state, `【商會貿易】${msg}`, false);
+  return { ok: true, price, msg };
+}
+
+export function sellTradeGood(state, cityId, goodId, qty = 1) {
+  const amount = Math.floor(Number(qty));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { ok: false, revenue: 0, msg: '出售數量必須大於 0。' };
+  }
+
+  const city = state?.cities?.find((c) => c.id === cityId);
+  if (!city) {
+    return { ok: false, revenue: 0, msg: '找不到指定的貿易城池。' };
+  }
+
+  const good = TRADE_GOODS[goodId];
+  if (!good) {
+    return { ok: false, revenue: 0, msg: '無效的貿易商品。' };
+  }
+
+  const owned = Math.max(0, Math.floor(Number(state?.cargo?.[goodId]) || 0));
+  if (owned < amount) {
+    return {
+      ok: false,
+      revenue: 0,
+      msg: `貨艙內【${good.name}】數量不足（現有 ${owned} 單位，欲售 ${amount} 單位）。`,
+    };
+  }
+
+  const price = getCityGoodPrice(goodId, city);
+  const revenue = price * amount;
+  state.gold = (state.gold || 0) + revenue;
+
+  const remaining = owned - amount;
+  if (remaining <= 0) {
+    delete state.cargo[goodId];
+  } else {
+    state.cargo[goodId] = remaining;
+  }
+
+  const msg = `在「${city.name}」以 ${price} 金/單位售出 ${amount} 單位【${good.name}】（獲得 +${revenue} 金幣）。`;
+  addLog(state, `【商會貿易】${msg}`, false);
+  return { ok: true, revenue, msg };
+}
+
 

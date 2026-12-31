@@ -18,6 +18,7 @@ import {
   addLog,
   assignGovernor,
   buyEquipment,
+  buyTradeGood,
   checkStoryEvents,
   checkVictory,
   createNewGameState,
@@ -31,6 +32,7 @@ import {
   proposeTruce,
   recruitForGeneral,
   searchCity,
+  sellTradeGood,
   sendDiplomaticGift,
   setTaxRate,
   switchGeneralTroopType,
@@ -438,6 +440,7 @@ export class MedievalHeroesApp {
       renownGained,
       xpLogs,
       lootItem,
+      mvp: summary.mvp || null,
       capturedGeneral,
       persuadeChance,
       captureResolved: !capturedGeneral,
@@ -818,6 +821,41 @@ export class MedievalHeroesApp {
         this._showToast(res.msg);
         if (res.ok) {
           saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Trade Market buy/sell
+      if (target.hasAttribute('data-trade-buy')) {
+        const [cid, goodId, qtyStr] = target.getAttribute('data-trade-buy').split(':');
+        const qty = Number(qtyStr) || 1;
+        const res = buyTradeGood(this.state, cid, goodId, qty);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playClick();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
+      if (target.hasAttribute('data-trade-sell')) {
+        const [cid, goodId, qtyStr] = target.getAttribute('data-trade-sell').split(':');
+        const rawQty = Number(qtyStr) || 1;
+        const owned = Math.max(0, Math.floor(Number(this.state.cargo?.[goodId]) || 0));
+        const qty = rawQty >= 999 ? owned : rawQty;
+        const res = sellTradeGood(this.state, cid, goodId, qty);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
         }
         this.render();
         return;

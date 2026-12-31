@@ -106,6 +106,11 @@ export class BattleEngine {
       ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
       : null;
 
+    this.watchtower = this.isSiege
+      ? { x: 1125, y: 260, hp: 320, maxHp: 320, alive: true, cooldown: 2.2, interval: 2.4 }
+      : null;
+    this._watchtowerHitFlash = 0;
+
     this._weatherSeeds = Array.from({ length: 90 }, (_, i) => ({
       x: ((i * 0.61803398875) % 1) * BATTLE_WIDTH,
       y: ((i * 0.38196601125 + (i % 7) * 0.13) % 1) * BATTLE_HEIGHT,
@@ -188,6 +193,9 @@ export class BattleEngine {
         swingAnim: 0,
         buffTimer: 0,
         initialTroops: g.troops,
+        kills: 0,
+        damageDealt: 0,
+        skillsCast: 0,
       };
       this.generals[side].push(genUnit);
       this.units.push(genUnit);
@@ -313,6 +321,7 @@ export class BattleEngine {
 
     caster.mp -= skill.mpCost;
     caster.cooldowns[skillId] = skill.cooldown;
+    caster.skillsCast = (caster.skillsCast || 0) + 1;
     this._adjustMorale(side, 10);
     this.activeCutIn = { name: caster.name, skillName: skill.name, side, timer: 1.55 };
     this.screenShake = 0.45;
@@ -365,6 +374,17 @@ export class BattleEngine {
         if (hit) {
           const dmg = Math.max(12, Math.floor(baseDmg * (e.isGeneral ? 0.85 : 1.35)));
           this._applyDamage(caster, e, dmg, true);
+        }
+      }
+
+      if (side === 'player' && this.isSiege && this.watchtower && this.watchtower.alive) {
+        const wtDist = Math.hypot(this.watchtower.x - centerX, (this.watchtower.y - centerY) * 1.4);
+        const wtHit = skill.type === 'line_sweep'
+          ? Math.abs(this.watchtower.y - centerY) < 120
+          : wtDist <= skill.radius + 45;
+        if (wtHit) {
+          const wtDmg = Math.max(16, Math.floor(baseDmg * 1.1));
+          this._damageWatchtower(wtDmg, caster);
         }
       }
     }
@@ -461,6 +481,7 @@ export class BattleEngine {
 
     lead.mp -= 60;
     this.comboUsed = true;
+    lead.skillsCast = (lead.skillsCast || 0) + 1;
 
     const enemies = this.units.filter((u) => u.alive && u.side === 'enemy');
     const allies = this.units.filter((u) => u.alive && u.side === 'player');
@@ -477,6 +498,10 @@ export class BattleEngine {
     for (const e of enemies) {
       const dmg = Math.max(30, Math.floor(baseDmg * (e.isGeneral ? 0.95 : 1.5)));
       this._applyDamage(lead, e, dmg, true);
+    }
+    if (this.isSiege && this.watchtower && this.watchtower.alive) {
+      const wtDmg = Math.max(40, Math.floor(baseDmg * 1.25));
+      this._damageWatchtower(wtDmg, lead);
     }
 
     // Heal all alive player units by 15% maxHp
@@ -521,10 +546,57 @@ export class BattleEngine {
     return true;
   }
 
+  _resolveGeneralForUnit(unit) {
+    if (!unit || !unit.side) return null;
+    if (unit.isGeneral) return unit;
+    if (unit.ownerGenId && this.generals[unit.side]) {
+      return this.generals[unit.side].find((g) => g.sourceId === unit.ownerGenId) || null;
+    }
+    return null;
+  }
+
+  _damageWatchtower(rawDmg, attacker = null) {
+    if (!this.isSiege || !this.watchtower || !this.watchtower.alive) return;
+    const dmg = Math.max(1, Math.round(rawDmg));
+    this.watchtower.hp = Math.max(0, this.watchtower.hp - dmg);
+    this._watchtowerHitFlash = 0.18;
+    this._spawnFloatingText(this.watchtower.x, this.watchtower.y - 68, `-${dmg}`, '#ffb86c');
+
+    const attackerGen = this._resolveGeneralForUnit(attacker);
+    if (attackerGen) {
+      attackerGen.damageDealt = (attackerGen.damageDealt || 0) + dmg;
+    }
+
+    if (this.watchtower.hp <= 0) {
+      this.watchtower.hp = 0;
+      this.watchtower.alive = false;
+      this._adjustMorale('player', 8);
+      this.screenShake = Math.max(this.screenShake, 0.45);
+      const collapseColors = ['#7a5c3c', '#5e452b', '#8d867e', '#635d57', '#ff9642'];
+      for (let i = 0; i < 30; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * 28;
+        this._spawnParticle(
+          this.watchtower.x + Math.cos(ang) * rad,
+          this.watchtower.y - 24 + Math.sin(ang) * rad * 0.7,
+          collapseColors[i % collapseColors.length],
+          3.5 + Math.random() * 4.5,
+          0.65 + Math.random() * 0.45
+        );
+      }
+      this._spawnFloatingText(this.watchtower.x, this.watchtower.y - 76, '箭塔摧毀！', '#ffe27a');
+    }
+  }
+
   _applyDamage(attacker, target, rawDmg, isSkill = false) {
     if (!target.alive) return;
     target.hp -= rawDmg;
     target.hitFlash = 0.16;
+
+    const attackerGen = this._resolveGeneralForUnit(attacker);
+    if (attackerGen && rawDmg > 0) {
+      attackerGen.damageDealt = (attackerGen.damageDealt || 0) + rawDmg;
+    }
 
     if (isSkill || target.isGeneral || Math.random() < 0.12) {
       this._spawnFloatingText(target.x, target.y - 24, `-${Math.round(rawDmg)}`, isSkill ? '#ffe07d' : '#ff7b6b');
@@ -534,6 +606,9 @@ export class BattleEngine {
       target.hp = 0;
       target.alive = false;
       const killerSide = target.side === 'player' ? 'enemy' : 'player';
+      if (attackerGen && attackerGen.side !== target.side) {
+        attackerGen.kills = (attackerGen.kills || 0) + (target.isGeneral ? 1 : (target.soldiersPerSprite || 1));
+      }
       if (target.isGeneral) {
         this._adjustMorale(killerSide, 15);
         this._adjustMorale(target.side, -15);
@@ -676,6 +751,29 @@ export class BattleEngine {
       }
     }
 
+    // Siege defense watchtower auto-fire (every 2.4s at nearest player unit within range 520)
+    if (this.isSiege && this.watchtower && this.watchtower.alive) {
+      if (this._watchtowerHitFlash > 0) {
+        this._watchtowerHitFlash = Math.max(0, this._watchtowerHitFlash - dt);
+      }
+      let nearestPlayer = null;
+      let bestWtDist = Infinity;
+      for (const pu of playerAlive) {
+        const d = Math.hypot(pu.x - this.watchtower.x, pu.y - this.watchtower.y);
+        if (d <= 520 && d < bestWtDist) {
+          bestWtDist = d;
+          nearestPlayer = pu;
+        }
+      }
+      if (nearestPlayer) {
+        this.watchtower.cooldown -= dt;
+        if (this.watchtower.cooldown <= 0) {
+          this.watchtower.cooldown = this.watchtower.interval;
+          this._fireWatchtowerArrow(nearestPlayer, bestWtDist);
+        }
+      }
+    }
+
     // Update all units
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -723,6 +821,46 @@ export class BattleEngine {
         }
       }
       if (!nearest) continue;
+
+      // Player units near the siege watchtower can attack it if it is in range and closer than nearest enemy
+      if (u.side === 'player' && this.isSiege && this.watchtower && this.watchtower.alive) {
+        const wtDist = Math.hypot(this.watchtower.x - u.x, (this.watchtower.y - u.y) * 1.25);
+        if (wtDist <= Math.max(u.range, 58) && wtDist <= bestDist) {
+          if (u.atkCooldown <= 0) {
+            u.atkCooldown = u.atkInterval;
+            u.swingAnim = 0.22;
+            const weatherInfo = this.getWeatherInfo();
+            const moraleMult = this._getMoraleAttackMult(u.side);
+            const weatherRangedMult = u.category === 'ranged' ? weatherInfo.rangedMult : 1.0;
+            const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult * weatherRangedMult;
+            const raw = Math.max(6, u.atk * atkMult * 0.9);
+            const dmg = raw * (0.9 + Math.random() * 0.2);
+
+            if (u.category === 'ranged') {
+              this.projectiles.push({
+                x: u.x,
+                y: u.y - 12,
+                tx: this.watchtower.x,
+                ty: this.watchtower.y - 36,
+                sx: u.x,
+                sy: u.y - 12,
+                t: 0,
+                duration: Math.max(0.22, wtDist / 460),
+                attacker: u,
+                target: null,
+                targetWatchtower: true,
+                dmg,
+                color: u.weapon === 'crossbow' ? '#d9e4f2' : '#f2d99b',
+              });
+              if (this.onSfx && Math.random() < 0.16) this.onSfx('arrow');
+            } else {
+              this._damageWatchtower(dmg, u);
+              if (this.onSfx && Math.random() < 0.12) this.onSfx('sword');
+            }
+          }
+          continue;
+        }
+      }
 
       // Hold line behavior: only engage enemies within 230px (or ranged range)
       const effectiveRange = u.range;
@@ -807,6 +945,13 @@ export class BattleEngine {
               this._applyDamage(p.attacker, e, splashDmg, true);
             }
           }
+          if (this.watchtower && this.watchtower.alive) {
+            const wtDist = Math.hypot(this.watchtower.x - p.tx, this.watchtower.y - p.ty);
+            if (wtDist <= radius + 45) {
+              const wtDmg = Math.max(45, Math.round(p.dmg * 1.45));
+              this._damageWatchtower(wtDmg, p.attacker);
+            }
+          }
           const flameColors = ['#ff3b00', '#ff6a1a', '#ff9d2e', '#ffd44d', '#4a3d36'];
           for (let k = 0; k < 28; k++) {
             const ang = Math.random() * Math.PI * 2;
@@ -821,6 +966,8 @@ export class BattleEngine {
           }
           this.screenShake = Math.max(this.screenShake, 0.3);
           this._spawnFloatingText(p.tx, p.ty - 26, '投石轟擊!', '#ff9642');
+        } else if (p.targetWatchtower) {
+          this._damageWatchtower(p.dmg, p.attacker);
         } else if (p.target && p.target.alive) {
           this._applyDamage(p.attacker, p.target, p.dmg, false);
         }
@@ -865,12 +1012,45 @@ export class BattleEngine {
     }
   }
 
+  _fireWatchtowerArrow(target, dist) {
+    if (!this.watchtower || !this.watchtower.alive || !target || !target.alive) return;
+    const sx = this.watchtower.x - 10;
+    const sy = this.watchtower.y - 54;
+    const weatherInfo = this.getWeatherInfo();
+    const baseDmg = 24 * weatherInfo.rangedMult;
+    const dmg = Math.max(8, baseDmg * (0.9 + Math.random() * 0.2));
+
+    this.projectiles.push({
+      x: sx,
+      y: sy,
+      sx,
+      sy,
+      tx: target.x,
+      ty: target.y - 10,
+      t: 0,
+      duration: Math.max(0.24, dist / 500),
+      attacker: null,
+      target,
+      dmg,
+      color: '#f5b870',
+      isWatchtowerArrow: true,
+    });
+    if (this.onSfx && Math.random() < 0.35) this.onSfx('arrow');
+  }
+
   _fireTrebuchet(playerAlive, enemyAlive) {
     if (!this.trebuchet || enemyAlive.length === 0) return;
-    const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
-    const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
-    const tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
-    const ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    let tx;
+    let ty;
+    if (this.watchtower && this.watchtower.alive && Math.random() < 0.35) {
+      tx = this.watchtower.x + (Math.random() - 0.5) * 18;
+      ty = this.watchtower.y + (Math.random() - 0.5) * 14;
+    } else {
+      const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
+      const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
+      tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
+      ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    }
     const sx = this.trebuchet.x + 8;
     const sy = this.trebuchet.y - 36;
     const dist = Math.hypot(tx - sx, ty - sy);
@@ -920,6 +1100,26 @@ export class BattleEngine {
       remainingByGen[id].troops = Math.round(remainingByGen[id].troops);
     }
 
+    let mvp = null;
+    if (this.generals.player.length > 0) {
+      let bestGen = this.generals.player[0];
+      let bestScore = -Infinity;
+      for (const g of this.generals.player) {
+        const score = (g.kills || 0) * 15 + (g.damageDealt || 0) * 0.25 + (g.skillsCast || 0) * 40;
+        if (score > bestScore) {
+          bestScore = score;
+          bestGen = g;
+        }
+      }
+      mvp = {
+        id: bestGen.sourceId,
+        name: bestGen.name,
+        kills: Math.round(bestGen.kills || 0),
+        damageDealt: Math.round(bestGen.damageDealt || 0),
+        skillsCast: bestGen.skillsCast || 0,
+      };
+    }
+
     const eCounts = this.getSideCounts('enemy');
     return {
       winner: this.winner,
@@ -927,6 +1127,7 @@ export class BattleEngine {
       enemySoldiersKilled: Math.round(this.enemySoldiersKilled),
       playerSoldiersKilled: Math.round(this.playerSoldiersKilled),
       remainingByGen,
+      mvp,
     };
   }
 
@@ -977,6 +1178,11 @@ export class BattleEngine {
     // Medieval siege trebuchet behind the attacking player army
     if (this.isSiege && this.trebuchet) {
       this._drawTrebuchet(ctx);
+    }
+
+    // Medieval siege defense watchtower on the defender flank
+    if (this.isSiege && this.watchtower) {
+      this._drawWatchtower(ctx);
     }
 
     // Sort units by Y for pseudo-3D depth
@@ -1358,6 +1564,129 @@ export class BattleEngine {
       ctx.arc(longEndX - 5, longEndY + 10, 3.8, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  _drawWatchtower(ctx) {
+    const wt = this.watchtower;
+    if (!wt) return;
+    const { x, y, hp, maxHp, alive } = wt;
+
+    ctx.save();
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, alive ? 24 : 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!alive) {
+      // Collapsed wooden/stone rubble pile
+      ctx.fillStyle = '#5b554e';
+      ctx.fillRect(x - 20, y - 6, 40, 9);
+      ctx.fillStyle = '#736c63';
+      ctx.fillRect(x - 14, y - 11, 24, 6);
+      ctx.strokeStyle = '#5e3c1f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y - 3);
+      ctx.lineTo(x + 6, y - 13);
+      ctx.moveTo(x + 17, y - 2);
+      ctx.lineTo(x - 4, y - 11);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const flash = this._watchtowerHitFlash > 0;
+
+    // Stone masonry base
+    ctx.fillStyle = flash ? '#f5efe6' : '#6b655e';
+    ctx.fillRect(x - 18, y - 16, 36, 18);
+    ctx.strokeStyle = '#3c3834';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 18, y - 16, 36, 18);
+
+    // Subtle stone block seams
+    ctx.strokeStyle = 'rgba(30, 26, 22, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 7);
+    ctx.lineTo(x + 18, y - 7);
+    ctx.moveTo(x - 6, y - 16);
+    ctx.lineTo(x - 6, y - 7);
+    ctx.moveTo(x + 6, y - 7);
+    ctx.lineTo(x + 6, y + 2);
+    ctx.stroke();
+
+    // Timber & stone tower shaft
+    ctx.fillStyle = flash ? '#ffffff' : '#7b5533';
+    ctx.fillRect(x - 14, y - 54, 28, 38);
+    ctx.strokeStyle = '#3e2612';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x - 14, y - 54, 28, 38);
+
+    // Wooden cross-bracing beams
+    ctx.strokeStyle = '#4e3118';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 13, y - 52);
+    ctx.lineTo(x + 13, y - 18);
+    ctx.moveTo(x + 13, y - 52);
+    ctx.lineTo(x - 13, y - 18);
+    ctx.stroke();
+
+    // Dark arrow embrasure slit
+    ctx.fillStyle = '#1b1510';
+    ctx.fillRect(x - 2.5, y - 42, 5, 13);
+
+    // Overhanging wooden/stone battlement parapet
+    ctx.fillStyle = flash ? '#f5efe6' : '#5e5852';
+    ctx.fillRect(x - 21, y - 64, 42, 12);
+    ctx.strokeStyle = '#2f2b27';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 21, y - 64, 42, 12);
+
+    // Crenellations (merlons)
+    ctx.fillStyle = flash ? '#ffffff' : '#736c64';
+    for (let mx = x - 21; mx <= x + 15; mx += 11) {
+      ctx.fillRect(mx, y - 70, 7, 6);
+    }
+
+    // Defender pennant fluttering atop the watchtower
+    const wave = Math.sin(this.elapsed * 5.2) * 2.2;
+    ctx.strokeStyle = '#d4cdc2';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y - 70);
+    ctx.lineTo(x + 12, y - 84);
+    ctx.stroke();
+    ctx.fillStyle = '#2f6bb0';
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y - 84);
+    ctx.lineTo(x - 3, y - 80 + wave);
+    ctx.lineTo(x + 12, y - 76);
+    ctx.closePath();
+    ctx.fill();
+
+    // Watchtower nameplate & HP bar
+    const hpRatio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+    const barW = 48;
+    const barX = x - barW / 2;
+    const barY = y - 92;
+
+    ctx.fillStyle = 'rgba(15, 11, 8, 0.8)';
+    ctx.fillRect(barX - 2, barY - 12, barW + 4, 19);
+    ctx.fillStyle = '#f3d49b';
+    ctx.font = 'bold 10px "PingFang TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('箭塔', x, barY - 2);
+
+    ctx.fillStyle = '#1a120c';
+    ctx.fillRect(barX, barY + 1, barW, 4);
+    ctx.fillStyle = hpRatio > 0.45 ? '#e05353' : '#ff9642';
+    ctx.fillRect(barX, barY + 1, barW * hpRatio, 4);
+
+    ctx.restore();
   }
 
   _drawMoraleBar(ctx) {

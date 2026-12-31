@@ -20,24 +20,32 @@ import { BattleEngine, WEATHER_INFO } from '../src/engine/battleEngine.js';
 import {
   assignGovernor,
   buyEquipment,
+  buyTradeGood,
   checkVictory,
   createNewGameState,
   declareWar,
   developCity,
   estimateBattleOdds,
   fortifyCity,
+  getCargoCount,
+  getCityGoodsPrices,
   getFactionDiplomacy,
   getKingdomRankings,
+  getMaxCargo,
   hireCompanion,
   proposeTruce,
   recruitForGeneral,
   runMonthlySettlement,
   searchCity,
+  sellTradeGood,
   sendDiplomaticGift,
   setTaxRate,
   unassignGovernor,
   upgradeCityTier,
 } from '../src/engine/overworldEngine.js';
+import { TRADE_GOODS, getCityGoodPrice } from '../src/data/tradeGoods.js';
+import { HERO_LORE, getHeroLore } from '../src/data/codex.js';
+import { INITIAL_GENERALS, TAVERN_COMPANIONS } from '../src/data/worldData.js';
 import { SCENARIOS, getScenarioById } from '../src/data/scenarios.js';
 import { BONDS, calcBondBonuses, getActiveBonds } from '../src/data/bonds.js';
 import { listSaveSlots, loadGame, saveGame } from '../src/engine/saveSystem.js';
@@ -1386,6 +1394,254 @@ test('BattleEngine setAutoSkill(true) auto-casts ready/combo skills and snipe_ge
   assert.ok(chargeDx > 0 && snipeDx > chargeDx);
   assert.ok(Math.abs(snipeDx / chargeDx - 1.1) < 0.02, `Expected ~1.10x snipe speed ratio, got ${snipeDx / chargeDx}`);
 });
+
+test('v1.6 Trade Guild system (TRADE_GOODS, getCityGoodsPrices arbitrage, buy/sell, cargo capacity)', () => {
+  const goods = Object.values(TRADE_GOODS);
+  assert.equal(goods.length, 6);
+  const expectedIds = ['grain', 'iron', 'spices', 'timber', 'wool', 'wine'];
+  for (const id of expectedIds) {
+    const g = TRADE_GOODS[id];
+    assert.ok(g, `Missing trade good ${id}`);
+    assert.equal(g.id, id);
+    assert.equal(typeof g.name, 'string');
+    assert.ok(g.name.length > 0);
+    assert.equal(typeof g.icon, 'string');
+    assert.ok(g.basePrice > 0);
+    assert.equal(typeof g.cheapBiome, 'string');
+    assert.equal(typeof g.expensiveBiome, 'string');
+    assert.notEqual(g.cheapBiome, g.expensiveBiome);
+    assert.equal(typeof g.desc, 'string');
+  }
+
+  // Invalid good id returns 0
+  assert.equal(getCityGoodPrice('nonexistent_good', { biome: 'plains', economy: 70 }), 0);
+
+  const state = createNewGameState({ heroName: '商會領主', originId: 'merchant' });
+  assert.deepEqual(state.cargo, {});
+  assert.equal(getCargoCount(state), 0);
+  const initialOwned = state.cities.filter((c) => c.factionId === 'player').length;
+  assert.equal(getMaxCargo(state), 20 + initialOwned * 5);
+
+  // Capturing cities increases max cargo by +5 per city
+  state.cities[0].factionId = 'player';
+  state.cities[1].factionId = 'player';
+  const ownedAfter = state.cities.filter((c) => c.factionId === 'player').length;
+  assert.equal(getMaxCargo(state), 20 + ownedAfter * 5);
+
+  // Regional arbitrage check for every commodity across matching biome cities
+  for (const g of goods) {
+    const cheapCity = state.cities.find((c) => c.biome === g.cheapBiome);
+    const expensiveCity = state.cities.find((c) => c.biome === g.expensiveBiome);
+    const neutralCity = state.cities.find((c) => c.biome !== g.cheapBiome && c.biome !== g.expensiveBiome);
+    assert.ok(cheapCity && expensiveCity && neutralCity);
+
+    const cheapList = getCityGoodsPrices(cheapCity);
+    const expList = getCityGoodsPrices(expensiveCity);
+    const neutList = getCityGoodsPrices(neutralCity);
+    assert.equal(cheapList.length, 6);
+
+    const cheapEntry = cheapList.find((x) => x.id === g.id);
+    const expEntry = expList.find((x) => x.id === g.id);
+    const neutEntry = neutList.find((x) => x.id === g.id);
+
+    assert.equal(cheapEntry.tag, '特產低價');
+    assert.equal(expEntry.tag, '稀缺高價');
+    assert.equal(neutEntry.tag, '平價');
+    assert.ok(
+      expEntry.price > neutEntry.price && neutEntry.price > cheapEntry.price,
+      `Expected arbitrage ordering for ${g.id}: cheap=${cheapEntry.price} < neutral=${neutEntry.price} < exp=${expEntry.price}`
+    );
+  }
+
+  // Buy low in plains (grain cheapBiome) and sell high in snow (grain expensiveBiome)
+  const plainsCity = state.cities.find((c) => c.biome === 'plains');
+  const snowCity = state.cities.find((c) => c.biome === 'snow');
+  state.gold = 1000;
+
+  // Invalid inputs fail cleanly
+  assert.equal(buyTradeGood(state, 'bad_city', 'grain', 1).ok, false);
+  assert.equal(buyTradeGood(state, plainsCity.id, 'bad_good', 1).ok, false);
+  assert.equal(buyTradeGood(state, plainsCity.id, 'grain', 0).ok, false);
+  assert.equal(sellTradeGood(state, snowCity.id, 'grain', 1).ok, false);
+
+  // Exceeding cargo capacity fails cleanly
+  const maxCap = getMaxCargo(state);
+  assert.equal(buyTradeGood(state, plainsCity.id, 'grain', maxCap + 1).ok, false);
+
+  // Insufficient gold fails cleanly
+  state.gold = 5;
+  assert.equal(buyTradeGood(state, plainsCity.id, 'grain', 2).ok, false);
+
+  // Valid purchase and profitable cross-biome sale
+  state.gold = 1000;
+  const buyRes = buyTradeGood(state, plainsCity.id, 'grain', 5);
+  assert.equal(buyRes.ok, true);
+  assert.equal(buyRes.price, getCityGoodPrice('grain', plainsCity));
+  assert.equal(state.gold, 1000 - buyRes.price * 5);
+  assert.equal(state.cargo.grain, 5);
+  assert.equal(getCargoCount(state), 5);
+
+  // Selling more than owned fails
+  assert.equal(sellTradeGood(state, snowCity.id, 'grain', 6).ok, false);
+
+  // Partial sell then full sell cleans up cargo key and nets arbitrage profit
+  const sell1 = sellTradeGood(state, snowCity.id, 'grain', 2);
+  assert.equal(sell1.ok, true);
+  assert.equal(sell1.revenue, getCityGoodPrice('grain', snowCity) * 2);
+  assert.equal(state.cargo.grain, 3);
+  assert.equal(getCargoCount(state), 3);
+
+  const sell2 = sellTradeGood(state, snowCity.id, 'grain', 3);
+  assert.equal(sell2.ok, true);
+  assert.equal(getCargoCount(state), 0);
+  assert.equal(state.cargo.grain, undefined);
+  assert.ok(state.gold > 1000, `Expected net arbitrage profit, final gold=${state.gold}`);
+});
+
+test('v1.6 Siege watchtower (spawn, fire, destruction, render) and BattleEngine MVP summary', () => {
+  const mkGen = (id, name, side, troopType = 'spearman', troops = 25) => hydrateGeneral({
+    id, name, portrait: side === 'player' ? 'protagonist' : 'lion', factionId: side,
+    level: 7, rankIndex: 3, might: 82, intellect: 75, leadership: 80, troopType, troops,
+  });
+
+  // Non-siege battle does not spawn watchtower
+  const fieldEng = new BattleEngine({
+    playerGenerals: [mkGen('fp1', '野戰將', 'player')],
+    enemyGenerals: [mkGen('fe1', '敵將', 'enemy')],
+    isSiege: false,
+  });
+  assert.equal(fieldEng.watchtower, null);
+
+  // Siege battle spawns watchtower with expected stats
+  const siegeEng = new BattleEngine({
+    playerGenerals: [mkGen('sp1', '主將亞瑟', 'player', 'spearman', 25), mkGen('sp2', '副將蘭斯', 'player', 'longbowman', 20)],
+    enemyGenerals: [mkGen('se1', '守城將', 'enemy', 'shield_infantry', 25)],
+    biome: 'plains',
+    weather: 'clear',
+    isSiege: true,
+  });
+  assert.ok(siegeEng.watchtower);
+  assert.equal(siegeEng.watchtower.x, 1125);
+  assert.equal(siegeEng.watchtower.y, 260);
+  assert.equal(siegeEng.watchtower.hp, 320);
+  assert.equal(siegeEng.watchtower.maxHp, 320);
+  assert.equal(siegeEng.watchtower.alive, true);
+  assert.equal(siegeEng.watchtower.interval, 2.4);
+
+  // Move a player unit within range 520 of watchtower and step past cooldown to confirm defensive arrow fires
+  siegeEng.setOrder('charge');
+  siegeEng.setGeneralOrder('attack');
+  const pLead = siegeEng.getLeadGeneral('player');
+  pLead.x = 850;
+  pLead.y = 260;
+  let sawWatchtowerArrow = false;
+  for (let i = 0; i < 60 && !siegeEng.finished; i++) {
+    siegeEng.step(0.05);
+    if (siegeEng.projectiles.some((p) => p.isWatchtowerArrow)) {
+      sawWatchtowerArrow = true;
+      break;
+    }
+  }
+  assert.equal(sawWatchtowerArrow, true, 'Watchtower should fire a defensive arrow when player unit is within range 520');
+
+  // Render smoke check while watchtower is alive
+  const createMockCtx = () => {
+    const grad = { addColorStop() {} };
+    return {
+      fillStyle: '', strokeStyle: '', lineWidth: 1, font: '', textAlign: '', globalAlpha: 1,
+      save() {}, restore() {}, translate() {}, scale() {}, rotate() {}, setLineDash() {},
+      beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, quadraticCurveTo() {}, arc() {}, ellipse() {},
+      fill() {}, stroke() {}, fillRect() {}, strokeRect() {}, fillText() {}, strokeText() {},
+      createLinearGradient() { return grad; },
+      createRadialGradient() { return grad; },
+    };
+  };
+  siegeEng.render(createMockCtx());
+
+  // Damage & destroy watchtower: check alive=false, morale +8, collapse particles, and floating text
+  siegeEng.playerMorale = 70;
+  const particlesBefore = siegeEng.particles.length;
+  const pSub = siegeEng.generals.player[1];
+  siegeEng._damageWatchtower(500, pSub);
+  assert.equal(siegeEng.watchtower.alive, false);
+  assert.equal(siegeEng.watchtower.hp, 0);
+  assert.equal(siegeEng.getMorale().player, 78);
+  assert.ok(siegeEng.particles.length >= particlesBefore + 20, 'Watchtower destruction should spawn collapse particles');
+  assert.ok(
+    siegeEng.floatingTexts.some((ft) => ft.text === '箭塔摧毀！'),
+    'Watchtower destruction should show 箭塔摧毀！ floating text'
+  );
+  assert.ok(pSub.damageDealt >= 500, 'Watchtower damage should attribute to attacker general');
+
+  // Render smoke check for destroyed watchtower rubble
+  siegeEng.render(createMockCtx());
+
+  // Per-general battle stats & MVP selection
+  pLead.mp = pLead.maxMp;
+  assert.equal(siegeEng.castSkill('player', 'power_strike'), true);
+  assert.equal(pLead.skillsCast, 1);
+
+  // Give pLead higher kills so pLead beats pSub in MVP formula (kills*15 + damageDealt*0.25 + skillsCast*40)
+  pLead.kills = 12;
+  pLead.damageDealt = 400;
+  pSub.kills = 2;
+  pSub.damageDealt = 500;
+  pSub.skillsCast = 0;
+
+  const summary = siegeEng.getResultSummary();
+  assert.ok(summary.mvp, 'getResultSummary() must include mvp');
+  assert.equal(summary.mvp.id, 'sp1');
+  assert.equal(summary.mvp.name, '主將亞瑟');
+  assert.equal(summary.mvp.kills, 12);
+  assert.equal(summary.mvp.damageDealt, 400);
+  assert.equal(summary.mvp.skillsCast, 1);
+
+  // If pSub scores higher, MVP switches to pSub
+  pSub.kills = 20;
+  const summary2 = siegeEng.getResultSummary();
+  assert.equal(summary2.mvp.id, 'sp2');
+  assert.equal(summary2.mvp.name, '副將蘭斯');
+
+  // Empty player generals returns mvp: null
+  siegeEng.generals.player = [];
+  assert.equal(siegeEng.getResultSummary().mvp, null);
+});
+
+test('v1.6 Hero Codex (HERO_LORE covers all 15 INITIAL_GENERALS + 5 TAVERN_COMPANIONS and getHeroLore fallback)', () => {
+  const allNamedIds = [
+    ...INITIAL_GENERALS.map((g) => g.id),
+    ...TAVERN_COMPANIONS.map((c) => c.id),
+  ];
+  assert.equal(INITIAL_GENERALS.length, 15);
+  assert.equal(TAVERN_COMPANIONS.length, 5);
+  assert.equal(allNamedIds.length, 20);
+  assert.equal(Object.keys(HERO_LORE).length, 20);
+
+  for (const id of allNamedIds) {
+    const entry = HERO_LORE[id];
+    assert.ok(entry, `Missing HERO_LORE entry for ${id}`);
+    assert.equal(entry.id, id);
+    assert.equal(typeof entry.motto, 'string');
+    assert.ok(entry.motto.trim().length > 0, `Empty motto for ${id}`);
+    assert.equal(typeof entry.bio, 'string');
+    assert.ok(entry.bio.trim().length > 0, `Empty bio for ${id}`);
+    assert.equal(typeof entry.tacticTip, 'string');
+    assert.ok(entry.tacticTip.trim().length > 0, `Empty tacticTip for ${id}`);
+    assert.strictEqual(getHeroLore(id), entry);
+  }
+
+  // Fallback behavior for unknown / null / undefined IDs
+  const fallback = getHeroLore('custom_protagonist_99');
+  assert.equal(fallback.id, 'custom_protagonist_99');
+  assert.equal(fallback.motto, '「亂世之中，唯鐵與血最為誠實。」');
+  assert.equal(fallback.bio, '在瓦羅利亞戰火中嶄露頭角的無名悍將。');
+  assert.equal(fallback.tacticTip, '善用兵種相剋與陣型切換即可克敵制勝。');
+
+  const nullFallback = getHeroLore(null);
+  assert.equal(nullFallback.id, null);
+  assert.ok(nullFallback.motto.length > 0);
+});
+
 
 
 

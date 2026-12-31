@@ -1757,6 +1757,91 @@ const EQUIPMENT_ITEMS = {
 };
 
 
+/* ===== src/data/tradeGoods.js ===== */
+/**
+ * 瓦羅利亞大陸（Valoria）中世紀商會大宗商品資料庫與跨城地貌價格計算
+ */
+const TRADE_GOODS = {
+  grain: {
+    id: 'grain',
+    name: '黃金小麥',
+    icon: '🌾',
+    basePrice: 32,
+    cheapBiome: 'plains',
+    expensiveBiome: 'snow',
+    desc: '中部沃野盛產的飽滿麥穀，北境冰原常年求之若渴。',
+  },
+  iron: {
+    id: 'iron',
+    name: '寒鐵礦錠',
+    icon: '⛏️',
+    basePrice: 58,
+    cheapBiome: 'snow',
+    expensiveBiome: 'desert',
+    desc: '北境凍土深處開採的精純寒鐵，運往砂海鍛坊價值倍增。',
+  },
+  spices: {
+    id: 'spices',
+    name: '砂海香料',
+    icon: '🌶️',
+    basePrice: 85,
+    cheapBiome: 'desert',
+    expensiveBiome: 'forest',
+    desc: '砂海綠洲商隊匯聚的珍稀香料，深受東境林地貴族追捧。',
+  },
+  timber: {
+    id: 'timber',
+    name: '翡翠古木',
+    icon: '🪵',
+    basePrice: 46,
+    cheapBiome: 'forest',
+    expensiveBiome: 'desert',
+    desc: '翡翠密林採伐的千年良木，在大漠城邦一木難求。',
+  },
+  wool: {
+    id: 'wool',
+    name: '皇室毛呢',
+    icon: '🧶',
+    basePrice: 64,
+    cheapBiome: 'mountain',
+    expensiveBiome: 'plains',
+    desc: '西境山脈牧場織就的細密毛呢，華貴禦寒，在王都頗受青睞。',
+  },
+  wine: {
+    id: 'wine',
+    name: '紅崖佳釀',
+    icon: '🍷',
+    basePrice: 72,
+    cheapBiome: 'plains',
+    expensiveBiome: 'mountain',
+    desc: '中原陽光莊園釀造的醇厚紅酒，西境山城貴族宴席必備。',
+  },
+};
+
+/**
+ * 依據城池地貌與經濟繁榮度計算單一商品的決定性整數市價
+ * - cheapBiome: ~0.68x
+ * - expensiveBiome: ~1.45x
+ * - 其他地貌: ~1.0x
+ */
+function getCityGoodPrice(goodId, city) {
+  const good = TRADE_GOODS[goodId];
+  if (!good) return 0;
+
+  let biomeMult = 1.0;
+  if (city?.biome === good.cheapBiome) {
+    biomeMult = 0.68;
+  } else if (city?.biome === good.expensiveBiome) {
+    biomeMult = 1.45;
+  }
+
+  const economy = Number.isFinite(Number(city?.economy)) ? Number(city.economy) : 70;
+  const economyFactor = 1 + ((economy - 70) / 70) * 0.08;
+
+  return Math.max(1, Math.round(good.basePrice * biomeMult * economyFactor));
+}
+
+
 /* ===== src/data/worldData.js ===== */
 /**
  * 瓦羅利亞大陸（Valoria）五大王國、15 座城池拓撲與 22 位名將/草根同伴資料庫
@@ -2942,6 +3027,157 @@ function calcBondBonuses(generals) {
 }
 
 
+/* ===== src/data/codex.js ===== */
+/**
+ * 瓦羅利亞名將圖鑑（Hero Lore Codex）
+ * 收錄五大王國 15 位名將與 5 位酒館草根同伴的列傳、名言與戰術指南
+ */
+const HERO_LORE = {
+  // === 鐵獅王國 (Iron Lion) ===
+  gen_richard: {
+    id: 'gen_richard',
+    motto: '「獅心所向，鐵蹄踏碎一切僭越者。」',
+    bio: '鐵獅王國的雄主，自幼於獅心城騎士比武中無往不利，登基後誓以重騎鐵蹄統一中原沃野。其麾下聖殿重騎所過之處，敵陣無不望風披靡。',
+    tacticTip: '聖殿重騎衝鋒威力驚人，對陣時切忌散開陣型，宜以重槍方陣正面迎擊並配合弩箭齊射削弱其衝勢。',
+  },
+  gen_gawain: {
+    id: 'gen_gawain',
+    motto: '「白銀之誓不容蒙塵，劍鋒所指唯有榮耀。」',
+    bio: '鎮守金麥堡的白銀騎士長，以嚴謹的騎士信條與剛猛劍術聞名諸國。他守衛著鐵獅王國最富庶的糧倉，是理查德三世最信賴的股肱之臣。',
+    tacticTip: '高文統率精銳重劍士，正面肉搏極具威脅，建議以遠程弓弩先行消耗，或以騎兵側翼包抄打亂其陣腳。',
+  },
+  gen_cedric: {
+    id: 'gen_cedric',
+    motto: '「赤岩關一日未陷，紅巾賊便休想越雷池一步。」',
+    bio: '長年駐守紅崖要塞的務實守將，因出身寒微在宮廷屢遭排擠，卻深得邊軍士卒敬重。他熟悉南北商道與要塞攻防，對王室的忠誠已隨歲月漸趨動搖。',
+    tacticTip: '塞德里克的長槍兵剋制騎兵衝鋒，宜以劍盾步兵正面壓制；其忠誠度不高，俘虜後極具招降價值。',
+  },
+
+  // === 北境霜狼 (Frostwolf) ===
+  gen_ragnar: {
+    id: 'gen_ragnar',
+    motto: '「暴雪鑄就利斧，唯戰死沙場者配入英靈殿！」',
+    bio: '北境霜狼的無冕之王，憑一雙寒鐵重斧劈開冰海峽灣的部落紛爭，將桀驁的維京諸部凝聚於霜牙港之下。其武勇冠絕大陸，狂戰怒吼足令敵軍喪膽。',
+    tacticTip: '拉格納武力極高且率領維京狂戰士，切忌硬拚近戰，應以盾牆拖延並集中火雨或連弩遠程點殺。',
+  },
+  gen_bjorn: {
+    id: 'gen_bjorn',
+    motto: '「雪鐵鎮的寒鋼只斬懦夫，不砍空氣！」',
+    bio: '駐守寒鐵礦鎮的狂斧先鋒，渾身傷疤卻從不披重甲，據傳曾隻身斬碎三面帝國巨盾。性格粗豪直率，雖不諳陰謀詭計，卻是霜狼軍中最鋒利的破陣尖刀。',
+    tacticTip: '比約恩智謀偏低而武力兇悍，極易中軍師計謀，善用減防、火攻等計策配合弓手集火可迅速瓦解其部隊。',
+  },
+  gen_astrid: {
+    id: 'gen_astrid',
+    motto: '「盾牆如雪山般巍然，銀鷹的箭雨不過是微風。」',
+    bio: '鎮守狼脊堡的北境盾女，數年來在冰天雪地間屢次擊退銀鷹帝國的北伐大軍。她兼具北境的剛烈與冷靜的守城眼光，是霜狼諸將中難得的均衡統帥。',
+    tacticTip: '重盾步兵防禦力極佳，正面箭矢收效甚微，建議以高破甲重劍士或側翼騎兵夾擊破開其盾陣。',
+  },
+
+  // === 砂海蘇丹國 (Sunspire) ===
+  gen_salah: {
+    id: 'gen_salah',
+    motto: '「烈日普照砂海，智慧與彎刀將令萬邦俯首。」',
+    bio: '烈日都的雄才蘇丹，文武雙全、寬嚴並濟，將南方綠洲商路化作富可敵國的黃金帝國。其御林重騎兼具大漠的迅捷與鐵甲的厚重，令諸王不敢輕啟南端戰火。',
+    tacticTip: '薩拉赫智統雙絕且率領帝國重騎，會頻繁施放軍師技；應以長槍兵固守陣線並保留打斷或防禦技應對。',
+  },
+  gen_tariq: {
+    id: 'gen_tariq',
+    motto: '「沙暴來臨前無人察覺，等你聽見馬蹄時已太遲。」',
+    bio: '駐防金沙綠洲的彎刀將軍，以神出鬼沒的沙漠奔襲戰術令商道劫匪與東境敵軍聞風喪膽。他重視機動勝於死守，最擅長於開闊地形切割敵軍陣線。',
+    tacticTip: '輕騎兵極易突襲我軍後排弓弩，開戰時務必將長槍兵護於兩翼與後陣，守株待兔即可反制。',
+  },
+  gen_farid: {
+    id: 'gen_farid',
+    motto: '「火石關的炙風會烤乾每一支妄圖北上的軍隊。」',
+    bio: '扼守沙漠北門火石關的守備官，自幼在商隊護衛中歷練出一身精準箭術。他行事謹慎、深知大漠補給艱難，對蘇丹宮廷的奢靡頗有微詞。',
+    tacticTip: '法里德率領弓兵且兵力相對單薄，以盾兵舉盾推進配合騎兵繞後即可速勝，俘虜後招降成功率頗高。',
+  },
+
+  // === 翡翠弓林公國 (Emerald Vale) ===
+  gen_elena: {
+    id: 'gen_elena',
+    motto: '「百步之外定生死，林間清風皆為吾之箭矢。」',
+    bio: '翠葉城的翡翠女公爵，出身古老遊俠世家，憑一手出神入化的長弓箭術與靈動戰法守護東部密林。她不慕虛名卻極重盟約，令無數企圖染指弓林的強權折戟沉沙。',
+    tacticTip: '精銳長弓手射程遠、傷害高，切忌無盾強衝；應以重盾兵頂前吸收箭雨，同時派輕騎兵高速貼身切斷其輸出。',
+  },
+  gen_rowan: {
+    id: 'gen_rowan',
+    motto: '「踏入橡木林的獵物，從來走不出我的視線。」',
+    bio: '橡木哨站的首席遊俠，常年巡視弓林與中原交界的密林古道，對地形與伏擊瞭若指掌。其部下皆為百裡挑一的林地獵手，箭無虛發。',
+    tacticTip: '羅文擅長遠程消耗，開局宜立刻切換衝鋒陣型拉近距離，避免在開闊地帶與其對射吃虧。',
+  },
+  gen_sylvan: {
+    id: 'gen_sylvan',
+    motto: '「迷霧掩蓋了長槍的寒芒，直到它刺穿鐵騎的胸膛。」',
+    bio: '霧谷堡的長槍衛長，專司扼守弓林南翼，以嚴整如林的長槍陣抵禦砂海鐵騎的窺伺。性格沉穩寡言，對公國忠貞卻也欣賞真正的沙場豪傑。',
+    tacticTip: '重裝長槍兵對騎兵有極強剋制，切勿以騎兵硬撞；改用弓弩遠程齊射或重劍士近身破陣最為穩妥。',
+  },
+
+  // === 銀鷹帝國 (Silver Eagle) ===
+  gen_augustus: {
+    id: 'gen_augustus',
+    motto: '「古帝國的銀鷹雖曾折翼，今日必將重臨九霄。」',
+    bio: '銀鷹皇城的年邁皇帝，親歷帝國盛衰半生，至今仍親披戎裝運籌帷幄。其統御與智謀皆登峰造極，麾下帝國連弩軍紀嚴明，是瓦羅利亞最難啃的鋼鐵壁壘。',
+    tacticTip: '奧古斯都的連弩火力與軍師技皆屬頂尖，攻打銀鷹皇城前務必儲備足量重盾與精銳騎兵，並先拔除外圍要塞。',
+  },
+  gen_marcus: {
+    id: 'gen_marcus',
+    motto: '「石門要塞之前，千軍萬馬亦不過是撞石的浪花。」',
+    bio: '被譽為「石門鐵壁」的帝國元帥，半生駐守西境山隘，從未讓霜狼與鐵獅越過雷池半步。治軍鐵面無私，講求方陣與弩箭的完美協同。',
+    tacticTip: '馬庫斯攻守兼備且部屬弩手破甲力強，建議善用側翼騎兵奇襲其弩陣，並以治療或護盾技維持前排續航。',
+  },
+  gen_lucius: {
+    id: 'gen_lucius',
+    motto: '「破城殘垣雖難守，我仍會站到最後一刻……若皇城還記得我們的話。」',
+    bio: '受命駐守古橋鎮的年輕守將，因朝廷長期剋扣軍餉與援軍，只能領著微薄守軍獨撐帝國邊陲。他雖資歷尚淺，卻有扎實的盾陣功底，心中對腐朽朝局已生怨懟。',
+    tacticTip: '古橋鎮城防薄弱且盧修斯兵少忠誠低，是起義軍初期奪取第一座城池與招降正規將領的最佳突破口。',
+  },
+
+  // === 酒館草根同伴 (Tavern Companions) ===
+  comp_boris: {
+    id: 'comp_boris',
+    motto: '「別怕，老子的盾牌替你們扛著，儘管往前砍！」',
+    bio: '曾在鐵獅王國服役十載的老兵什長，因頂撞貪婪貴族而被逐出軍營，流落酒館以酒澆愁。一身硬骨與十年盾陣經驗，使他成為草創義軍最可靠的磐石。',
+    tacticTip: '招募費最低且自帶重盾步兵，前期性價比極高，極適合擔當我軍前排肉盾掩護主角與弓手輸出。',
+  },
+  comp_lyra: {
+    id: 'comp_lyra',
+    motto: '「奪我故土者，我必以手中長弓十倍奉還。」',
+    bio: '原為翡翠弓林邊境的獵女，家園遭貪婪領主強佔後背井離鄉，憑一身百步穿楊的箭術在酒館接取懸賞維生。眼神冷冽，箭矢總能精準尋覓敵將破綻。',
+    tacticTip: '前期就能穩定提供遠程火力與不俗智謀，將其置於盾兵身後可大幅降低剿匪與攻城時的戰損。',
+  },
+  comp_khalid: {
+    id: 'comp_khalid',
+    motto: '「風沙不問出身，只要銀幣與尊嚴足夠，我便為你開路。」',
+    bio: '因部族內訌而流亡中原的砂海斥候，對大陸商道與馬戰奔襲瞭若指掌。雖看似市儈灑脫，一旦認準明主便會化作敵軍後排最致命的夢魘。',
+    tacticTip: '中前期難得的輕騎兵戰力，善於繞後切殺敵方弓箭手與連弩手，對抗翡翠弓林或銀鷹守軍時尤為好用。',
+  },
+  comp_ulfric: {
+    id: 'comp_ulfric',
+    motto: '「部落裡那群只會內鬥的軟蛋，配不上我的長槍！」',
+    bio: '因厭倦北境宗族傾軋而獨自南下的猛漢，曾徒手折斷猛獸獠牙而得名「斷牙」。他力大無窮、不拘小節，只願追隨敢與諸王正面一戰的真豪傑。',
+    tacticTip: '酒館同伴中武力最高者，自帶長槍兵天然剋制敵方騎兵衝陣，是中期對抗鐵獅與砂海鐵騎的關鍵猛將。',
+  },
+  comp_valen: {
+    id: 'comp_valen',
+    motto: '「千軍易得，良策難求；讓我為你的鐵旗寫下史詩吧。」',
+    bio: '銀鷹帝國前宮廷書記官，因直諫軍制腐敗而遭貶斥流亡，懷才不遇地隱身於邊陲酒館。熟稔帝國弩陣與古代兵法，是草根義軍邁向爭霸之路的靈魂軍師。',
+    tacticTip: '智謀高達 88 且統御出眾，能顯著強化連弩輸出與軍師技威力，中後期務必優先招募入陣。',
+  },
+};
+function getHeroLore(generalId) {
+  if (generalId && HERO_LORE[generalId]) {
+    return HERO_LORE[generalId];
+  }
+  return {
+    id: generalId,
+    motto: '「亂世之中，唯鐵與血最為誠實。」',
+    bio: '在瓦羅利亞戰火中嶄露頭角的無名悍將。',
+    tacticTip: '善用兵種相剋與陣型切換即可克敵制勝。',
+  };
+}
+
+
 /* ===== src/engine/progression.js ===== */
 /**
  * 仿《三國群英傳》升級經驗、帶兵上限（5→200）、爵位晉升與俘虜勸降系統
@@ -3508,6 +3744,7 @@ function deleteSave(slotId, customStorage) {
 
 
 
+
 function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -3666,6 +3903,7 @@ function createNewGameState({
     stage: scenario.stage || 1,
     alliedFactionId: null,
     inventory: [],
+    cargo: {},
     diplomacy: createInitialDiplomacy(),
     victory: false,
     battlesWon: 0,
@@ -4492,6 +4730,128 @@ function estimateBattleOdds(playerGenerals = [], enemyGenerals = []) {
   return { playerPower, enemyPower, ratio, label };
 }
 
+/* ==========================================================================
+   Trade Guild & Caravan Commerce System
+   ========================================================================== */
+function getCargoCount(state) {
+  const cargo = state?.cargo || {};
+  return Object.values(cargo).reduce((sum, qty) => {
+    const n = Number(qty);
+    return sum + (Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
+  }, 0);
+}
+function getMaxCargo(state) {
+  const playerOwnedCities = Array.isArray(state?.cities)
+    ? state.cities.filter((c) => c.factionId === 'player').length
+    : 0;
+  return 20 + playerOwnedCities * 5;
+}
+function getCityGoodsPrices(city) {
+  return Object.values(TRADE_GOODS).map((good) => {
+    const price = getCityGoodPrice(good.id, city);
+    let tag = '平價';
+    if (city?.biome === good.cheapBiome) {
+      tag = '特產低價';
+    } else if (city?.biome === good.expensiveBiome) {
+      tag = '稀缺高價';
+    }
+    return {
+      id: good.id,
+      name: good.name,
+      icon: good.icon,
+      price,
+      tag,
+    };
+  });
+}
+function buyTradeGood(state, cityId, goodId, qty = 1) {
+  const amount = Math.floor(Number(qty));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { ok: false, price: 0, msg: '購買數量必須大於 0。' };
+  }
+
+  const city = state?.cities?.find((c) => c.id === cityId);
+  if (!city) {
+    return { ok: false, price: 0, msg: '找不到指定的貿易城池。' };
+  }
+
+  const good = TRADE_GOODS[goodId];
+  if (!good) {
+    return { ok: false, price: 0, msg: '無效的貿易商品。' };
+  }
+
+  const price = getCityGoodPrice(goodId, city);
+  const currentCargo = getCargoCount(state);
+  const maxCargo = getMaxCargo(state);
+  if (currentCargo + amount > maxCargo) {
+    return {
+      ok: false,
+      price,
+      msg: `商隊貨艙空間不足（目前 ${currentCargo}/${maxCargo}，無法裝載 ${amount} 單位）。`,
+    };
+  }
+
+  const totalCost = price * amount;
+  if ((state.gold || 0) < totalCost) {
+    return {
+      ok: false,
+      price,
+      msg: `金幣不足（購入 ${amount} 單位「${good.name}」需要 ${totalCost} 金幣）。`,
+    };
+  }
+
+  state.gold -= totalCost;
+  if (!state.cargo || typeof state.cargo !== 'object') {
+    state.cargo = {};
+  }
+  state.cargo[goodId] = (state.cargo[goodId] || 0) + amount;
+
+  const msg = `在「${city.name}」以 ${price} 金/單位購入 ${amount} 單位【${good.name}】（共花費 ${totalCost} 金幣）。`;
+  addLog(state, `【商會貿易】${msg}`, false);
+  return { ok: true, price, msg };
+}
+function sellTradeGood(state, cityId, goodId, qty = 1) {
+  const amount = Math.floor(Number(qty));
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return { ok: false, revenue: 0, msg: '出售數量必須大於 0。' };
+  }
+
+  const city = state?.cities?.find((c) => c.id === cityId);
+  if (!city) {
+    return { ok: false, revenue: 0, msg: '找不到指定的貿易城池。' };
+  }
+
+  const good = TRADE_GOODS[goodId];
+  if (!good) {
+    return { ok: false, revenue: 0, msg: '無效的貿易商品。' };
+  }
+
+  const owned = Math.max(0, Math.floor(Number(state?.cargo?.[goodId]) || 0));
+  if (owned < amount) {
+    return {
+      ok: false,
+      revenue: 0,
+      msg: `貨艙內【${good.name}】數量不足（現有 ${owned} 單位，欲售 ${amount} 單位）。`,
+    };
+  }
+
+  const price = getCityGoodPrice(goodId, city);
+  const revenue = price * amount;
+  state.gold = (state.gold || 0) + revenue;
+
+  const remaining = owned - amount;
+  if (remaining <= 0) {
+    delete state.cargo[goodId];
+  } else {
+    state.cargo[goodId] = remaining;
+  }
+
+  const msg = `在「${city.name}」以 ${price} 金/單位售出 ${amount} 單位【${good.name}】（獲得 +${revenue} 金幣）。`;
+  addLog(state, `【商會貿易】${msg}`, false);
+  return { ok: true, revenue, msg };
+}
+
+
 
 
 /* ===== src/engine/battleEngine.js ===== */
@@ -4598,6 +4958,11 @@ class BattleEngine {
       ? { x: 58, y: 215, cooldown: 6.5, interval: 6.5, armAnim: 0 }
       : null;
 
+    this.watchtower = this.isSiege
+      ? { x: 1125, y: 260, hp: 320, maxHp: 320, alive: true, cooldown: 2.2, interval: 2.4 }
+      : null;
+    this._watchtowerHitFlash = 0;
+
     this._weatherSeeds = Array.from({ length: 90 }, (_, i) => ({
       x: ((i * 0.61803398875) % 1) * BATTLE_WIDTH,
       y: ((i * 0.38196601125 + (i % 7) * 0.13) % 1) * BATTLE_HEIGHT,
@@ -4680,6 +5045,9 @@ class BattleEngine {
         swingAnim: 0,
         buffTimer: 0,
         initialTroops: g.troops,
+        kills: 0,
+        damageDealt: 0,
+        skillsCast: 0,
       };
       this.generals[side].push(genUnit);
       this.units.push(genUnit);
@@ -4805,6 +5173,7 @@ class BattleEngine {
 
     caster.mp -= skill.mpCost;
     caster.cooldowns[skillId] = skill.cooldown;
+    caster.skillsCast = (caster.skillsCast || 0) + 1;
     this._adjustMorale(side, 10);
     this.activeCutIn = { name: caster.name, skillName: skill.name, side, timer: 1.55 };
     this.screenShake = 0.45;
@@ -4857,6 +5226,17 @@ class BattleEngine {
         if (hit) {
           const dmg = Math.max(12, Math.floor(baseDmg * (e.isGeneral ? 0.85 : 1.35)));
           this._applyDamage(caster, e, dmg, true);
+        }
+      }
+
+      if (side === 'player' && this.isSiege && this.watchtower && this.watchtower.alive) {
+        const wtDist = Math.hypot(this.watchtower.x - centerX, (this.watchtower.y - centerY) * 1.4);
+        const wtHit = skill.type === 'line_sweep'
+          ? Math.abs(this.watchtower.y - centerY) < 120
+          : wtDist <= skill.radius + 45;
+        if (wtHit) {
+          const wtDmg = Math.max(16, Math.floor(baseDmg * 1.1));
+          this._damageWatchtower(wtDmg, caster);
         }
       }
     }
@@ -4953,6 +5333,7 @@ class BattleEngine {
 
     lead.mp -= 60;
     this.comboUsed = true;
+    lead.skillsCast = (lead.skillsCast || 0) + 1;
 
     const enemies = this.units.filter((u) => u.alive && u.side === 'enemy');
     const allies = this.units.filter((u) => u.alive && u.side === 'player');
@@ -4969,6 +5350,10 @@ class BattleEngine {
     for (const e of enemies) {
       const dmg = Math.max(30, Math.floor(baseDmg * (e.isGeneral ? 0.95 : 1.5)));
       this._applyDamage(lead, e, dmg, true);
+    }
+    if (this.isSiege && this.watchtower && this.watchtower.alive) {
+      const wtDmg = Math.max(40, Math.floor(baseDmg * 1.25));
+      this._damageWatchtower(wtDmg, lead);
     }
 
     // Heal all alive player units by 15% maxHp
@@ -5013,10 +5398,57 @@ class BattleEngine {
     return true;
   }
 
+  _resolveGeneralForUnit(unit) {
+    if (!unit || !unit.side) return null;
+    if (unit.isGeneral) return unit;
+    if (unit.ownerGenId && this.generals[unit.side]) {
+      return this.generals[unit.side].find((g) => g.sourceId === unit.ownerGenId) || null;
+    }
+    return null;
+  }
+
+  _damageWatchtower(rawDmg, attacker = null) {
+    if (!this.isSiege || !this.watchtower || !this.watchtower.alive) return;
+    const dmg = Math.max(1, Math.round(rawDmg));
+    this.watchtower.hp = Math.max(0, this.watchtower.hp - dmg);
+    this._watchtowerHitFlash = 0.18;
+    this._spawnFloatingText(this.watchtower.x, this.watchtower.y - 68, `-${dmg}`, '#ffb86c');
+
+    const attackerGen = this._resolveGeneralForUnit(attacker);
+    if (attackerGen) {
+      attackerGen.damageDealt = (attackerGen.damageDealt || 0) + dmg;
+    }
+
+    if (this.watchtower.hp <= 0) {
+      this.watchtower.hp = 0;
+      this.watchtower.alive = false;
+      this._adjustMorale('player', 8);
+      this.screenShake = Math.max(this.screenShake, 0.45);
+      const collapseColors = ['#7a5c3c', '#5e452b', '#8d867e', '#635d57', '#ff9642'];
+      for (let i = 0; i < 30; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * 28;
+        this._spawnParticle(
+          this.watchtower.x + Math.cos(ang) * rad,
+          this.watchtower.y - 24 + Math.sin(ang) * rad * 0.7,
+          collapseColors[i % collapseColors.length],
+          3.5 + Math.random() * 4.5,
+          0.65 + Math.random() * 0.45
+        );
+      }
+      this._spawnFloatingText(this.watchtower.x, this.watchtower.y - 76, '箭塔摧毀！', '#ffe27a');
+    }
+  }
+
   _applyDamage(attacker, target, rawDmg, isSkill = false) {
     if (!target.alive) return;
     target.hp -= rawDmg;
     target.hitFlash = 0.16;
+
+    const attackerGen = this._resolveGeneralForUnit(attacker);
+    if (attackerGen && rawDmg > 0) {
+      attackerGen.damageDealt = (attackerGen.damageDealt || 0) + rawDmg;
+    }
 
     if (isSkill || target.isGeneral || Math.random() < 0.12) {
       this._spawnFloatingText(target.x, target.y - 24, `-${Math.round(rawDmg)}`, isSkill ? '#ffe07d' : '#ff7b6b');
@@ -5026,6 +5458,9 @@ class BattleEngine {
       target.hp = 0;
       target.alive = false;
       const killerSide = target.side === 'player' ? 'enemy' : 'player';
+      if (attackerGen && attackerGen.side !== target.side) {
+        attackerGen.kills = (attackerGen.kills || 0) + (target.isGeneral ? 1 : (target.soldiersPerSprite || 1));
+      }
       if (target.isGeneral) {
         this._adjustMorale(killerSide, 15);
         this._adjustMorale(target.side, -15);
@@ -5168,6 +5603,29 @@ class BattleEngine {
       }
     }
 
+    // Siege defense watchtower auto-fire (every 2.4s at nearest player unit within range 520)
+    if (this.isSiege && this.watchtower && this.watchtower.alive) {
+      if (this._watchtowerHitFlash > 0) {
+        this._watchtowerHitFlash = Math.max(0, this._watchtowerHitFlash - dt);
+      }
+      let nearestPlayer = null;
+      let bestWtDist = Infinity;
+      for (const pu of playerAlive) {
+        const d = Math.hypot(pu.x - this.watchtower.x, pu.y - this.watchtower.y);
+        if (d <= 520 && d < bestWtDist) {
+          bestWtDist = d;
+          nearestPlayer = pu;
+        }
+      }
+      if (nearestPlayer) {
+        this.watchtower.cooldown -= dt;
+        if (this.watchtower.cooldown <= 0) {
+          this.watchtower.cooldown = this.watchtower.interval;
+          this._fireWatchtowerArrow(nearestPlayer, bestWtDist);
+        }
+      }
+    }
+
     // Update all units
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -5215,6 +5673,46 @@ class BattleEngine {
         }
       }
       if (!nearest) continue;
+
+      // Player units near the siege watchtower can attack it if it is in range and closer than nearest enemy
+      if (u.side === 'player' && this.isSiege && this.watchtower && this.watchtower.alive) {
+        const wtDist = Math.hypot(this.watchtower.x - u.x, (this.watchtower.y - u.y) * 1.25);
+        if (wtDist <= Math.max(u.range, 58) && wtDist <= bestDist) {
+          if (u.atkCooldown <= 0) {
+            u.atkCooldown = u.atkInterval;
+            u.swingAnim = 0.22;
+            const weatherInfo = this.getWeatherInfo();
+            const moraleMult = this._getMoraleAttackMult(u.side);
+            const weatherRangedMult = u.category === 'ranged' ? weatherInfo.rangedMult : 1.0;
+            const atkMult = (u.category === 'ranged' ? form.rangeMult : form.atkMult) * moraleMult * weatherRangedMult;
+            const raw = Math.max(6, u.atk * atkMult * 0.9);
+            const dmg = raw * (0.9 + Math.random() * 0.2);
+
+            if (u.category === 'ranged') {
+              this.projectiles.push({
+                x: u.x,
+                y: u.y - 12,
+                tx: this.watchtower.x,
+                ty: this.watchtower.y - 36,
+                sx: u.x,
+                sy: u.y - 12,
+                t: 0,
+                duration: Math.max(0.22, wtDist / 460),
+                attacker: u,
+                target: null,
+                targetWatchtower: true,
+                dmg,
+                color: u.weapon === 'crossbow' ? '#d9e4f2' : '#f2d99b',
+              });
+              if (this.onSfx && Math.random() < 0.16) this.onSfx('arrow');
+            } else {
+              this._damageWatchtower(dmg, u);
+              if (this.onSfx && Math.random() < 0.12) this.onSfx('sword');
+            }
+          }
+          continue;
+        }
+      }
 
       // Hold line behavior: only engage enemies within 230px (or ranged range)
       const effectiveRange = u.range;
@@ -5299,6 +5797,13 @@ class BattleEngine {
               this._applyDamage(p.attacker, e, splashDmg, true);
             }
           }
+          if (this.watchtower && this.watchtower.alive) {
+            const wtDist = Math.hypot(this.watchtower.x - p.tx, this.watchtower.y - p.ty);
+            if (wtDist <= radius + 45) {
+              const wtDmg = Math.max(45, Math.round(p.dmg * 1.45));
+              this._damageWatchtower(wtDmg, p.attacker);
+            }
+          }
           const flameColors = ['#ff3b00', '#ff6a1a', '#ff9d2e', '#ffd44d', '#4a3d36'];
           for (let k = 0; k < 28; k++) {
             const ang = Math.random() * Math.PI * 2;
@@ -5313,6 +5818,8 @@ class BattleEngine {
           }
           this.screenShake = Math.max(this.screenShake, 0.3);
           this._spawnFloatingText(p.tx, p.ty - 26, '投石轟擊!', '#ff9642');
+        } else if (p.targetWatchtower) {
+          this._damageWatchtower(p.dmg, p.attacker);
         } else if (p.target && p.target.alive) {
           this._applyDamage(p.attacker, p.target, p.dmg, false);
         }
@@ -5357,12 +5864,45 @@ class BattleEngine {
     }
   }
 
+  _fireWatchtowerArrow(target, dist) {
+    if (!this.watchtower || !this.watchtower.alive || !target || !target.alive) return;
+    const sx = this.watchtower.x - 10;
+    const sy = this.watchtower.y - 54;
+    const weatherInfo = this.getWeatherInfo();
+    const baseDmg = 24 * weatherInfo.rangedMult;
+    const dmg = Math.max(8, baseDmg * (0.9 + Math.random() * 0.2));
+
+    this.projectiles.push({
+      x: sx,
+      y: sy,
+      sx,
+      sy,
+      tx: target.x,
+      ty: target.y - 10,
+      t: 0,
+      duration: Math.max(0.24, dist / 500),
+      attacker: null,
+      target,
+      dmg,
+      color: '#f5b870',
+      isWatchtowerArrow: true,
+    });
+    if (this.onSfx && Math.random() < 0.35) this.onSfx('arrow');
+  }
+
   _fireTrebuchet(playerAlive, enemyAlive) {
     if (!this.trebuchet || enemyAlive.length === 0) return;
-    const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
-    const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
-    const tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
-    const ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    let tx;
+    let ty;
+    if (this.watchtower && this.watchtower.alive && Math.random() < 0.35) {
+      tx = this.watchtower.x + (Math.random() - 0.5) * 18;
+      ty = this.watchtower.y + (Math.random() - 0.5) * 14;
+    } else {
+      const avgX = enemyAlive.reduce((sum, e) => sum + e.x, 0) / enemyAlive.length;
+      const avgY = enemyAlive.reduce((sum, e) => sum + e.y, 0) / enemyAlive.length;
+      tx = Math.max(80, Math.min(BATTLE_WIDTH - 40, avgX + (Math.random() - 0.5) * 32));
+      ty = Math.max(GROUND_TOP + 10, Math.min(GROUND_BOTTOM - 10, avgY + (Math.random() - 0.5) * 20));
+    }
     const sx = this.trebuchet.x + 8;
     const sy = this.trebuchet.y - 36;
     const dist = Math.hypot(tx - sx, ty - sy);
@@ -5412,6 +5952,26 @@ class BattleEngine {
       remainingByGen[id].troops = Math.round(remainingByGen[id].troops);
     }
 
+    let mvp = null;
+    if (this.generals.player.length > 0) {
+      let bestGen = this.generals.player[0];
+      let bestScore = -Infinity;
+      for (const g of this.generals.player) {
+        const score = (g.kills || 0) * 15 + (g.damageDealt || 0) * 0.25 + (g.skillsCast || 0) * 40;
+        if (score > bestScore) {
+          bestScore = score;
+          bestGen = g;
+        }
+      }
+      mvp = {
+        id: bestGen.sourceId,
+        name: bestGen.name,
+        kills: Math.round(bestGen.kills || 0),
+        damageDealt: Math.round(bestGen.damageDealt || 0),
+        skillsCast: bestGen.skillsCast || 0,
+      };
+    }
+
     const eCounts = this.getSideCounts('enemy');
     return {
       winner: this.winner,
@@ -5419,6 +5979,7 @@ class BattleEngine {
       enemySoldiersKilled: Math.round(this.enemySoldiersKilled),
       playerSoldiersKilled: Math.round(this.playerSoldiersKilled),
       remainingByGen,
+      mvp,
     };
   }
 
@@ -5469,6 +6030,11 @@ class BattleEngine {
     // Medieval siege trebuchet behind the attacking player army
     if (this.isSiege && this.trebuchet) {
       this._drawTrebuchet(ctx);
+    }
+
+    // Medieval siege defense watchtower on the defender flank
+    if (this.isSiege && this.watchtower) {
+      this._drawWatchtower(ctx);
     }
 
     // Sort units by Y for pseudo-3D depth
@@ -5850,6 +6416,129 @@ class BattleEngine {
       ctx.arc(longEndX - 5, longEndY + 10, 3.8, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+
+  _drawWatchtower(ctx) {
+    const wt = this.watchtower;
+    if (!wt) return;
+    const { x, y, hp, maxHp, alive } = wt;
+
+    ctx.save();
+
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 6, alive ? 24 : 26, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!alive) {
+      // Collapsed wooden/stone rubble pile
+      ctx.fillStyle = '#5b554e';
+      ctx.fillRect(x - 20, y - 6, 40, 9);
+      ctx.fillStyle = '#736c63';
+      ctx.fillRect(x - 14, y - 11, 24, 6);
+      ctx.strokeStyle = '#5e3c1f';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y - 3);
+      ctx.lineTo(x + 6, y - 13);
+      ctx.moveTo(x + 17, y - 2);
+      ctx.lineTo(x - 4, y - 11);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    const flash = this._watchtowerHitFlash > 0;
+
+    // Stone masonry base
+    ctx.fillStyle = flash ? '#f5efe6' : '#6b655e';
+    ctx.fillRect(x - 18, y - 16, 36, 18);
+    ctx.strokeStyle = '#3c3834';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 18, y - 16, 36, 18);
+
+    // Subtle stone block seams
+    ctx.strokeStyle = 'rgba(30, 26, 22, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - 18, y - 7);
+    ctx.lineTo(x + 18, y - 7);
+    ctx.moveTo(x - 6, y - 16);
+    ctx.lineTo(x - 6, y - 7);
+    ctx.moveTo(x + 6, y - 7);
+    ctx.lineTo(x + 6, y + 2);
+    ctx.stroke();
+
+    // Timber & stone tower shaft
+    ctx.fillStyle = flash ? '#ffffff' : '#7b5533';
+    ctx.fillRect(x - 14, y - 54, 28, 38);
+    ctx.strokeStyle = '#3e2612';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(x - 14, y - 54, 28, 38);
+
+    // Wooden cross-bracing beams
+    ctx.strokeStyle = '#4e3118';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x - 13, y - 52);
+    ctx.lineTo(x + 13, y - 18);
+    ctx.moveTo(x + 13, y - 52);
+    ctx.lineTo(x - 13, y - 18);
+    ctx.stroke();
+
+    // Dark arrow embrasure slit
+    ctx.fillStyle = '#1b1510';
+    ctx.fillRect(x - 2.5, y - 42, 5, 13);
+
+    // Overhanging wooden/stone battlement parapet
+    ctx.fillStyle = flash ? '#f5efe6' : '#5e5852';
+    ctx.fillRect(x - 21, y - 64, 42, 12);
+    ctx.strokeStyle = '#2f2b27';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(x - 21, y - 64, 42, 12);
+
+    // Crenellations (merlons)
+    ctx.fillStyle = flash ? '#ffffff' : '#736c64';
+    for (let mx = x - 21; mx <= x + 15; mx += 11) {
+      ctx.fillRect(mx, y - 70, 7, 6);
+    }
+
+    // Defender pennant fluttering atop the watchtower
+    const wave = Math.sin(this.elapsed * 5.2) * 2.2;
+    ctx.strokeStyle = '#d4cdc2';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y - 70);
+    ctx.lineTo(x + 12, y - 84);
+    ctx.stroke();
+    ctx.fillStyle = '#2f6bb0';
+    ctx.beginPath();
+    ctx.moveTo(x + 12, y - 84);
+    ctx.lineTo(x - 3, y - 80 + wave);
+    ctx.lineTo(x + 12, y - 76);
+    ctx.closePath();
+    ctx.fill();
+
+    // Watchtower nameplate & HP bar
+    const hpRatio = Math.max(0, Math.min(1, hp / Math.max(1, maxHp)));
+    const barW = 48;
+    const barX = x - barW / 2;
+    const barY = y - 92;
+
+    ctx.fillStyle = 'rgba(15, 11, 8, 0.8)';
+    ctx.fillRect(barX - 2, barY - 12, barW + 4, 19);
+    ctx.fillStyle = '#f3d49b';
+    ctx.font = 'bold 10px "PingFang TC", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('箭塔', x, barY - 2);
+
+    ctx.fillStyle = '#1a120c';
+    ctx.fillRect(barX, barY + 1, barW, 4);
+    ctx.fillStyle = hpRatio > 0.45 ? '#e05353' : '#ff9642';
+    ctx.fillRect(barX, barY + 1, barW * hpRatio, 4);
+
+    ctx.restore();
   }
 
   _drawMoraleBar(ctx) {
@@ -6626,6 +7315,11 @@ function renderCityModal(state, cityId) {
         : 'border:1px solid var(--crimson);background:rgba(143,36,36,0.1);color:var(--crimson);'
     : '';
 
+  const canTrade = isOwned || getFactionDiplomacy(state, city.factionId).status !== 'war';
+  const cargoCount = getCargoCount(state);
+  const maxCargo = getMaxCargo(state);
+  const marketGoods = canTrade ? getCityGoodsPrices(city) : [];
+
   return `
     <div class="modal-backdrop" id="city-modal">
       <div class="modal-box parchment-panel">
@@ -6742,6 +7436,43 @@ function renderCityModal(state, cityId) {
               }).join('') : `<p>城內無名將駐守，僅餘城防校尉與約 ${Math.max(16, Math.floor(city.manpower * 0.22))} 名守軍，是絕佳的攻城良機！</p>`}
             </div>
           `}
+
+          ${canTrade ? `
+            <div class="parchment-card">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
+                <h4 style="margin:0;">⚖ 商會特產行市 (Trade Market)</h4>
+                <span style="font-size:12px;color:var(--ink-secondary);">
+                  貨艙容量：<strong>${cargoCount} / ${maxCargo}</strong> ｜ 金幣：<strong style="color:var(--gold-dark);">${state.gold}</strong>
+                </span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                ${marketGoods.map((g) => {
+                  const ownedQty = state.cargo?.[g.id] || 0;
+                  const tagCls = g.tag === '特產低價'
+                    ? 'tag tag-emerald'
+                    : g.tag === '稀缺高價'
+                      ? 'tag tag-crimson'
+                      : 'tag';
+                  return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 8px;background:rgba(255,255,255,0.45);border-radius:4px;">
+                      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px;">
+                        <strong style="font-size:13px;">${g.icon} ${g.name}</strong>
+                        <span class="${tagCls}">${g.tag}</span>
+                        <span>單價：<strong style="color:var(--gold-dark);">${g.price} 金</strong></span>
+                        <span style="color:var(--ink-secondary);">持有：<strong>${ownedQty}</strong></span>
+                      </div>
+                      <div style="display:flex;gap:4px;">
+                        <button class="btn btn-sm btn-emerald" ${state.gold < g.price || cargoCount >= maxCargo ? 'disabled' : ''} data-trade-buy="${city.id}:${g.id}:1">買1</button>
+                        <button class="btn btn-sm btn-emerald" ${state.gold < g.price * 5 || cargoCount + 5 > maxCargo ? 'disabled' : ''} data-trade-buy="${city.id}:${g.id}:5">買5</button>
+                        <button class="btn btn-sm btn-gold" ${ownedQty < 1 ? 'disabled' : ''} data-trade-sell="${city.id}:${g.id}:1">賣1</button>
+                        <button class="btn btn-sm btn-gold" ${ownedQty < 1 ? 'disabled' : ''} data-trade-sell="${city.id}:${g.id}:999">全賣</button>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
         <div class="modal-footer">
           ${!isOwned ? `<button class="btn btn-primary" data-march-city="${city.id}">⚔ 率軍出征攻打 ${city.name}</button>` : `<button class="btn btn-emerald" data-march-city="${city.id}">🚩 移防進駐 ${city.name}</button>`}
@@ -7232,6 +7963,15 @@ function renderPostBattleModal(report) {
             </div>
           </div>
 
+          ${report.mvp ? `
+            <div class="parchment-card" style="border:2px solid var(--gold-dark);background:linear-gradient(135deg,rgba(214,165,64,0.22),rgba(184,137,51,0.1));">
+              <h4 style="color:var(--gold-dark);margin-bottom:4px;">🏅 本場戰役 MVP</h4>
+              <p style="font-size:13px;color:var(--ink-primary);font-weight:700;margin:0;">
+                <strong>${report.mvp.name}</strong> — 擊殺 <strong>${report.mvp.kills}</strong>、輸出 <strong>${report.mvp.damageDealt}</strong>、武將技 <strong>${report.mvp.skillsCast}</strong> 次
+              </p>
+            </div>
+          ` : ''}
+
           ${report.lootItem ? `
             <div class="parchment-card" style="border:2px solid var(--gold-dark);background:rgba(214,165,64,0.18);">
               <h4 style="color:var(--gold-dark);">🎁 戰利品掉落：${report.lootItem.name}</h4>
@@ -7281,6 +8021,26 @@ function renderChronicleModal(state) {
   const rankings = getKingdomRankings(state);
   const unlockedSet = new Set(Array.isArray(state?.unlockedAchievements) ? state.unlockedAchievements : []);
   const unlockedCount = ACHIEVEMENTS.filter((a) => unlockedSet.has(a.id)).length;
+  const heroMetaById = new Map();
+  for (const g of INITIAL_GENERALS) {
+    heroMetaById.set(g.id, {
+      name: g.name,
+      title: g.title,
+      portrait: g.portrait,
+      rankIndex: g.rankIndex || 0,
+      originLabel: FACTIONS[g.factionId]?.name || '諸國名將',
+    });
+  }
+  for (const c of TAVERN_COMPANIONS) {
+    heroMetaById.set(c.id, {
+      name: c.name,
+      title: c.title,
+      portrait: c.portrait,
+      rankIndex: c.rankIndex || 0,
+      originLabel: '酒館豪傑',
+    });
+  }
+  const codexIds = Object.keys(HERO_LORE);
 
   return `
     <div class="modal-backdrop" id="chronicle-modal">
@@ -7342,6 +8102,45 @@ function renderChronicleModal(state) {
                     <p style="font-size:12px;font-weight:700;color:var(--gold-dark);margin-top:4px;">
                       獎勵：+${a.rewardGold}金 / +${a.rewardRenown}名望
                     </p>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid rgba(90,65,40,0.28);">
+            <h4 style="margin-bottom:8px;">📜 瓦羅利亞名將列傳 (Hero Codex · ${codexIds.length} 名)</h4>
+            <div class="grid-2">
+              ${codexIds.map((id) => {
+                const lore = getHeroLore(id);
+                const meta = heroMetaById.get(id) || {
+                  name: id,
+                  title: '無名猛將',
+                  portrait: 'companion',
+                  rankIndex: 1,
+                  originLabel: '瓦羅利亞',
+                };
+                return `
+                  <div class="parchment-card">
+                    <div style="display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:start;">
+                      <div class="portrait-frame" style="padding:3px;">
+                        ${renderPortraitSVG(meta.portrait, meta.rankIndex)}
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:4px;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
+                          <strong style="font-size:14px;">${meta.name}</strong>
+                          <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                            <span class="tag tag-crimson">${meta.title}</span>
+                            <span class="tag">${meta.originLabel}</span>
+                          </div>
+                        </div>
+                        <p style="font-size:12px;font-style:italic;color:var(--gold-dark);margin:0;">${lore.motto}</p>
+                        <p style="font-size:12px;color:var(--ink-secondary);margin:0;">${lore.bio}</p>
+                        <p style="font-size:11px;color:var(--ink-primary);margin:2px 0 0;padding:4px 6px;background:rgba(184,137,51,0.12);border-radius:4px;">
+                          <strong>⚔ 戰術指南：</strong>${lore.tacticTip}
+                        </p>
+                      </div>
+                    </div>
                   </div>
                 `;
               }).join('')}
@@ -7742,6 +8541,7 @@ class MedievalHeroesApp {
       renownGained,
       xpLogs,
       lootItem,
+      mvp: summary.mvp || null,
       capturedGeneral,
       persuadeChance,
       captureResolved: !capturedGeneral,
@@ -8122,6 +8922,41 @@ class MedievalHeroesApp {
         this._showToast(res.msg);
         if (res.ok) {
           saveGame('autosave', this.state);
+        }
+        this.render();
+        return;
+      }
+
+      // Trade Market buy/sell
+      if (target.hasAttribute('data-trade-buy')) {
+        const [cid, goodId, qtyStr] = target.getAttribute('data-trade-buy').split(':');
+        const qty = Number(qtyStr) || 1;
+        const res = buyTradeGood(this.state, cid, goodId, qty);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playClick();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
+        }
+        this.render();
+        return;
+      }
+
+      if (target.hasAttribute('data-trade-sell')) {
+        const [cid, goodId, qtyStr] = target.getAttribute('data-trade-sell').split(':');
+        const rawQty = Number(qtyStr) || 1;
+        const owned = Math.max(0, Math.floor(Number(this.state.cargo?.[goodId]) || 0));
+        const qty = rawQty >= 999 ? owned : rawQty;
+        const res = sellTradeGood(this.state, cid, goodId, qty);
+        this._showToast(res.msg);
+        if (res.ok) {
+          audioEngine.playLevelUp();
+          this._checkAchievements();
+          saveGame('autosave', this.state);
+        } else {
+          audioEngine.playClick();
         }
         this.render();
         return;
